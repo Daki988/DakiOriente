@@ -120,6 +120,8 @@ jobs:
           protocol: ${{ env.FTP_PROTOCOL }}
           local-dir: ./livraison/navigoal/
           server-dir: ${{ env.FTP_DIR }}
+          # 30 s par défaut : le serveur FTP de LWS marque parfois de longues pauses (« Timeout (control socket) », 11/12/2026)
+          timeout: 120000
           exclude: |
             .env
             .env.github
