@@ -145,3 +145,12 @@ ticket s'ouvrira de lui-même, ce qui vaudra preuve que le détecteur fonctionne
 
 À surveiller : ce fichier vit sur une branche qui n'est pas la branche de travail. Si la branche par défaut
 du dépôt change, il faudra l'y déplacer.
+
+## Réparé le 11/12/2026
+
+Boîte dédiée créée : **`no-reply@navigoal.net`** (mot de passe aléatoire, connu du seul `.env` du serveur).
+Dans `navigoal/.env` : `SMTP_USER=no-reply@navigoal.net`, nouveau `SMTP_PASS`,
+`MAIL_FROM="Navigoal <no-reply@navigoal.net>"` ; `MAIL_REPLY_TO` reste `contact@navigoal.net`. Ancien
+fichier conservé sur le serveur : `navigoal/.env.avant-2026-12-11`. Application redémarrée
+(`tmp/restart.txt`) : `/api/sante` renvoie `"email":"ok"`. La boîte `contact@navigoal.net` n'a pas été
+modifiée : changer son mot de passe ne coupe plus les envois de la plateforme.
