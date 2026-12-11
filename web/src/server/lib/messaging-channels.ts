@@ -31,6 +31,53 @@ const LOGO = (() => {
   return null;
 })();
 
+// État de l'envoi d'e-mails. Une panne SMTP est invisible autrement : sendEmail journalise et rend la main,
+// et personne ne s'aperçoit que plus rien ne part (panne du 27/11/2026, mot de passe refusé pendant des jours).
+// Repris par /api/sante, par le contrôle de fin de mise en ligne et par le workflow « Diagnostic ».
+export type EtatEmail = { configure: boolean; etat: "ok" | "en échec" | "non configuré" | "inconnu"; envoyes: number; echecs: number; dernierEchec: { quand: string; message: string } | null };
+// L'état est posé sur globalThis et non dans une variable de module : Next compile l'instrumentation et les
+// routes d'API dans des paquets séparés, qui chargent chacun leur copie du module. Sans cela, la vérification
+// faite au démarrage reste invisible de /api/sante (constaté le 27/11/2026, l'état restait « inconnu »).
+const CLE = Symbol.for("navigoal.etatEmail");
+const g = globalThis as unknown as Record<symbol, EtatEmail & { verifieLe: number } | undefined>;
+const etat = (g[CLE] ??= { configure: false, etat: "inconnu", envoyes: 0, echecs: 0, dernierEchec: null, verifieLe: 0 });
+/** Au-delà de ce délai, l'état est reconsidéré : un mot de passe corrigé doit se voir sans redémarrage. */
+const FRAICHEUR_MS = 10 * 60 * 1000;
+const echec = (e: unknown) => {
+  etat.echecs += 1;
+  etat.etat = "en échec";
+  etat.dernierEchec = { quand: new Date().toISOString(), message: (e as Error)?.message ?? String(e) };
+};
+
+export function etatEmail(): EtatEmail {
+  // Lance une vérification en arrière-plan si l'état est inconnu ou vieux : la réponse n'attend jamais le
+  // serveur SMTP (une page de santé qui se bloque ne vaut rien), elle sera juste à l'appel suivant.
+  if (Date.now() - etat.verifieLe > FRAICHEUR_MS) {
+    etat.verifieLe = Date.now();
+    void verifierEmail().catch(() => undefined);
+  }
+  const { verifieLe: _, ...vu } = etat;
+  return { ...vu, configure: !!process.env.SMTP_HOST };
+}
+
+/** Ouvre une session SMTP sans envoyer d'e-mail : dit tout de suite si les identifiants sont acceptés. */
+export async function verifierEmail(): Promise<EtatEmail> {
+  etat.verifieLe = Date.now();
+  const t = await smtp();
+  if (!t) {
+    etat.etat = "non configuré";
+    return etatEmail();
+  }
+  try {
+    await (t as unknown as { verify: () => Promise<unknown> }).verify();
+    etat.etat = "ok";
+  } catch (e) {
+    echec(e);
+    console.error("E-MAIL HORS SERVICE : le serveur SMTP refuse nos identifiants —", (e as Error).message);
+  }
+  return etatEmail();
+}
+
 export async function sendEmail(o: Out) {
   const from = process.env.MAIL_FROM || "Navigoal <contact@navigoal.net>";
   const t = await smtp();
@@ -41,11 +88,15 @@ export async function sendEmail(o: Out) {
         text: emailTexte(o), html: emailHtml(o, LOGO ? "cid:logo-navigoal" : null),
         attachments: LOGO ? [{ filename: "navigoal.png", path: LOGO, cid: "logo-navigoal" }] : [],
       });
+      etat.envoyes += 1;
+      etat.etat = "ok";
     } catch (e) {
+      echec(e);
       console.error("E-mail non envoyé", o.to, (e as Error).message);
     }
     return;
   }
+  etat.etat = "non configuré";
   outbox.push(o);
   if (process.env.NODE_ENV !== "test") console.log(`[e-mail] ${o.to} · ${o.subject} · ${o.text}`);
 }

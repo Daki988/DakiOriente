@@ -130,6 +130,9 @@ jobs:
 
       # Clés gérées dans les secrets GitHub (Settings › Secrets and variables › Actions), déposées dans .env.github
       # sans toucher au .env du serveur (qui reste prioritaire). Fichier jamais affiché dans le journal.
+      # SMTP_* : pour qu'un secret GitHub prenne effet, la variable doit être ABSENTE du .env du serveur,
+      # sinon celui-ci gagne (voir deploiement/app.js). Une fois retirée du .env, changer le mot de passe de
+      # la boîte se fait en un endroit : le secret GitHub, puis une mise en ligne.
       - name: Clés depuis les secrets GitHub
         working-directory: .
         env:
@@ -138,12 +141,16 @@ jobs:
           WHATSAPP_PHONE_ID: ${{ secrets.WHATSAPP_PHONE_ID }}
           WHATSAPP_APP_SECRET: ${{ secrets.WHATSAPP_APP_SECRET }}
           WHATSAPP_VERIFY_TOKEN: ${{ secrets.WHATSAPP_VERIFY_TOKEN }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
           KAPSO_API_KEY: ${{ secrets.KAPSO_API_KEY }}
           KAPSO_WEBHOOK_SECRET: ${{ secrets.KAPSO_WEBHOOK_SECRET }}
         run: |
           umask 077
           : > .env.github
-          for v in DAILY_API_KEY WHATSAPP_TOKEN WHATSAPP_PHONE_ID WHATSAPP_APP_SECRET WHATSAPP_VERIFY_TOKEN KAPSO_API_KEY KAPSO_WEBHOOK_SECRET; do
+          for v in DAILY_API_KEY WHATSAPP_TOKEN WHATSAPP_PHONE_ID WHATSAPP_APP_SECRET WHATSAPP_VERIFY_TOKEN SMTP_HOST SMTP_PORT SMTP_USER SMTP_PASS KAPSO_API_KEY KAPSO_WEBHOOK_SECRET; do
             if [ -n "${!v}" ]; then printf '%s=%s\n' "$v" "${!v}" >> .env.github; fi
           done
           if [ -s .env.github ]; then
@@ -153,7 +160,7 @@ jobs:
             curl -sS $tls --user "$FTP_USERNAME:$FTP_PASSWORD" -Q "SITE CHMOD 600 ${FTP_DIR%/}/.env.github" "ftp://$FTP_SERVER${FTP_DIR%/}/" -o /dev/null || echo "Droits de .env.github non modifiés (CHMOD refusé)"
             echo "Clés déposées : $(cut -d= -f1 .env.github | tr '\n' ' ')"
           else
-            echo "Aucune clé dans les secrets GitHub (DAILY_API_KEY, WHATSAPP_…, KAPSO_…) : rien à déposer."
+            echo "Aucune clé dans les secrets GitHub (DAILY_API_KEY, WHATSAPP_…, SMTP_…, KAPSO_…) : rien à déposer."
           fi
           rm -f .env.github
 
@@ -170,8 +177,19 @@ jobs:
           sleep 10
           curl -s -m 120 -o /dev/null "$SITE/" || true   # premier appel : démarrage, sauvegarde et migrations
           for i in $(seq 1 30); do
-            code=$(curl -s -o /dev/null -m 30 -w '%{http_code}' "$SITE/api/sante/" || true)
-            [ "$code" = 200 ] && { echo "Site en ligne."; exit 0; }
+            rep=$(curl -s -m 30 -w '\n%{http_code}' "$SITE/api/sante/" || true)
+            code=$(printf '%s' "$rep" | tail -1)
+            if [ "$code" = 200 ]; then
+              echo "Site en ligne."
+              # Une panne d'envoi d'e-mails est muette dans l'application : on la remonte ici (27/11/2026).
+              mail=$(printf '%s' "$rep" | head -1 | sed -n 's/.*"email":"\([^"]*\)".*/\1/p')
+              case "$mail" in
+                ok) echo "E-mails : serveur SMTP accepté." ;;
+                "") echo "E-mails : état non renvoyé (version antérieure ?)." ;;
+                *) echo "::warning::E-mails : $mail. Plus aucun message ne part (bienvenue, codes de vérification, notifications, rappels). Voir docs/panne-emails-2026-11-27.md." ;;
+              esac
+              exit 0
+            fi
             echo "Essai $i : réponse $code"; sleep 10
           done
           echo "::error::Le site ne répond pas après la mise en ligne ($SITE/api/sante/). Consultez navigoal/stderr.log sur l'hébergement."

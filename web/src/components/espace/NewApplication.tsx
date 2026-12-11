@@ -245,7 +245,6 @@ export function NewApplication() {
               {[["Établissement", e.nom], ["Formation", p.title], ["Campus", campus || e.ville], ["Pièces jointes", `${nbOblig - missing.length} / ${nbOblig}`], ["Motivation", `${words} mots`]].map(([k, v]) => <div key={k} className="flex justify-between gap-4"><dt className="text-ink-mute">{k}</dt><dd className="text-right font-bold">{v}</dd></div>)}
             </dl>
             {missing.length > 0 && <Alert tone="error" title="Pièces manquantes" action={<button onClick={() => go(1)} className="btn-ghost py-2">Compléter</button>}>{missing.map((m) => m.libelle).join(", ")}.</Alert>}
-            {status === "brouillon" && <Alert tone="success">Candidature gratuite : aucun frais de dossier à payer.</Alert>}
             <Checkbox checked={certify} onChange={setCertify}>Je certifie l&apos;exactitude des informations et j&apos;accepte la transmission de mon dossier à {e.nom}.</Checkbox>
             <FormError error={submit.error} />
             <div className="flex flex-col-reverse justify-between gap-2 sm:flex-row"><Button variant="ghost" onClick={() => go(1)} className="min-h-[46px]"><ArrowLeft size={17} />Précédent</Button>
