@@ -1,7 +1,7 @@
 "use client";
 import Link from "@/components/ui/Link";
 import { AnimatePresence, motion } from "framer-motion";
-import { CalendarCheck, CalendarClock, CheckCircle2, Clock, Headset, History, Inbox, MessageCircle, Phone, Video, XCircle } from "lucide-react";
+import { CalendarCheck, CalendarClock, CheckCircle2, Clock, Headset, History, Inbox, MapPin, MessageCircle, Phone, Settings2, Video, XCircle } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Avatar, Button, Chip, Dialog, Empty, Kpi, Loading, Panel, StatusBadge, Tabs, dateFr, since, useToast } from "@/components/app/kit";
 import { Field, FormError, Textarea } from "@/components/app/form";
@@ -10,11 +10,12 @@ import { useAction, useApi } from "@/hooks/useApi";
 import { api } from "@/lib/api";
 import { AdminHeader, Confirm, Flag, LoadError, Reveal } from "./shared";
 
-type Appt = { id: string; studentId: string; counselorId: string | null; topic: string; preferredAt: string | null; scheduledAt: string | null; channel: string; status: "demande" | "confirme" | "termine" | "annule"; notes: string | null; createdAt: string };
+type Appt = { id: string; studentId: string; counselorId: string | null; topic: string; preferredAt: string | null; scheduledAt: string | null; channel: string; lieu: { nom: string; adresse: string; ville: string } | null; status: "demande" | "confirme" | "termine" | "annule"; notes: string | null; createdAt: string };
 type Row = { a: Appt; s: { id: string; firstName: string; lastName: string; country: string | null } };
 type Conv = { id: string; contextKind: string | null; contextId: string | null; unread: number };
 
-const CHANNEL: Record<string, [string, typeof Video]> = { visio: ["Visio", Video], telephone: ["Téléphone", Phone], whatsapp: ["WhatsApp", MessageCircle] };
+const CHANNEL: Record<string, [string, typeof Video]> = { visio: ["Visio", Video], telephone: ["Téléphone", Phone], whatsapp: ["WhatsApp", MessageCircle], presentiel: ["En présentiel", MapPin] };
+const lieuTxt = (l: Appt["lieu"]) => (l ? `${l.nom}, ${l.adresse}, ${l.ville}` : "");
 const SLOTS = ["09:00", "09:30", "10:00", "10:30", "11:00", "11:30", "14:00", "14:30", "15:00", "15:30", "16:00", "16:30", "17:00", "17:30"];
 const dayKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const hm = (d: Date) => d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
@@ -57,7 +58,7 @@ export function Conseiller() {
 
   return (
     <div className="min-w-0">
-      <AdminHeader eyebrow="Espace conseiller" title={`Bonjour ${me?.firstName ?? ""}`.trim()} sub="Demandes de rendez-vous des élèves, étudiants et parents · votre agenda d'accompagnement" />
+      <AdminHeader eyebrow="Espace conseiller" title={`Bonjour ${me?.firstName ?? ""}`.trim()} sub="Demandes de rendez-vous des élèves, étudiants et parents · votre agenda d'accompagnement" actions={me?.role === "admin" ? <Link href="/admin/lieux-rendez-vous" className="btn-ghost px-3 py-2 text-[13px]"><Settings2 size={15} />Lieux du présentiel</Link> : undefined} />
       {error ? <LoadError error={error} reload={reload} /> : loading && !data ? <Loading /> : (
         <div className="flex flex-col gap-5">
           <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
@@ -82,6 +83,7 @@ export function Conseiller() {
                             <Chip tone="blue"><CI size={12} />{cl}</Chip>
                           </div>
                           <p className="rounded-xl bg-[#f6f8fc] px-3.5 py-2.5 text-sm"><b className="block text-xs uppercase text-ink-mute">Sujet</b>{r.a.topic}</p>
+                          {r.a.lieu && <p className="flex items-start gap-1.5 text-sm"><MapPin size={14} className="mt-0.5 shrink-0 text-brand-600" />{lieuTxt(r.a.lieu)}</p>}
                           {r.a.notes && <p className="text-sm text-ink-soft">« {r.a.notes} »</p>}
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <span className="flex items-center gap-1.5 text-xs text-ink-mute"><Clock size={13} />{r.a.preferredAt ? `Souhaite : ${dateFr(r.a.preferredAt, true)}` : "Pas de créneau préféré"}</span>
@@ -117,7 +119,7 @@ export function Conseiller() {
                                 <div className="flex min-w-0 flex-1 flex-col">
                                   <b className="truncate">{r.s.firstName} {r.s.lastName}</b>
                                   <span className="line-clamp-2 text-sm text-ink-soft">{r.a.topic}</span>
-                                  <span className="flex items-center gap-1.5 text-xs text-ink-mute"><CI size={13} />{cl}{r.a.notes ? ` · ${r.a.notes}` : ""}</span>
+                                  <span className="flex items-center gap-1.5 text-xs text-ink-mute"><CI size={13} />{cl}{r.a.lieu ? ` · ${lieuTxt(r.a.lieu)}` : ""}{r.a.notes ? ` · ${r.a.notes}` : ""}</span>
                                 </div>
                                 <div className="flex flex-wrap gap-1.5">
                                   <Link href={conv ? `/messages?c=${conv.id}` : "/messages"} className="btn-ghost relative px-3 py-2 text-[13px]"><MessageCircle size={15} />Conversation{conv?.unread ? <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#d42a50] px-1 text-[10px] text-white">{conv.unread}</span> : null}</Link>
@@ -198,7 +200,7 @@ function Planner({ r, busy, onDone }: { r: Row; busy: number[]; onDone: () => vo
     <div className="flex flex-col gap-4">
       <div className="flex items-center gap-3 rounded-2xl bg-[#f6f8fc] p-3.5">
         <Avatar name={`${r.s.firstName} ${r.s.lastName}`} size={40} />
-        <div className="min-w-0"><b className="block">{r.s.firstName} {r.s.lastName} · {cl}</b><span className="block truncate text-sm text-ink-mute">{r.a.topic}</span></div>
+        <div className="min-w-0"><b className="block">{r.s.firstName} {r.s.lastName} · {cl}</b><span className="block truncate text-sm text-ink-mute">{r.a.topic}</span>{r.a.lieu && <span className="block truncate text-xs text-ink-mute">{lieuTxt(r.a.lieu)}</span>}</div>
         <Headset size={18} className="ml-auto shrink-0 text-brand-600" />
       </div>
       {pref && <p className="text-sm text-ink-soft">Créneau souhaité : <button type="button" className="font-bold text-brand-600 underline" onClick={() => { if (days.some((d) => dayKey(d) === dayKey(pref))) { setDay(dayKey(pref)); setSlot(hm(pref)); } }}>{dateFr(pref, true)}</button></p>}

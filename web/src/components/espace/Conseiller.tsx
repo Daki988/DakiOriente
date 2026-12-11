@@ -1,13 +1,15 @@
 "use client";
 import Link from "@/components/ui/Link";
-import { CalendarClock, Headset, MessageCircle } from "lucide-react";
+import { CalendarClock, Headset, MapPin, MessageCircle } from "lucide-react";
 import { useState } from "react";
 import { Button, Empty, Loading, PageHeader, Panel, StatusBadge, dateFr, useToast } from "@/components/app/kit";
 import { Field, FormError, Input, Select, Textarea } from "@/components/app/form";
 import { api } from "@/lib/api";
 import { useAction, useApi } from "@/hooks/useApi";
 
-type Appt = { a: { id: string; topic: string; channel: string; status: string; preferredAt: string | null; scheduledAt: string | null; notes: string | null; createdAt: string } };
+type Lieu = { id: string; nom: string; adresse: string; ville: string; horaires: string; consignes: string };
+type Appt = { a: { id: string; topic: string; channel: string; lieu: Lieu | null; status: string; preferredAt: string | null; scheduledAt: string | null; notes: string | null; createdAt: string } };
+const CANAUX: Record<string, string> = { visio: "Visio", telephone: "Téléphone", whatsapp: "WhatsApp", presentiel: "En présentiel" };
 const TOPICS = ["Choisir ma série", "Choisir une formation", "Étudier à l'étranger (visa, budget)", "Préparer ma candidature", "Logement et installation", "Autre"];
 
 export function Conseiller() {
@@ -19,10 +21,14 @@ export function Conseiller() {
   const [detail, setDetail] = useState("");
   const [when, setWhen] = useState("");
   const [channel, setChannel] = useState("visio");
-  const submit = (e: React.FormEvent) => { e.preventDefault(); a.run(async () => { await api("/rendez-vous", { body: { topic: detail ? `${topic} — ${detail}` : topic, preferredAt: when || undefined, channel } }); toast("Demande envoyée : un conseiller te confirme le créneau."); setDetail(""); list.reload(); }); };
+  const lieux = useApi<Lieu[]>("/rendez-vous/lieux");
+  const [lieuId, setLieuId] = useState("");
+  const presentiel = !!lieux.data?.length;
+  const lieu = channel === "presentiel" ? lieux.data?.find((l) => l.id === lieuId) ?? (lieux.data?.length === 1 ? lieux.data[0] : undefined) : undefined;
+  const submit = (e: React.FormEvent) => { e.preventDefault(); a.run(async () => { await api("/rendez-vous", { body: { topic: detail ? `${topic} — ${detail}` : topic, preferredAt: when || undefined, channel, lieuId: lieu?.id } }); toast("Demande envoyée : un conseiller te confirme le créneau."); setDetail(""); list.reload(); }); };
   return (
     <>
-      <PageHeader title="Conseiller d'orientation" sub="Un accompagnement humain, en visio, par téléphone ou sur WhatsApp." />
+      <PageHeader title="Conseiller d'orientation" sub={presentiel ? "Un accompagnement humain, en visio, par téléphone, sur WhatsApp ou en présentiel." : "Un accompagnement humain, en visio, par téléphone ou sur WhatsApp."} />
       <div className="grid items-start gap-6 xl:grid-cols-[420px_1fr]">
         <Panel title="Prendre rendez-vous" icon={CalendarClock}>
           <form onSubmit={submit} className="flex flex-col gap-4">
@@ -30,10 +36,12 @@ export function Conseiller() {
             <Field label="Précisions">{(i) => <Textarea id={i} value={detail} onChange={(e) => setDetail(e.target.value)} placeholder="Ta situation, tes questions…" />}</Field>
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="Créneau souhaité">{(i) => <Input id={i} type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} />}</Field>
-              <Field label="Canal">{(i) => <Select id={i} value={channel} onChange={(e) => setChannel(e.target.value)} options={[["visio", "Visio"], ["telephone", "Téléphone"], ["whatsapp", "WhatsApp"]]} />}</Field>
+              <Field label="Canal">{(i) => <Select id={i} value={channel} onChange={(e) => setChannel(e.target.value)} options={[["visio", "Visio"], ["telephone", "Téléphone"], ["whatsapp", "WhatsApp"], ...(presentiel ? [["presentiel", "En présentiel"] as [string, string]] : [])]} />}</Field>
             </div>
+            {channel === "presentiel" && (lieux.data?.length ?? 0) > 1 && <Field label="Lieu">{(i) => <Select id={i} value={lieuId} onChange={(e) => setLieuId(e.target.value)} options={[["", "Choisis un lieu"], ...(lieux.data ?? []).map((l) => [l.id, `${l.nom} · ${l.ville}`] as [string, string])]} />}</Field>}
+            {lieu && <LieuCarte l={lieu} />}
             <FormError error={a.error} />
-            <Button loading={a.pending}>Demander un rendez-vous</Button>
+            <Button loading={a.pending} disabled={channel === "presentiel" && !lieu}>Demander un rendez-vous</Button>
           </form>
         </Panel>
         <Panel title="Mes rendez-vous" icon={Headset}>
@@ -41,7 +49,7 @@ export function Conseiller() {
             const conv = convs.data?.find((c) => c.contextKind === "conseil" && c.contextId === x.id);
             return (
               <div key={x.id} className="flex flex-col gap-2 rounded-2xl border border-[#eef1f8] p-4 sm:flex-row sm:items-center sm:justify-between">
-                <span><b className="block text-sm">{x.topic}</b><span className="text-xs text-ink-mute">{x.scheduledAt ? `Confirmé le ${dateFr(x.scheduledAt, true)}` : x.preferredAt ? `Souhaité le ${dateFr(x.preferredAt, true)}` : `Demandé le ${dateFr(x.createdAt)}`} · {x.channel}</span></span>
+                <span><b className="block text-sm">{x.topic}</b><span className="text-xs text-ink-mute">{x.scheduledAt ? `Confirmé le ${dateFr(x.scheduledAt, true)}` : x.preferredAt ? `Souhaité le ${dateFr(x.preferredAt, true)}` : `Demandé le ${dateFr(x.createdAt)}`} · {CANAUX[x.channel] ?? x.channel}{x.lieu ? ` · ${x.lieu.nom}, ${x.lieu.adresse}, ${x.lieu.ville}` : ""}</span></span>
                 <span className="flex items-center gap-2"><StatusBadge status={x.status} />{conv && <Link href={`/messages/${conv.id}`} className="flex items-center gap-1 text-[13px] font-bold text-brand-600"><MessageCircle size={14} />Échanger</Link>}</span>
               </div>
             );
@@ -49,5 +57,19 @@ export function Conseiller() {
         </Panel>
       </div>
     </>
+  );
+}
+
+function LieuCarte({ l }: { l: Lieu }) {
+  return (
+    <div className="flex gap-3 rounded-2xl bg-[#f6f8fc] p-3.5 text-sm">
+      <MapPin size={18} className="mt-0.5 shrink-0 text-brand-600" />
+      <span className="flex min-w-0 flex-col gap-0.5">
+        <b>{l.nom}</b>
+        <span>{l.adresse}, {l.ville}</span>
+        {l.horaires && <span className="text-ink-mute">{l.horaires}</span>}
+        {l.consignes && <span className="text-ink-mute">{l.consignes}</span>}
+      </span>
+    </div>
   );
 }

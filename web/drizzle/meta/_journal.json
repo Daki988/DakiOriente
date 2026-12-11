@@ -183,6 +183,13 @@
       "when": 1795280143151,
       "tag": "0025_devis_cachets",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1796996919233,
+      "tag": "0026_rendez_vous_lieu",
+      "breakpoints": true
     }
   ]
 }

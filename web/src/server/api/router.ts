@@ -41,6 +41,7 @@ import { schoolDashboard } from "../services/school-stats";
 import { applicationPdf, admissionPdf, orientationPdf } from "../services/pdf";
 import { moyensDisponibles } from "../payments/providers";
 import * as reglagesPaiement from "../services/reglages-paiement";
+import * as lieuxRdv from "../services/lieux-rendez-vous";
 import { verifierStripe } from "../payments/webhooks";
 import { cookies } from "next/headers";
 import * as google from "../services/google";
@@ -393,6 +394,7 @@ route("POST", "/notifications/lues", "Notifications", "Marquer comme lues (toute
 
 // ---------------------------------------------------------------- Conseiller
 route("GET", "/rendez-vous", "Conseiller", "Mes rendez-vous (ou demandes à traiter pour un conseiller)", "user", async ({ me }) => counsel.listAppointments(me));
+route("GET", "/rendez-vous/lieux", "Conseiller", "Lieux des rendez-vous en présentiel (vide : présentiel non proposé)", "user", async () => lieuxRdv.lieuxActifs());
 route("POST", "/rendez-vous", "Conseiller", "Demander un rendez-vous", ["eleve", "etudiant", "parent"], async ({ me, body }) => json(await counsel.requestAppointment(me, await body()), 201));
 route("POST", "/rendez-vous/:id/planifier", "Conseiller", "Confirmer un créneau", ["conseiller", "admin"], async ({ me, params, body }) => { const b = await body(); return counsel.scheduleAppointment(me, params.id, new Date(b.date), b.notes); });
 route("POST", "/rendez-vous/:id/cloturer", "Conseiller", "Terminer ou annuler", "user", async ({ me, params, body }) => { await counsel.closeAppointment(me, params.id, (await body()).statut === "annule" ? "annule" : "termine"); return ok; });
@@ -465,6 +467,8 @@ route("GET", "/admin/moderation", "Back-office", "Annonces à modérer, KYC à v
 route("POST", "/admin/logements/:id/moderation", "Back-office", "Publier ou refuser une annonce (+ niveau de vérification)", ["admin"], async ({ me, params, body }) => { const b = await body(); return housing.moderateHousing(me, params.id, { approve: !!b.publier, note: b.note, verification: b.verification }); });
 route("POST", "/admin/bailleurs/:id/kyc", "Back-office", "Valider ou refuser un KYC", ["admin"], async ({ me, params, body }) => { const b = await body(); await housing.reviewKyc(me, params.id, !!b.valider, b.note); return ok; });
 route("POST", "/admin/litiges/:id/resolution", "Back-office", "Résoudre un litige (séquestre libere|rembourse)", ["admin"], async ({ me, params, body }) => { const b = await body(); await book.resolveDispute(me, params.id, String(b.resolution), b.sequestre); return ok; });
+route("GET", "/admin/lieux-rendez-vous", "Back-office", "Lieux des rendez-vous en présentiel avec un conseiller", ["admin"], async () => lieuxRdv.tousLesLieux());
+route("PUT", "/admin/lieux-rendez-vous", "Back-office", "Enregistrer les lieux des rendez-vous en présentiel", ["admin"], async ({ me, body }) => lieuxRdv.enregistrerLieux(me, await body()));
 route("GET", "/admin/paiements/reglages", "Back-office", "Réglages des paiements (clés masquées)", ["admin"], async ({ me }) => reglagesPaiement.vueAdmin(me));
 route("PUT", "/admin/paiements/reglages", "Back-office", "Enregistrer les réglages des paiements", ["admin"], async ({ me, body }) => reglagesPaiement.enregistrer(me, await body()));
 route("POST", "/admin/paiements/reglages/test", "Back-office", "Tester la connexion à une passerelle (ebilling | stripe)", ["admin"], async ({ me, body }) => reglagesPaiement.tester(me, (await body()).passerelle === "stripe" ? "stripe" : "ebilling"));

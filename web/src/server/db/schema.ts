@@ -430,7 +430,9 @@ export const appointments = pgTable("appointments", {
   topic: text("topic").notNull(),
   preferredAt: timestamp("preferred_at", { withTimezone: true }),
   scheduledAt: timestamp("scheduled_at", { withTimezone: true }),
-  channel: text("channel").notNull().default("visio"),
+  channel: text("channel").notNull().default("visio"), // visio, telephone, whatsapp, presentiel
+  // Rendez-vous en présentiel : copie du lieu choisi au moment de la demande (les réglages peuvent changer ensuite)
+  lieu: jsonb("lieu").$type<{ id: string; nom: string; adresse: string; ville: string; horaires: string; consignes: string }>(),
   status: appointmentStatusEnum("status").notNull().default("demande"),
   notes: text("notes"),
   createdAt: createdAt(),

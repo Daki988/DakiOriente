@@ -1481,3 +1481,37 @@ describe("cachet numérique des devis", () => {
     expect(await c.lireCachet("A".repeat(20))).toBeNull();
   });
 });
+
+describe("rendez-vous avec un conseiller d'orientation", () => {
+  it("l'administrateur est prévenu de chaque demande ; présentiel seulement sur un lieu actif réglé par l'administrateur", async () => {
+    const counsel = await import("@/server/services/counselor");
+    const lieux = await import("@/server/services/lieux-rendez-vous");
+    const avant = (await notif.listNotifications(adminU.id)).length;
+    await counsel.requestAppointment(student, { topic: "Choisir une formation", channel: "visio" });
+    const n = (await notif.listNotifications(adminU.id))[0];
+    expect((await notif.listNotifications(adminU.id)).length).toBe(avant + 1);
+    expect(n).toMatchObject({ kind: "rdv", link: "/conseiller" });
+    expect(n.body).toMatch(/Awa Ndiaye · visio/);
+
+    // Pas de lieu : présentiel refusé
+    await expect(counsel.requestAppointment(student, { topic: "Choisir ma série", channel: "presentiel" })).rejects.toThrow(/pas proposés/);
+    await expect(lieux.enregistrerLieux(student, { lieux: [] })).rejects.toThrow();
+    const enreg = await lieux.enregistrerLieux(adminU, { lieux: [
+      { nom: "Bureau Navigoal", adresse: "Quartier Glass, immeuble OAPS", ville: "Libreville", horaires: "9 h - 17 h", consignes: "Se présenter à l'accueil." },
+      { nom: "Antenne de Port-Gentil", adresse: "Boulevard Bongo", ville: "Port-Gentil", actif: false },
+    ] });
+    expect(enreg.every((l) => l.id)).toBe(true);
+    expect((await lieux.lieuxActifs()).map((l) => l.nom)).toEqual(["Bureau Navigoal"]);
+    // Lieu masqué refusé ; lieu unique actif pris par défaut
+    await expect(counsel.requestAppointment(student, { topic: "Choisir ma série", channel: "presentiel", lieuId: enreg[1].id })).rejects.toThrow(/Choisis le lieu/);
+    const a = await counsel.requestAppointment(student, { topic: "Choisir ma série", channel: "presentiel" });
+    expect(a.lieu).toMatchObject({ nom: "Bureau Navigoal", ville: "Libreville" });
+    // Le lieu est figé dans la demande même si l'administrateur le modifie ensuite
+    await lieux.enregistrerLieux(adminU, { lieux: [{ ...enreg[0], adresse: "Nouvelle adresse du bureau" }] });
+    const c = await counsel.scheduleAppointment(adminU, a.id, new Date(Date.now() + 48 * 3600e3));
+    expect(c.lieu?.adresse).toBe("Quartier Glass, immeuble OAPS");
+    const conf = (await notif.listNotifications(student.id)).find((x) => /présentiel confirmé/.test(x.title));
+    expect(conf?.body).toMatch(/Lieu : Bureau Navigoal, Quartier Glass, immeuble OAPS, Libreville/);
+    expect(conf?.body).toMatch(/Se présenter à l'accueil/);
+  });
+});
