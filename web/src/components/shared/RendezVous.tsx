@@ -173,7 +173,7 @@ export function CarteRdv({ id }: { id: string }) {
   );
 }
 
-type Rdv = { id: string; conversationId: string; sujet: string; objet: string | null; prevuLe: string; dureeMin: number; audioSeul: boolean; annule: boolean; organisateur: string; organisateurRole: string; monRdv: boolean; participants: string[]; lien: string };
+type Rdv = { id: string; conversationId: string; sujet: string; objet: string | null; prevuLe: string; dureeMin: number; audioSeul: boolean; annule: boolean; organisateur: string; organisateurRole: string; monRdv: boolean; participants: string[]; lien: string; lienFil: string | null };
 
 /** Page « Rendez-vous » : calendrier du mois, prochain rendez-vous, liste par jour. */
 export function AgendaRdv() {
@@ -233,7 +233,7 @@ export function AgendaRdv() {
                         <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-mute">
                           <span>{r.participants.slice(0, 3).join(", ")}{r.participants.length > 3 ? "…" : ""}</span>
                           <span className="flex items-center gap-1">{r.audioSeul ? <Phone size={12} /> : <Video size={12} />}{r.audioSeul ? "Audio" : "Vidéo"}</span>
-                          <Link href={`/messages/${r.conversationId}/`} className="font-bold text-brand-600">Conversation</Link>
+                          {r.lienFil && <Link href={r.lienFil} className="font-bold text-brand-600">Conversation</Link>}
                         </span>
                       </div>
                     </div>

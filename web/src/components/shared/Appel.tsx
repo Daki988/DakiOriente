@@ -20,7 +20,7 @@ function expliquer(brut: string) {
   return "L'appel n'a pas pu s'ouvrir. Vérifie ta connexion, puis réessaie.";
 }
 
-type Infos = { id: string; conversationId: string; sujet: string; objet?: string | null; audioSeul: boolean; expire: string; prevuLe?: string | null; dureeMin?: number | null } & ({ termine: true; annule?: boolean } | { termine: false; aVenir: true } | { termine: false; aVenir?: undefined; url: string; jeton: string });
+type Infos = { id: string; conversationId: string; retour?: string; sujet: string; objet?: string | null; audioSeul: boolean; expire: string; prevuLe?: string | null; dureeMin?: number | null } & ({ termine: true; annule?: boolean } | { termine: false; aVenir: true } | { termine: false; aVenir?: undefined; url: string; jeton: string });
 
 export function Appel({ id }: { id: string }) {
   const [infos, setInfos] = useState<Infos | null>(null);
@@ -58,7 +58,7 @@ export function Appel({ id }: { id: string }) {
     return () => { annule = true; void appel?.destroy(); };
   }, [infos, quitte, essai, erreur]);
 
-  const retour = infos ? `/messages/${infos.conversationId}/` : "/messages/";
+  const retour = infos ? infos.retour ?? `/messages/${infos.conversationId}/` : "/messages/";
   if (infos && !infos.termine && infos.aVenir && infos.prevuLe) return (
     <div className="mx-auto flex max-w-md flex-col gap-4 px-4 py-12">
       <ProchainRdv r={{ id: infos.id, prevuLe: infos.prevuLe, dureeMin: infos.dureeMin ?? 30, audioSeul: infos.audioSeul, objet: infos.objet ?? null, sujet: infos.sujet }} />

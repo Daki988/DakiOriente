@@ -215,6 +215,12 @@ export async function salonsPublics() {
   return Promise.all(rows.map(async (s) => publicDe(s, await nbInscrits(s.id))));
 }
 
+/** Salon annulé : page d'information au lieu d'une page introuvable (lien d'une ancienne notification). */
+export async function salonAnnule(id: string) {
+  const [s] = await db.select({ titre: S.titre, statut: S.statut, eid: S.establishmentId }).from(S).where(eq(S.id, id));
+  return s?.statut === "annule" ? { titre: s.titre, ecole: etabById[s.eid]?.sigle ?? etabById[s.eid]?.nom ?? "" } : null;
+}
+
 export async function salonPublic(id: string, user?: User | null) {
   const [s] = await db.select().from(S).where(eq(S.id, id));
   if (!s || (s.statut !== "publie" && !(user && (user.role === "admin" || (user.role === "etablissement" && (await membres(s.establishmentId)).includes(user.id)))))) throw notFound("Salon");

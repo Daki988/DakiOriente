@@ -58,7 +58,7 @@ export function Verification() {
   const submit = (e?: React.FormEvent) => { e?.preventDefault(); a.run(async () => { await api("/auth/code/verifier", { body: { cible, objet, code } }); setDone(true); setTimeout(next, 900); }); };
   useEffect(() => { if (code.length === 6 && !a.pending && !done) submit(); // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [code]);
-  const resend = () => a.run(async () => { const r = await api<{ devCode?: string; envoye?: boolean }>("/auth/code", { body: { cible, objet } }); setDev(r.devCode ?? null); setWait(45); setCode(""); if (r.envoye === false) setIndispo(true); });
+  const resend = () => a.run(async () => { const r = await api<{ devCode?: string; envoye?: boolean }>("/auth/code", { body: { cible, objet } }); setDev(r.devCode ?? null); setWait(45); setCode(""); if (r.envoye === false && !r.devCode) setIndispo(true); });
   const I = objet === "verify_email" ? MailCheck : Smartphone;
   if (!cible) return (
     <div className="card mx-auto flex w-full max-w-[480px] flex-col items-center gap-4 rounded-3xl p-6 text-center sm:p-8">

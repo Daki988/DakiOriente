@@ -325,6 +325,24 @@ for (const p of ["/connexion/?suite=https://evil.example.com", "/connexion/?suit
     await controle("rendez-vous", "l'invité voit le rendez-vous dans son agenda", () => amina.get("/moi/rendez-vous-appels"), [200], (r) => JSON.stringify(r.data).includes(rdv.id) || "rendez-vous absent de l'agenda de l'élève");
     await ecole.post(`/appels/${rdv.id}/annuler`, {});
   } else note("rendez-vous", "rendez-vous de référence", false, JSON.stringify(rdv).slice(0, 200));
+  // Conseiller d'orientation : lieux du présentiel réglés par l'admin seul, demande sur un lieu inconnu refusée,
+  // demande d'autrui invisible ; mode accompagné réglé par l'admin seul.
+  await controle("conseil", "un visiteur ne lit pas les lieux", () => client("v2").get("/rendez-vous/lieux"), [401]);
+  await controle("conseil", "un élève ne règle pas les lieux", () => amina.put("/admin/lieux-rendez-vous", { lieux: [] }));
+  await controle("conseil", "une école ne règle pas les lieux", () => ecole.put("/admin/lieux-rendez-vous", { lieux: [] }));
+  await controle("conseil", "un élève ne lit pas les réglages admin", () => amina.get("/admin/lieux-rendez-vous"));
+  const lieuxAvant = (await adm.get("/admin/lieux-rendez-vous")).data ?? [];
+  await controle("conseil", "lieu piégé : champs bornés", () => adm.put("/admin/lieux-rendez-vous", { lieux: [{ nom: "x".repeat(500), adresse: "a", ville: "b" }] }), [400, 422]);
+  await controle("conseil", "l'admin enregistre un lieu (balises gardées en texte)", () => adm.put("/admin/lieux-rendez-vous", { lieux: [{ nom: `<img src=x onerror=alert(1)> ${RUN}`, adresse: "Quartier Glass, Libreville", ville: "Libreville" }] }), [200]);
+  await controle("conseil", "présentiel sur un lieu inconnu refusé", () => amina.post("/rendez-vous", { topic: `Audit ${RUN}`, channel: "presentiel", lieuId: "inconnu" }), [400, 422]);
+  const dem = await controle("conseil", "présentiel sur le lieu actif accepté", () => amina.post("/rendez-vous", { topic: `Audit ${RUN}`, channel: "presentiel" }), [201], (r) => r.data?.lieu?.ville === "Libreville" || "lieu non copié dans la demande");
+  await controle("conseil", "canal inventé refusé", () => amina.post("/rendez-vous", { topic: `Audit ${RUN}`, channel: "teleportation" }), [400, 422]);
+  await controle("conseil", "une école ne demande pas de rendez-vous", () => ecole.post("/rendez-vous", { topic: `Audit ${RUN}` }));
+  await controle("conseil", "un autre compte ne voit pas la demande", () => parent.get("/rendez-vous"), [200], (r) => !JSON.stringify(r.data).includes(dem?.data?.id ?? "§") || "demande d'autrui visible");
+  await controle("conseil", "l'élève ne planifie pas sa propre demande", () => amina.post(`/rendez-vous/${dem?.data?.id ?? "x"}/planifier`, { date: new Date(Date.now() + 86400e3).toISOString() }));
+  await controle("conseil", "un autre compte ne clôture pas la demande", () => parent.post(`/rendez-vous/${dem?.data?.id ?? "x"}/cloturer`, { statut: "annule" }), [403, 404]);
+  await adm.put("/admin/lieux-rendez-vous", { lieux: lieuxAvant });
+  await controle("conseil", "une école ne change pas son mode accompagné", () => ecole.post(`/admin/etablissements/${eid}/accompagnement`, { actif: false }));
   // Salons virtuels : demande par l'école seule, validation par l'admin, salle et fiches réservées.
   const debutSalon = new Date(Date.now() + 5 * 86400e3).toISOString();
   await controle("salons", "un élève ne demande pas de salon", () => amina.post(`/ecole/${eid}/salons`, { titre: "Salon pirate", debut: debutSalon }));

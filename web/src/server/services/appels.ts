@@ -84,7 +84,10 @@ export async function rejoindre(user: User, appelId: string) {
   const [a] = await db.select().from(schema.appels).where(eq(schema.appels.id, appelId));
   if (!a || !(await peutRejoindre(user, a.conversationId))) throw notFound("Appel");
   const [c] = await db.select({ sujet: schema.conversations.subject }).from(schema.conversations).where(eq(schema.conversations.id, a.conversationId));
-  const base = { id: a.id, conversationId: a.conversationId, sujet: c?.sujet ?? "", objet: a.objet, audioSeul: a.audioSeul, expire: a.expire, prevuLe: a.prevuLe, dureeMin: a.dureeMin };
+  const [membre] = await db.select({ c: schema.conversationParticipants.conversationId }).from(schema.conversationParticipants).where(and(eq(schema.conversationParticipants.conversationId, a.conversationId), eq(schema.conversationParticipants.userId, user.id)));
+  // Lien de retour : le fil pour ses participants, la messagerie de relais pour l'équipe, l'agenda pour un parent.
+  const retour = membre ? `/messages/${a.conversationId}/` : user.role === "admin" ? `/admin/messagerie/?fil=${a.conversationId}` : "/rendez-vous/";
+  const base = { id: a.id, conversationId: a.conversationId, retour, sujet: c?.sujet ?? "", objet: a.objet, audioSeul: a.audioSeul, expire: a.expire, prevuLe: a.prevuLe, dureeMin: a.dureeMin };
   if (a.annuleLe) return { ...base, termine: true as const, annule: true as const };
   if (a.expire <= new Date()) return { ...base, termine: true as const };
   // Rendez-vous planifié : la salle ouvre OUVERTURE_MIN minutes avant l'heure prévue.
@@ -191,6 +194,10 @@ export async function mesRendezVous(user: User, opts: { passes?: boolean } = {})
     fils = (await db.select({ c: schema.conversationParticipants.conversationId }).from(schema.conversationParticipants).where(inArray(schema.conversationParticipants.userId, ids))).map((x) => x.c);
     if (!fils.length) return [];
   }
+  // Fils où le compte est lui-même participant : un parent voit les rendez-vous du fil de son enfant sans pouvoir
+  // ouvrir ce fil ; l'équipe ouvre les fils dans sa messagerie de relais.
+  const miens = new Set((await db.select({ c: schema.conversationParticipants.conversationId }).from(schema.conversationParticipants).where(eq(schema.conversationParticipants.userId, user.id))).map((x) => x.c));
+  const lienFil = (c: string) => (miens.has(c) ? `/messages/${c}/` : user.role === "admin" ? `/admin/messagerie/?fil=${c}` : null);
   const lignes = await db.select({ a: A, sujet: schema.conversations.subject, org: { prenom: schema.users.firstName, nom: schema.users.lastName, role: schema.users.role } }).from(A)
     .innerJoin(schema.conversations, eq(schema.conversations.id, A.conversationId)).innerJoin(schema.users, eq(schema.users.id, A.creePar))
     .where(and(isNotNull(A.prevuLe), gte(A.prevuLe, depuis), fils ? inArray(A.conversationId, fils) : undefined)).orderBy(asc(A.prevuLe)).limit(200);
@@ -201,7 +208,7 @@ export async function mesRendezVous(user: User, opts: { passes?: boolean } = {})
   }
   return lignes.map(({ a, sujet, org }) => ({
     id: a.id, conversationId: a.conversationId, sujet, objet: a.objet, prevuLe: a.prevuLe!, dureeMin: a.dureeMin ?? 30, audioSeul: a.audioSeul, annule: !!a.annuleLe,
-    organisateur: `${org.prenom} ${org.nom.charAt(0)}.`, organisateurRole: org.role, monRdv: a.creePar === user.id || user.role === "admin", participants: avec.get(a.conversationId) ?? [], lien: `/appel/${a.id}/`,
+    organisateur: `${org.prenom} ${org.nom.charAt(0)}.`, organisateurRole: org.role, monRdv: a.creePar === user.id || user.role === "admin", participants: avec.get(a.conversationId) ?? [], lien: `/appel/${a.id}/`, lienFil: lienFil(a.conversationId),
   }));
 }
 

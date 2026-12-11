@@ -115,7 +115,7 @@ export function Signup() {
         try { if (r.devCode) sessionStorage.setItem(DEV_CODE_KEY, r.devCode); } catch { /* stockage indisponible */ }
         const cible = via === "email" ? f.email.trim() : phone;
         // Code non parti (panne d'e-mail, SMS non disponible) : le compte existe, la page le dit et ouvre l'espace.
-        router.replace(`/verification/?cible=${encodeURIComponent(cible)}&objet=${via === "email" ? "verify_email" : "verify_phone"}${r.codeEnvoye === false ? "&indisponible=1" : ""}`);
+        router.replace(`/verification/?cible=${encodeURIComponent(cible)}&objet=${via === "email" ? "verify_email" : "verify_phone"}${r.codeEnvoye === false && !r.devCode ? "&indisponible=1" : ""}`);
         router.refresh();
       } catch (err) {
         if (err instanceof ApiError && err.fields) setFieldErr(Object.fromEntries(err.fields.map((x) => [x.path, x.message])));

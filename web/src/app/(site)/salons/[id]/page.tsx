@@ -4,7 +4,7 @@ import { CalendarDays, Clock, Radio, Users } from "lucide-react";
 import Link from "@/components/ui/Link";
 import { EtabLogo } from "@/components/ui/EtabLogo";
 import { InscriptionSalon } from "@/components/sections/Salons";
-import { salonPublic } from "@/server/services/salons";
+import { salonAnnule, salonPublic } from "@/server/services/salons";
 import { filAriane } from "@/lib/seo";
 import { SITE_URL } from "@/lib/site";
 
@@ -15,14 +15,25 @@ const heure = (d: Date) => new Date(d).toLocaleTimeString("fr-FR", { hour: "2-di
 
 export async function generateMetadata(props: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const s = await lire((await props.params).id);
-  if (!s) return { title: "Salon introuvable" };
+  if (!s) return { title: (await salonAnnule((await props.params).id).catch(() => null)) ? "Salon annulé" : "Salon introuvable", robots: { index: false } };
   const ecole = s.ecole.sigle ?? s.ecole.nom;
   return { title: `${s.titre} : salon virtuel ${ecole}`.slice(0, 60), description: `${ecole} présente ses formations en direct le ${date(s.debut)}. Inscription gratuite avec ton compte Navigoal, questions en direct.`.slice(0, 160), alternates: { canonical: `/salons/${s.id}/` } };
 }
 
 export default async function SalonPage(props: { params: Promise<{ id: string }> }) {
-  const s = await lire((await props.params).id);
-  if (!s) notFound();
+  const id = (await props.params).id;
+  const s = await lire(id);
+  if (!s) {
+    const annule = await salonAnnule(id).catch(() => null);
+    if (!annule) notFound();
+    return (
+      <section className="container flex min-h-[50vh] flex-col items-center justify-center gap-3 py-16 text-center">
+        <h1 className="text-[28px] font-extrabold">Ce salon a été annulé</h1>
+        <p className="max-w-md text-ink-soft">{annule.titre}{annule.ecole ? ` (${annule.ecole})` : ""} n&apos;aura pas lieu. D&apos;autres écoles présentent leurs formations en direct.</p>
+        <Link href="/salons/" className="btn-primary">Voir les salons à venir</Link>
+      </section>
+    );
+  }
   const ecole = s.ecole.sigle ?? s.ecole.nom;
   const ld = { "@context": "https://schema.org", "@type": "Event", name: s.titre, description: s.description || `Salon virtuel de ${ecole}`, startDate: new Date(s.debut).toISOString(), endDate: new Date(new Date(s.debut).getTime() + s.dureeMin * 60e3).toISOString(), eventAttendanceMode: "https://schema.org/OnlineEventAttendanceMode", eventStatus: "https://schema.org/EventScheduled", location: { "@type": "VirtualLocation", url: `${SITE_URL}/salons/${s.id}/` }, organizer: { "@type": "EducationalOrganization", name: s.ecole.nom, url: `${SITE_URL}/etablissements/${s.ecole.id}/` }, isAccessibleForFree: true };
   return (
