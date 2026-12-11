@@ -1,7 +1,7 @@
 "use client";
 import Link from "@/components/ui/Link";
 import { BadgeCheck, CalendarClock, Headset, Lock, MapPin, MessageCircle } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button, Empty, Loading, PageHeader, Panel, StatusBadge, dateFr, useToast } from "@/components/app/kit";
 import { Field, FormError, Input, Select, Textarea } from "@/components/app/form";
 import { api } from "@/lib/api";
@@ -13,7 +13,8 @@ type Lieu = { id: string; nom: string; adresse: string; ville: string; horaires:
 type Tarif = { prix: number; prixNormal: number; dureeMin: number; devise: string; inclus: string | null };
 type Appt = { a: { id: string; topic: string; channel: string; lieu: Lieu | null; status: string; prix: number | null; inclusPack: string | null; preferredAt: string | null; scheduledAt: string | null; notes: string | null; createdAt: string } };
 const CANAUX: Record<string, string> = { visio: "Visio", telephone: "Téléphone", whatsapp: "WhatsApp", presentiel: "En présentiel" };
-const TOPICS = ["Choisir ma série", "Choisir une formation", "Étudier à l'étranger (visa, budget)", "Préparer ma candidature", "Logement et installation", "Autre"];
+const PACKS = "Packs d'accompagnement"; // = SUJET_PACKS côté serveur : rendez-vous sans frais
+const TOPICS = ["Choisir ma série", "Choisir une formation", "Étudier à l'étranger (visa, budget)", "Préparer ma candidature", "Logement et installation", PACKS, "Autre"];
 
 export function Conseiller() {
   const toast = useToast();
@@ -21,6 +22,9 @@ export function Conseiller() {
   const convs = useApi<{ id: string; contextKind: string | null; contextId: string | null }[]>("/conversations");
   const a = useAction();
   const [topic, setTopic] = useState(TOPICS[0]);
+  // Lien « Parler des packs avec un conseiller » : ?sujet=packs
+  useEffect(() => { if (new URLSearchParams(window.location.search).get("sujet") === "packs") setTopic(PACKS); }, []);
+  const surPacks = topic === PACKS;
   const [detail, setDetail] = useState("");
   const [when, setWhen] = useState("");
   const [channel, setChannel] = useState("visio");
@@ -30,8 +34,8 @@ export function Conseiller() {
   const lieu = channel === "presentiel" ? lieux.data?.find((l) => l.id === lieuId) ?? (lieux.data?.length === 1 ? lieux.data[0] : undefined) : undefined;
   const user = useSession();
   const tarif = useApi<Tarif>("/conseiller/tarif");
-  const payant = (tarif.data?.prix ?? 0) > 0;
-  const moyens = useApi<Record<string, Moyen[]>>(payant ? `/paiements/moyens?devise=${tarif.data!.devise}` : null);
+  const payant = (tarif.data?.prix ?? 0) > 0 && !surPacks;
+  const moyens = useApi<Record<string, Moyen[]>>((tarif.data?.prix ?? 0) > 0 ? `/paiements/moyens?devise=${tarif.data!.devise}` : null);
   const options = moyensPour(moyens.data?.MA, user?.country).map((m) => [m.id, m.label] as [string, string]);
   const [moyen, setMoyen] = useState("");
   const [tel, setTel] = useState("");
@@ -42,7 +46,7 @@ export function Conseiller() {
     if (payant && !moyen) { a.setError("Choisis un moyen de paiement."); return; }
     if (mobile && tel.replace(/\D/g, "").length < 8) { a.setError("Indique ton numéro de mobile money."); return; }
     a.run(async () => {
-      const r = await api<{ redirectUrl?: string | null }>("/rendez-vous", { body: { topic: detail ? `${topic} — ${detail}` : topic, preferredAt: when || undefined, channel, lieuId: lieu?.id, ...(payant ? { moyen, telephone: mobile ? tel : undefined } : {}) } });
+      const r = await api<{ redirectUrl?: string | null }>("/rendez-vous", { body: { topic: detail ? `${topic} — ${detail}` : topic, preferredAt: when || undefined, channel, lieuId: lieu?.id, ...(surPacks ? { objet: "pack" } : {}), ...(payant ? { moyen, telephone: mobile ? tel : undefined } : {}) } });
       if (r.redirectUrl) { window.location.href = r.redirectUrl; return; }
       toast(payant ? "Réservation enregistrée : ta demande part au conseiller dès que l'équipe a confirmé ton paiement." : "Demande envoyée : un conseiller te confirme le créneau.");
       setDetail(""); list.reload();
@@ -62,10 +66,11 @@ export function Conseiller() {
             </div>
             {channel === "presentiel" && (lieux.data?.length ?? 0) > 1 && <Field label="Lieu">{(i) => <Select id={i} value={lieuId} onChange={(e) => setLieuId(e.target.value)} options={[["", "Choisis un lieu"], ...(lieux.data ?? []).map((l) => [l.id, `${l.nom} · ${l.ville}`] as [string, string])]} />}</Field>}
             {lieu && <LieuCarte l={lieu} />}
-            {tarif.data && (tarif.data.inclus
+            {surPacks && <p className="flex items-start gap-2 rounded-2xl bg-[#e8f8ef] p-3.5 text-sm text-[#0b7a3d]"><BadgeCheck size={18} className="mt-0.5 shrink-0" /><span><b>Rendez-vous sans frais</b> · le conseiller présente les packs et en convient avec toi selon ton projet.</span></p>}
+            {tarif.data && !surPacks && (tarif.data.inclus
               ? <p className="flex items-start gap-2 rounded-2xl bg-[#e8f8ef] p-3.5 text-sm text-[#0b7a3d]"><BadgeCheck size={18} className="mt-0.5 shrink-0" /><span><b>Inclus dans ton pack {tarif.data.inclus === "premium" ? "Premium" : "Médium"}</b> · séance de {tarif.data.dureeMin} min sans frais.</span></p>
               : payant && <div className="flex flex-col gap-3 rounded-2xl bg-[#f6f8fc] p-3.5">
-                  <p className="text-sm"><b>Séance de {tarif.data.dureeMin} min : {fcfa(tarif.data.prix)}</b><span className="block text-ink-mute">Réglée à la réservation ; ta demande part au conseiller dès le paiement confirmé. Incluse sans frais dans les packs Médium et Premium (<Link href={user?.role === "parent" ? "/parent/accompagnement" : "/espace/accompagnement"} className="font-bold text-brand-600">voir les packs</Link>).</span></p>
+                  <p className="text-sm"><b>Séance de {tarif.data.dureeMin} min : {fcfa(tarif.data.prix)}</b><span className="block text-ink-mute">Réglée à la réservation ; ta demande part au conseiller dès le paiement confirmé.</span></p>
                   <Field label="Moyen de paiement" required>{(i) => <Select id={i} value={moyen} onChange={(e) => setMoyen(e.target.value)} options={options} placeholder={moyens.loading ? "Chargement…" : "Choisir…"} />}</Field>
                   {mobile && <Field label="Numéro de mobile money" required>{(i) => <Input id={i} type="tel" inputMode="tel" autoComplete="tel" value={tel} onChange={(e) => setTel(e.target.value)} placeholder="077 12 34 56" />}</Field>}
                 </div>)}

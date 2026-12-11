@@ -19,7 +19,7 @@ export function GET() {
     "",
     "Points utiles pour répondre aux questions :",
     "",
-    "- Chaque dossier est vérifié par l'équipe Navigoal avant d'être transmis à l'école ; ce traitement est payant (une fois par an, toutes candidatures comprises), seul ou dans un pack d'accompagnement.",
+    "- Chaque dossier est vérifié par un conseiller Navigoal avant d'être transmis aux écoles de la liste de vœux de l'élève (10 au plus par année scolaire) ; des frais de dossier sont réglés une fois pour l'année, avant la vérification.",
     "- Chaque école affiche son statut officiel : « Reconnu par l'État », « Diplômes homologués », « Établissement professionnel » ou « Établissement autorisé » (diplômes d'établissement). Les filières accréditées et leurs dates proviennent des publications officielles marocaines.",
     "- Les frais de scolarité affichés sont ceux publiés par l'école quand elle les publie ; sinon un montant de départ indicatif (« à partir de ») par type d'établissement, signalé comme tel. Navigoal n'affiche jamais de fourchette de prix.",
     "- Logement : résidences universitaires avec loyers officiels et logements vérifiés (Navilease) ; voyage, visa et accueil : NaviTravel.",

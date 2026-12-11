@@ -392,7 +392,9 @@ for (const p of ["/connexion/?suite=https://evil.example.com", "/connexion/?suit
   await controle("packs", "un parent non lié ne lit pas l'offre d'un élève", () => parentIntrus.get(`/accompagnement?eleve=${idAmina ?? "x"}`), [403, 404]);
   await controle("packs", "un parent non lié ne commande pas pour un élève", () => parentIntrus.post("/accompagnement/commande", { eleve: idAmina, formule: "traitement", moyen: "especes" }), [400, 403, 404, 422]);
   await controle("packs", "une école ne commande pas de pack", () => ecole.post("/accompagnement/commande", { formule: "traitement", moyen: "especes" }), [400, 403, 404, 422]);
-  await controle("packs", "un élève ne change pas les tarifs", () => amina.put("/admin/accompagnement/tarifs", { traitement: 1, medium: 1, premium: 1 }));
+  await controle("packs", "un élève ne change pas les tarifs", () => amina.put("/admin/accompagnement/tarifs", { traitement: 1, voeux: 50, rdv: { prix: 1, dureeMin: 45 } }));
+  await controle("packs", "un pack ne se commande pas en ligne (prix convenu en rendez-vous)", () => amina.post("/accompagnement/commande", { formule: "premium", moyen: "especes" }), [400, 403, 404, 422]);
+  await controle("packs", "aucun prix de pack dans l'offre", () => amina.get("/accompagnement"), [200], (r) => /"prix":\s*(400000|500000)|aPayer/.test(JSON.stringify(r.data)) ? "prix de pack exposé" : true);
   await controle("packs", "un élève ne s'active pas un pack", () => amina.post("/admin/accompagnement/activer", { eleveId: idAmina, formule: "premium", motif: "gratuit" }));
   await controle("packs", "un élève ne lit pas les souscriptions", () => amina.get("/admin/accompagnement/souscriptions"));
   await controle("packs", "tarifs inchangés après tentatives", () => adm.get("/admin/accompagnement/tarifs"), [200], (r) => JSON.stringify(r.data).includes('"traitement":1,') ? "tarif modifié par un élève" : true);

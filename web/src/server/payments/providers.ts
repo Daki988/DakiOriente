@@ -1,5 +1,5 @@
 // Fournisseurs de paiement : E-Billing (Digitech Africa, Gabon : Airtel Money, Moov Money), Stripe (carte bancaire),
-// espèces (validées à la main par l'administrateur) ; « sandbox » simule tout en recette (PAYMENTS_MODE=sandbox).
+// espèces et virements (validés à la main par l'administrateur) ; « sandbox » simule tout en recette (PAYMENTS_MODE=sandbox).
 // Clés et activation : back-office (réglages des paiements), secrets chiffrés en base.
 import { reglages } from "../services/reglages-paiement";
 
@@ -18,9 +18,10 @@ export const MOYENS: MoyenPaiement[] = [
   { id: "airtel_money", label: "Airtel Money", detail: "Demande de paiement sur ton téléphone", pays: ["GA"] },
   { id: "moov_money", label: "Moov Money", detail: "Demande de paiement sur ton téléphone", pays: ["GA"] },
   { id: "carte", label: "Carte bancaire", detail: "Visa, Mastercard · page sécurisée Stripe" },
-  { id: "especes", label: "Espèces", detail: "Au bureau, puis validation par l'équipe" },
+  { id: "especes", label: "Espèces au cabinet", detail: "Au bureau, puis validation par l'équipe" },
+  { id: "virement", label: "Virement bancaire", detail: "Sur le compte du cabinet, puis validation par l'équipe" },
 ];
-const ANCIENS: Record<string, string> = { mobile_money_afrique: "Mobile money", virement: "Virement", orange_money: "Orange Money", inwi_money: "inwi money", agence: "Cash Plus / Wafacash", wave: "Wave" };
+const ANCIENS: Record<string, string> = { mobile_money_afrique: "Mobile money", orange_money: "Orange Money", inwi_money: "inwi money", agence: "Cash Plus / Wafacash", wave: "Wave" };
 export const libelleMoyen = (id: string) => MOYENS.find((m) => m.id === id)?.label ?? ANCIENS[id] ?? id;
 /** Compatibilité : liste des moyens par pays de destination. */
 export const METHODS: Record<string, MoyenPaiement[]> = { MA: MOYENS };
@@ -32,7 +33,7 @@ const ZERO_DECIMALE = new Set(["XAF", "XOF", "GNF", "RWF", "UGX", "KMF", "MGA", 
 export async function moyensDisponibles(devise: string): Promise<MoyenPaiement[]> {
   if (recette()) return MOYENS;
   const r = await reglages();
-  return MOYENS.filter((m) => (m.id === "carte" ? r.stripe.actif : m.id === "especes" ? r.especes.actif : r.ebilling.actif && devise === "XAF"));
+  return MOYENS.filter((m) => (m.id === "carte" ? r.stripe.actif : m.id === "especes" ? r.especes.actif : m.id === "virement" ? r.virement.actif && !!r.virement.instructions.trim() : r.ebilling.actif && devise === "XAF"));
 }
 
 export const sandbox: PaymentProvider = {

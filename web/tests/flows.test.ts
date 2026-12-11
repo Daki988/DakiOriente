@@ -114,18 +114,37 @@ describe("candidature", () => {
     await guardians.acceptGuardianInvite(parent, envoye.code!, true);
     expect(await guardians.isGuardianOf(parent.id, student.id)).toBe(true);
   });
-  it("pièces manquantes, envoi → vérification Navigoal (invisible de l'école) → pièce retournée → conforme → frais de traitement → transmise", async () => {
+  it("pièces manquantes, envoi → frais de dossier → vérification Navigoal (invisible de l'école) → pièce retournée → conforme → transmise", async () => {
     const accomp = await import("@/server/services/accompagnement");
     await expect(apps.submitApplication(student, appId)).rejects.toThrow(/Pièces manquantes/);
     await expect(docs.uploadDocument(student, "identite", { name: "x.exe", bytes: new Uint8Array([1, 2, 3, 4]) })).rejects.toThrow(/Format/);
     const d1 = await docs.uploadDocument(student, "identite", { name: "cni.pdf", bytes: PDF });
     const d2 = await docs.uploadDocument(student, "releve_notes", { name: "notes.png", bytes: PNG });
     await apps.updateDraft(student, appId, { motivation: "Je veux devenir manager.", documentIds: [d1.id, d2.id] });
-    const r = await apps.submitApplication(student, appId);
-    expect(r.redirectUrl).toBeNull(); // aucun paiement à l'envoi : Navigoal vérifie d'abord
+    // Vœu complet, frais de dossier non réglés : il attend le paiement avant toute vérification.
+    const r0 = await apps.submitApplication(student, appId);
+    expect(r0.paiementRequis).toBe(true);
     let d = await apps.getApplication(student, appId);
+    expect(d.application.status).toBe("paiement_requis");
+    expect(d.application.transmiseLe).toBeNull();
+    const o = await accomp.offre(parent, student.id);
+    expect(o.fraisDossier.prix).toBe(50000);
+    expect(o.fraisDossier.voeux).toBe(10);
+    expect(o.fraisDossier.utilises).toBe(1);
+    expect(o.packsVisibles).toBe(false); // l'offre de packs n'arrive pas d'entrée de jeu
+    expect(o.packs).toHaveLength(0);
+    expect(JSON.stringify(o)).not.toMatch(/400000|500000/);
+    await expect(accomp.commander(parent, student.id, { formule: "medium", moyen: "carte" })).rejects.toThrow(/conseiller|rendez-vous/i);
+    await expect(accomp.commander(landlord, student.id, { formule: "traitement", moyen: "carte" })).rejects.toThrow();
+    const c = await accomp.commander(parent, student.id, { formule: "traitement", moyen: "carte" });
+    expect(c.reference).toBeTruthy();
+    await pay.sandboxConfirm(parent, c.reference!, true);
+    expect(await accomp.estCouvert(student.id)).toBe(true);
+    d = await apps.getApplication(student, appId);
     expect(d.application.status).toBe("verification_navigoal");
     expect(d.application.transmiseLe).toBeNull();
+    expect((await accomp.offre(student, student.id)).packsVisibles).toBe(true); // frais réglés : les packs peuvent être présentés, sans prix
+    await expect(accomp.commander(parent, student.id, { formule: "traitement", moyen: "carte" })).rejects.toThrow();
     // L'école ne voit ni la candidature ni ses pièces avant la transmission.
     expect((await apps.listForEstablishment(school, "ma-esa-casa")).map((x) => x.a.id)).not.toContain(appId);
     await expect(apps.getApplication(school, appId)).rejects.toThrow();
@@ -142,34 +161,19 @@ describe("candidature", () => {
     expect(retourne.status).toBe("refuse");
     expect(retourne.motifRetour).toMatch(/floue/);
     expect((await notif.listNotifications(student.id)).some((n) => /pièce|corriger|retourn/i.test(n.title))).toBe(true);
-    // L'élève remplace la pièce et renvoie : de nouveau chez Navigoal, pas chez l'école.
+    // L'élève remplace la pièce et renvoie : de nouveau chez Navigoal (frais déjà réglés), pas chez l'école.
     const d3 = await docs.uploadDocument(student, "identite", { name: "cni2.pdf", bytes: PDF });
     await expect(apps.submitApplication(student, appId)).rejects.toThrow(/Pièces manquantes/); // la pièce retournée ne compte plus
     await apps.updateDraft(student, appId, { documentIds: [d3.id, d2.id] });
-    await apps.submitApplication(student, appId);
+    const r1 = await apps.submitApplication(student, appId);
+    expect(r1.paiementRequis).toBe(false);
     d = await apps.getApplication(student, appId);
     expect(d.application.status).toBe("verification_navigoal");
-    // Conforme, sans pack : paiement des frais de traitement attendu.
+    // Complet et conforme : transmis à l'école.
     await apps.dossierConforme(adminU, appId);
-    d = await apps.getApplication(student, appId);
-    expect(d.application.status).toBe("paiement_requis");
-    expect(d.application.transmiseLe).toBeNull();
-    const o = await accomp.offre(parent, student.id);
-    expect(o.formules.find((f) => f.id === "traitement")!.prix).toBe(50000);
-    expect(o.formules.find((f) => f.id === "normal")!.prix).toBeNull(); // pas proposé tant que l'admin n'a pas fixé son prix
-    await expect(accomp.commander(parent, student.id, { formule: "normal", moyen: "carte" })).rejects.toThrow(/pas encore proposée/);
-    await expect(accomp.commander(landlord, student.id, { formule: "traitement", moyen: "carte" })).rejects.toThrow();
-    const c = await accomp.commander(parent, student.id, { formule: "traitement", moyen: "carte" });
-    expect(c.reference).toBeTruthy();
-    expect((await apps.getApplication(student, appId)).application.status).toBe("paiement_requis");
-    await pay.sandboxConfirm(parent, c.reference!, true);
     d = await apps.getApplication(student, appId);
     expect(d.application.status).toBe("soumise");
     expect(d.application.transmiseLe).toBeTruthy();
-    expect(await accomp.estCouvert(student.id)).toBe(true);
-    // Passer au pack Médium ne coûte que la différence.
-    const o2 = await accomp.offre(student, student.id);
-    expect(o2.formules.find((f) => f.id === "medium")!.aPayer).toBe(400000 - 50000);
     expect((await pay.listPaymentsFor(parent)).filter((x) => x.kind === "frais_candidature")).toHaveLength(0);
   });
   it("l'école voit le dossier, demande une pièce, puis admet", async () => {
@@ -190,7 +194,7 @@ describe("candidature", () => {
     await apps.changeStatus(school, appId, { status: "acceptee", note: "Bienvenue !" });
     const fin = await apps.getApplication(parent, appId);
     expect(fin.application.status).toBe("acceptee");
-    expect(fin.events.map((e) => e.status)).toEqual(["brouillon", "verification_navigoal", "piece_demandee", "verification_navigoal", "paiement_requis", "soumise", "en_verification", "piece_demandee", "en_verification", "complet", "acceptee"]);
+    expect(fin.events.map((e) => e.status)).toEqual(["brouillon", "paiement_requis", "verification_navigoal", "piece_demandee", "verification_navigoal", "soumise", "en_verification", "piece_demandee", "en_verification", "complet", "acceptee"]);
     expect((await notif.listNotifications(student.id)).some((n) => n.title.includes("Acceptée"))).toBe(true);
   });
 });
@@ -1546,12 +1550,23 @@ describe("rendez-vous avec un conseiller d'orientation", () => {
     expect((await notif.listNotifications(adminU.id)).length).toBe(avant + 1);
     expect(n.body).toMatch(/Payé : 10\u202f?000|Payé : 10.000/);
     expect((await notif.listNotifications(student.id)).some((x) => x.title === "Demande de rendez-vous reçue")).toBe(true);
+    // Rendez-vous pour parler des packs : jamais payant, sujet imposé.
+    await expect(counsel.requestAppointment(student, { topic: "Autre chose", channel: "visio", objet: "pack" })).rejects.toThrow(/packs/);
+    const pk = await counsel.requestAppointment(student, { topic: `${counsel.SUJET_PACKS} · Pack Premium`, channel: "visio", objet: "pack" });
+    expect(pk.status).toBe("demande");
+    // Liste de vœux limitée par l'administrateur (10 par défaut) sur l'année scolaire.
+    await accomp.enregistrerTarifs(adminU, { traitement: 50000, voeux: 1, rdv: { prix: 10000, dureeMin: 45 } });
+    await expect(accomp.verifierQuota(student.id)).rejects.toThrow(/liste de vœux est complète/);
+    await accomp.enregistrerTarifs(adminU, { traitement: 50000, voeux: 10, rdv: { prix: 10000, dureeMin: 45 } });
+    await accomp.verifierQuota(student.id);
+    await expect(accomp.enregistrerTarifs(student, { traitement: 1, voeux: 10, rdv: { prix: 1, dureeMin: 45 } })).rejects.toThrow();
     // Demande de devis NaviTravel : jamais payante.
     const nt = await counsel.requestAppointment(student, { topic: "NaviTravel · billet", channel: "whatsapp", objet: "navitravel" });
     expect(nt.status).toBe("demande");
     // Pack Médium (activé par l'équipe) : rendez-vous inclus.
     await expect(accomp.activerManuellement(student, student.id, { formule: "medium", motif: "test" })).rejects.toThrow();
-    await accomp.activerManuellement(adminU, student.id, { formule: "medium", motif: "Règlement en espèces n° 12" });
+    await expect(accomp.activerManuellement(adminU, student.id, { formule: "medium", motif: "Règlement en espèces n° 12" })).rejects.toThrow(/montant convenu/);
+    await accomp.activerManuellement(adminU, student.id, { formule: "medium", motif: "Règlement en espèces n° 12", montant: 380000 });
     expect(await counsel.tarifRdv(student)).toMatchObject({ prix: 0, inclus: "medium" });
     expect(await counsel.tarifRdv(parent)).toMatchObject({ prix: 0 }); // le parent bénéficie du pack de son enfant
     expect(n).toMatchObject({ kind: "rdv", link: "/conseiller" });

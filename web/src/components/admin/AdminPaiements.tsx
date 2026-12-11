@@ -26,7 +26,7 @@ export function AdminPaiements() {
   const all = useApi<Row[]>("/admin/paiements");
   const list = useApi<Row[]>(`/admin/paiements${qs({ statut, sequestre, type })}`);
   const rows = useMemo(() => all.data ?? [], [all.data]);
-  const aValider = useMemo(() => rows.filter((r) => r.p.method === "especes" && r.p.status === "en_attente" && ["especes", "sandbox"].includes(r.p.provider)), [rows]);
+  const aValider = useMemo(() => rows.filter((r) => (r.p.method === "especes" || r.p.method === "virement") && r.p.status === "en_attente" && ["especes", "sandbox"].includes(r.p.provider)), [rows]);
   const toast = useToast();
   const [cible, setCible] = useState<{ r: Row; recu: boolean } | null>(null);
   const [v, setV] = useState({ numeroRecu: "", montantRecu: "", note: "" });
@@ -72,7 +72,7 @@ export function AdminPaiements() {
             <Reveal i={3}><Kpi icon={RotateCcw} tone="rose" label="Remboursements" value={k.refunds} sub="paiements ou séquestres remboursés" /></Reveal>
           </div>
 
-          <Panel title="Espèces à valider" icon={Banknote} action={<Chip tone={aValider.length ? "sun" : "grey"}>{aValider.length}</Chip>}>
+          <Panel title="Espèces et virements à valider" icon={Banknote} action={<Chip tone={aValider.length ? "sun" : "grey"}>{aValider.length}</Chip>}>
             {aValider.length === 0 ? <p className="text-sm text-ink-mute">Aucun paiement en espèces en attente.</p> : (
               <Table rows={aValider} rowKey={(r) => r.p.id} empty="" cols={[
                 { h: "Référence", c: (r) => <b className="whitespace-nowrap text-brand-700">{r.p.reference}</b> },

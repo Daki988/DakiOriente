@@ -69,12 +69,12 @@ export function Dossier({ id }: { id: string }) {
   const doc = documents.find((x) => x.id === docId) ?? documents[0];
   const conv = (convs.data ?? []).find((c) => c.contextKind === "application" && c.contextId === a.id);
   const age = s.birthYear ? new Date().getFullYear() - s.birthYear : null;
-  // Équipe Navigoal : dossier pas encore transmis à l'école (vérification des pièces, frais de traitement).
+  // Équipe Navigoal : dossier pas encore transmis à l'école (frais de dossier, puis vérification des pièces).
   const verif = me?.role === "admin" && !a.transmiseLe && ["verification_navigoal", "paiement_requis", "piece_demandee"].includes(a.status);
   const conforme = async () => {
     const r = await act.run(() => api<{ statut: string }>(`/admin/candidatures/${a.id}/conforme`, { method: "POST" }));
     if (!r) return;
-    toast(r.statut === "soumise" ? "Dossier conforme : transmis à l'école." : "Dossier conforme : l'élève et ses parents doivent régler les frais de traitement.");
+    toast(r.statut === "soumise" ? "Dossier conforme : transmis à l'école." : "Dossier conforme : l'élève et ses parents doivent encore régler les frais de dossier.");
     d.reload(); list.reload();
   };
   const retourner = async (body: { pieces: { documentId: string; motif: string }[]; manquantes: string[]; note?: string }) => {
@@ -194,7 +194,7 @@ export function Dossier({ id }: { id: string }) {
           {verif ? (
           <section className="card flex flex-col gap-4 rounded-[22px] border-2 border-[#ffd88a] p-5 sm:p-6">
             <div className="flex items-center justify-between gap-3"><h2 className="flex items-center gap-2 text-[17px] font-extrabold"><ShieldCheck size={18} className="text-[#a55a00]" />Vérification Navigoal</h2><StatusBadge status={a.status} /></div>
-            <p className="text-sm text-ink-soft">{a.status === "verification_navigoal" ? "Contrôlez chaque pièce. L'école ne voit pas ce dossier tant qu'il n'est pas transmis." : a.status === "paiement_requis" ? "Dossier vérifié : il part à l'école dès le règlement des frais de traitement ou d'un pack." : "Pièces retournées : en attente des corrections de l'élève."}</p>
+            <p className="text-sm text-ink-soft">{a.status === "verification_navigoal" ? "Contrôlez chaque pièce. L'école ne voit pas ce dossier tant qu'il n'est pas transmis." : a.status === "paiement_requis" ? "Frais de dossier non réglés : la vérification commencera à réception du paiement (espèces et virements à valider dans Paiements)." : "Pièces retournées : en attente des corrections de l'élève."}</p>
             {a.status === "verification_navigoal" && <Button icon={CheckCircle2} loading={act.pending} onClick={conforme} className="!bg-[#0f8a46] hover:!bg-[#0b6b37]" disabled={missing.length > 0}>Dossier conforme</Button>}
             {a.status === "verification_navigoal" && missing.length > 0 && <span className="text-xs font-semibold text-[#b8213f]">Des pièces manquent ou ont été retournées : retournez le dossier à l&apos;élève.</span>}
             {a.status !== "piece_demandee" && <Button variant="ghost" icon={Undo2} onClick={() => { act.setError(null); setRetourOpen([]); }}>Retourner des pièces à l&apos;élève</Button>}

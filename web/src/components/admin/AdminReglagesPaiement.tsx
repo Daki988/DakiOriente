@@ -1,6 +1,6 @@
 "use client";
-// Réglages des paiements (maquette « Paiements », écran 1) : E-Billing, Stripe, espèces. Frais de traitement du dossier et packs : /admin/packs.
-import { Banknote, CreditCard, Eye, EyeOff, PlugZap, Receipt, ShieldCheck, Smartphone } from "lucide-react";
+// Réglages des paiements (maquette « Paiements », écran 1) : E-Billing, Stripe, espèces. Frais de dossier : /admin/packs.
+import { Banknote, CreditCard, Eye, EyeOff, Landmark, PlugZap, Receipt, ShieldCheck, Smartphone } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Alert, Button, Loading, Panel, useToast } from "@/components/app/kit";
 import { FormError } from "@/components/app/form";
@@ -12,6 +12,7 @@ type Vue = {
   ebilling: { actif: boolean; env: "lab" | "production"; apiUrl: string; portailUrl: string; username: string; sharedKey: string | null };
   stripe: { actif: boolean; publishableKey: string; secretKey: string | null; webhookSecret: string | null };
   especes: { actif: boolean; instructions: string; delaiJours: number };
+  virement: { actif: boolean; instructions: string; delaiJours: number };
   webhooks: { ebilling: string; stripe: string }; recette: boolean;
 };
 const URLS = { lab: ["https://lab.billing-easy.net/api/v1", "https://test.billing-easy.net"], production: ["https://stg.billing-easy.com/api/v1", "https://staging.billing-easy.net"] } as const;
@@ -42,7 +43,7 @@ export function AdminReglagesPaiement() {
   if (!f) return <Loading />;
   const set = <K extends keyof Vue>(k: K, v: Partial<Vue[K]>) => setF({ ...f, [k]: { ...(f[k] as object), ...v } });
   const enregistrer = () => save.run(async () => {
-    const v = await api<Vue>("/admin/paiements/reglages", { method: "PUT", body: { ebilling: { ...f.ebilling, sharedKey: cles.sharedKey || undefined }, stripe: { ...f.stripe, secretKey: cles.secretKey || undefined, webhookSecret: cles.webhookSecret || undefined }, especes: f.especes } });
+    const v = await api<Vue>("/admin/paiements/reglages", { method: "PUT", body: { ebilling: { ...f.ebilling, sharedKey: cles.sharedKey || undefined }, stripe: { ...f.stripe, secretKey: cles.secretKey || undefined, webhookSecret: cles.webhookSecret || undefined }, especes: f.especes, virement: f.virement } });
     r.setData(v); setCles({ sharedKey: "", secretKey: "", webhookSecret: "" }); toast("Réglages des paiements enregistrés");
   });
   const tester = (p: "ebilling" | "stripe") => test.run(async () => { const t = await api<{ ok: boolean; message: string }>("/admin/paiements/reglages/test", { body: { passerelle: p } }); setTests((x) => ({ ...x, [p]: t })); });
@@ -82,9 +83,14 @@ export function AdminReglagesPaiement() {
           <Champ label="Délai pour payer (jours)"><input className="input w-32" type="number" min={1} max={60} value={f.especes.delaiJours} onChange={(e) => set("especes", { delaiJours: Number(e.target.value) })} /></Champ>
         </Panel>
 
-        <Panel title="Candidatures" icon={Receipt}>
-          <p className="text-sm"><b>Traitement du dossier et packs d&apos;accompagnement.</b> Les montants (frais de traitement, packs Normal, Médium, Premium, rendez-vous conseiller) se règlent dans <a href="/admin/packs/" className="font-bold text-brand-600">Packs d&apos;accompagnement</a> ; ils sont payés avec les moyens ci-dessous.</p>
-          <p className="text-[13px] text-ink-mute">Les moyens de paiement réglés ici servent uniquement à Navilease (réservation d&apos;un logement, loyers).</p>
+        <Panel title="Virement bancaire" icon={Landmark} action={<Toggle on={f.virement.actif} onChange={(v) => set("virement", { actif: v })} label="Accepter les virements" />}>
+          <p className="text-[13px] text-ink-mute">L&apos;élève ou son parent vire la somme sur le compte du cabinet en indiquant la référence ; vous confirmez la réception dans Paiements, bloc « Espèces et virements à valider ».</p>
+          <Champ label="Coordonnées bancaires affichées (titulaire, banque, RIB ou IBAN, mention)"><textarea className="input min-h-[110px]" maxLength={800} value={f.virement.instructions} onChange={(e) => set("virement", { instructions: e.target.value })} placeholder={"Titulaire : OAPS Consulting Group\nBanque : …\nRIB : …\nIndiquez la référence du paiement dans le libellé."} /></Champ>
+          <Champ label="Délai pour payer (jours)"><input className="input w-32" type="number" min={1} max={60} value={f.virement.delaiJours} onChange={(e) => set("virement", { delaiJours: Number(e.target.value) })} /></Champ>
+        </Panel>
+
+        <Panel title="Frais de dossier" icon={Receipt}>
+          <p className="text-sm">Le montant des frais de dossier, le nombre de vœux par année scolaire et le prix d&apos;un rendez-vous conseiller se règlent dans <a href="/admin/packs/" className="font-bold text-brand-600">Frais de dossier et packs</a>. Ils sont payés avec les moyens activés sur cette page (espèces au cabinet, mobile money, virement, carte).</p>
         </Panel>
       </div>
       <FormError error={save.error} />

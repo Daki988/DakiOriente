@@ -2,7 +2,7 @@
 import Link from "@/components/ui/Link";
 import { useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
-import { AlertCircle, CheckCircle2, CreditCard, Download, FileText, KeyRound, ListChecks, MessageCircle, Paperclip, Printer, Upload, UsersRound } from "lucide-react";
+import { AlertCircle, CalendarClock, CheckCircle2, CreditCard, Download, FileText, KeyRound, ListChecks, MessageCircle, Paperclip, Printer, Sparkles, Upload, UsersRound } from "lucide-react";
 import { useState } from "react";
 import { EtabLogo } from "@/components/ui/EtabLogo";
 import { EtabPhoto } from "@/components/ui/EtabPhoto";
@@ -17,8 +17,8 @@ import { ScolaritePaiement } from "./ScolaritePaiement";
 import type { AppDetail } from "./types";
 import { useMontant } from "@/components/ui/Devise";
 
-const FLOW = ["brouillon", "verification_navigoal", "paiement_requis", "soumise", "en_verification", "complet", "en_traitement"];
-type Offre = { devise: string; formules: { id: string; nom: string; prix: number | null; aPayer: number | null; disponible: boolean }[]; couverture: { formule: string | null; expireLe: string | null } };
+const FLOW = ["brouillon", "paiement_requis", "verification_navigoal", "soumise", "en_verification", "complet", "en_traitement"];
+type Offre = { fraisDossier: { prix: number; voeux: number }; couverture: { formule: string | null; nom: string | null; expireLe: string | null }; packsVisibles: boolean };
 type Conv = { id: string; contextKind: string | null; contextId: string | null; unread: number }[];
 type Housing = { id: string; title: string; quartier: string | null; rent: number; currency: string; verification: string; nearEstablishments: { id: string; minutes: number }[] }[];
 
@@ -38,12 +38,11 @@ export function CandidatureDetail({ id, asParent = false }: { id: string; asPare
   if (!d.data) return <Loading />;
   const { application: app, program: p, establishment: e, events, documents, missing, pieces } = d.data;
   const retournees = documents.filter((x) => x.status === "refuse" && x.motifRetour);
-  const traitement = offre.data?.formules.find((f) => f.id === "traitement")?.prix ?? null;
-  const formule = offre.data?.couverture.formule ? offre.data.formules.find((f) => f.id === offre.data!.couverture.formule)?.nom : null;
+  const frais = offre.data?.fraisDossier ?? null;
   const final = ["acceptee", "refusee", "desistee"].includes(app.status);
   const reached = new Set(events.map((x) => x.status));
   const steps = [
-    // « Paiement attendu » n'apparaît que pour un élève qui n'était pas encore couvert par un pack ou les frais de traitement.
+    // « Frais de dossier à régler » n'apparaît que si le vœu a attendu le règlement.
     ...FLOW.filter((s) => s !== "paiement_requis" || reached.has(s) || app.status === s).map((s) => {
       const ev = [...events].reverse().find((x) => x.status === s);
       const isCurrent = !final && app.status === s;
@@ -62,11 +61,11 @@ export function CandidatureDetail({ id, asParent = false }: { id: string; asPare
         actions={<><Button variant="ghost" icon={Printer} onClick={() => window.print()}>Imprimer</Button>{app.submittedAt && <a href={apiUrl(`/candidatures/${id}/bordereau.pdf`)} target="_blank" className="btn-ghost"><Download size={16} />Bordereau PDF</a>}</>} />
       <div className="card mb-5 rounded-[20px] p-4 sm:p-5"><AppProgress status={app.status} transmise={!!app.transmiseLe} /></div>
       {params.get("paiement") === "parent" && <div className="mb-5"><Alert tone="info" title="Demande de paiement envoyée à ton parent">Ton dossier est enregistré ; il passera au statut « Paiement confirmé » dès que ton parent aura réglé les frais.</Alert></div>}
-      {app.status === "verification_navigoal" && <div className="mb-5"><Alert tone="info" title="L'équipe Navigoal vérifie ton dossier">Nous contrôlons chaque pièce avant de transmettre ta candidature à {e.sigle}. Tu seras prévenu·e par notification, e-mail et SMS.</Alert></div>}
+      {app.status === "verification_navigoal" && <div className="mb-5"><Alert tone="info" title="Un conseiller Navigoal vérifie ton dossier">Il contrôle chaque pièce avant de transmettre ta candidature à {e.sigle}. Tu seras prévenu·e par notification, e-mail et SMS.</Alert></div>}
       {app.status === "paiement_requis" && (
         <motion.div initial={{ y: -16, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="mb-5">
-          <Alert tone="warn" title="Dossier vérifié : il ne reste que les frais de traitement" action={<Link href={asParent ? `/parent/accompagnement?eleve=${d.data.student.id}` : "/espace/accompagnement"} className="btn-primary py-2.5"><CreditCard size={16} />{asParent ? "Régler pour mon enfant" : "Régler et transmettre"}</Link>}>
-            Ton dossier est complet. Il part à {e.sigle} dès le règlement des frais de traitement{traitement ? ` (${traitement.toLocaleString("fr-FR")} F CFA, valables 12 mois pour toutes tes candidatures)` : ""} ou d&apos;un pack d&apos;accompagnement.
+          <Alert tone="warn" title="Dernière étape : les frais de dossier" action={<Link href={asParent ? `/parent/accompagnement?eleve=${d.data.student.id}` : "/espace/accompagnement"} className="btn-primary py-2.5"><CreditCard size={16} />{asParent ? "Régler pour mon enfant" : "Régler les frais de dossier"}</Link>}>
+            {asParent ? "Le vœu est enregistré." : "Ton vœu est enregistré."} Un conseiller Navigoal vérifie le dossier dès le règlement des frais de dossier{frais ? ` (${frais.prix.toLocaleString("fr-FR")} F CFA, une seule fois pour l'année et jusqu'à ${frais.voeux} vœux)` : ""}, puis l&apos;envoie à {e.sigle} s&apos;il est complet et conforme.
           </Alert>
         </motion.div>
       )}
@@ -119,13 +118,19 @@ export function CandidatureDetail({ id, asParent = false }: { id: string; asPare
           <section className="card flex flex-col gap-3 rounded-[22px] p-5">
             <div className="flex items-center gap-3"><EtabLogo e={etabById[e.id] ?? e} size={44} /><span><b className="block">{e.sigle}</b><span className="text-xs text-ink-mute">{e.ville.split("/")[0].trim()}</span></span></div>
             {etabById[e.id] && <EtabPhoto e={etabById[e.id]} className="h-36" />}
-            {[["Formation", p.title], ["Durée", p.durationYears ? `${p.durationYears} ans` : "—"], ["Rentrée", p.startDate ?? "Septembre"], ["Accompagnement", formule ?? (traitement ? `Traitement du dossier : ${traitement.toLocaleString("fr-FR")} F CFA` : "—")]].map(([k, v]) => <div key={k} className="flex justify-between gap-3 text-[13px]"><span className="text-ink-mute">{k}</span><b className="text-right">{v}</b></div>)}
+            {[["Formation", p.title], ["Durée", p.durationYears ? `${p.durationYears} ans` : "—"], ["Rentrée", p.startDate ?? "Septembre"]].map(([k, v]) => <div key={k} className="flex justify-between gap-3 text-[13px]"><span className="text-ink-mute">{k}</span><b className="text-right">{v}</b></div>)}
           </section>
           {app.status === "acceptee" && (
             <Panel tone="green" title="Tu es admis·e ! 🎉" icon={CheckCircle2}>
               <span className="text-[13px] text-ink-mute">Décision du {dateFr(app.decidedAt)}{app.decisionNote ? ` · « ${app.decisionNote} »` : ""}</span>
               <a href={apiUrl(`/candidatures/${id}/attestation.pdf`)} target="_blank" className="btn-primary py-2.5"><Download size={16} />Attestation d&apos;admission</a>
               {!asParent && <Link href="/espace/profil#parent" className="btn-ghost py-2.5"><UsersRound size={16} />Partager avec mon parent</Link>}
+            </Panel>
+          )}
+          {app.status === "acceptee" && !["medium", "premium"].includes(offre.data?.couverture.formule ?? "") && (
+            <Panel title="Et maintenant, jusqu'à ton arrivée ?" icon={Sparkles}>
+              <span className="text-[13px] text-ink-soft">Préinscription, billet, visa, assurance, logement : nos packs d&apos;accompagnement te suivent jusqu&apos;à la rentrée. Un conseiller Navigoal t&apos;en parle, sans frais.</span>
+              <Link href={asParent ? "/parent/conseiller?sujet=packs" : "/espace/conseiller?sujet=packs"} className="btn-ghost py-2.5"><CalendarClock size={16} />Parler des packs avec un conseiller</Link>
             </Panel>
           )}
           {app.status === "acceptee" && (

@@ -19,7 +19,7 @@ export function PayForm({ amount, options, loading, pending, error, onPay, cta }
       {mobile && <Field label="Numéro de mobile money" required>{(id) => <input id={id} className="input" type="tel" inputMode="tel" autoComplete="tel" value={tel} onChange={(e) => setTel(e.target.value)} placeholder="077 12 34 56" />}</Field>}
       {!loading && options.length === 0 && <p className="text-[13px] font-semibold text-[#a55a00]">Aucun moyen de paiement n&apos;est ouvert pour le moment : contactez l&apos;équipe Navigoal.</p>}
       <FormError error={error} />
-      <p className="text-xs text-ink-mute">Paiement sécurisé (mobile money, carte via Stripe ou espèces validées par l&apos;équipe Navigoal).</p>
+      <p className="text-xs text-ink-mute">Paiement sécurisé (mobile money, carte via Stripe, espèces au cabinet ou virement validés par l&apos;équipe Navigoal).</p>
     </form>
   );
 }

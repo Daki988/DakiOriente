@@ -23,12 +23,13 @@ export async function initiatePayment(payer: User, p: { kind: Kind; amount: numb
   if ((p.method === "airtel_money" || p.method === "moov_money") && !msisdnGabon(telephone)) throw new AppError("Indiquez un numéro Airtel Money ou Moov Money valide (ex. 077 12 34 56).", 400, "telephone");
   if (p.beneficiaryId && p.beneficiaryId !== payer.id && !(payer.role === "parent" && (await isGuardianOf(payer.id, p.beneficiaryId)))) throw forbidden();
   const provider = providerFor(p.method);
-  const delai = (await reglages()).especes.delaiJours;
+  const rg = await reglages();
+  const delai = p.method === "virement" ? rg.virement.delaiJours : rg.especes.delaiJours;
   const reference = await nextNumber("NG-PAY", 6);
   const [pay] = await db.insert(schema.payments).values({
     reference, payerId: payer.id, beneficiaryId: p.beneficiaryId ?? null, kind: p.kind, amount: p.amount, currency: p.currency, provider: provider.id, method: p.method,
     status: "en_attente", applicationId: p.applicationId ?? null, bookingId: p.bookingId ?? null,
-    meta: { ...p.meta, description: p.description, escrow: !!p.escrow, ...(telephone ? { telephone: msisdnGabon(telephone) ?? telephone } : {}), ...(p.method === "especes" ? { expireLe: new Date(Date.now() + delai * 864e5).toISOString() } : {}) },
+    meta: { ...p.meta, description: p.description, escrow: !!p.escrow, ...(telephone ? { telephone: msisdnGabon(telephone) ?? telephone } : {}), ...(p.method === "especes" || p.method === "virement" ? { expireLe: new Date(Date.now() + delai * 864e5).toISOString() } : {}) },
   }).returning();
   let co;
   try {
@@ -142,7 +143,7 @@ export async function storeReceipt(reference: string, bytes: Uint8Array) {
   return putFile(`receipts/${reference}.pdf`, bytes, "application/pdf");
 }
 
-/** Espèces : l'administrateur confirme (ou refuse) la réception du paiement. */
+/** Espèces ou virement : l'administrateur confirme (ou refuse) la réception du paiement. */
 export async function validerEspeces(admin: User, reference: string, i: { recu: boolean; numeroRecu?: string | null; montantRecu?: number | null; note?: string | null }) {
   if (admin.role !== "admin") throw forbidden();
   const [p] = await db.select().from(schema.payments).where(eq(schema.payments.reference, reference));
@@ -164,10 +165,11 @@ export async function relancerMobile(viewer: User, reference: string) {
   return { ok: true };
 }
 
-/** Instructions de paiement en espèces (page de paiement). */
-export async function instructionsEspeces() {
+/** Instructions d'un paiement validé à la main (page de paiement) : espèces au cabinet ou virement bancaire. */
+export async function instructionsEspeces(method = "especes") {
   const r = await reglages();
-  return { instructions: r.especes.instructions, delaiJours: r.especes.delaiJours };
+  const m = method === "virement" ? r.virement : r.especes;
+  return { instructions: m.instructions, delaiJours: m.delaiJours };
 }
 
 export async function referenceParFacture(billId: string) {

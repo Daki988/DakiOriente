@@ -104,12 +104,14 @@ await connecter(equipe, "admin@demo.navigoal.net");
 if (cand?.id) {
   const docs = [d1, d2, d3, d4, d5].filter(Boolean).map((d) => d.id);
   await action("etudiant", "compléter le dossier", () => amina.patch(`/candidatures/${cand.id}`, { motivation: "Je veux étudier la gestion au Maroc et revenir créer mon entreprise à Libreville.", documentIds: docs }));
-  await action("etudiant", "envoyer la candidature (vérification Navigoal)", () => amina.post(`/candidatures/${cand.id}/envoyer`));
-  // Décembre 2026 : l'équipe vérifie le dossier, puis les frais de traitement sont réglés avant la transmission à l'école.
-  await action("admin", "dossier conforme", () => equipe.post(`/admin/candidatures/${cand.id}/conforme`));
-  await action("etudiant", "offre d'accompagnement", () => amina.get("/accompagnement"));
-  const cmd = await action("etudiant", "payer les frais de traitement", () => amina.post("/accompagnement/commande", { formule: "traitement", moyen: "carte" }), [200, 201]);
+  await action("etudiant", "envoyer la liste de vœux", () => amina.post("/candidatures/envoyer-liste"));
+  // Décembre 2026 : frais de dossier (une fois par année scolaire), puis vérification par un conseiller et transmission à l'école.
+  await action("etudiant", "frais de dossier et liste de vœux", () => amina.get("/accompagnement"));
+  await action("etudiant", "un pack ne se commande pas en ligne", () => amina.post("/accompagnement/commande", { formule: "premium", moyen: "carte" }), [400]);
+  const cmd = await action("etudiant", "payer les frais de dossier", () => amina.post("/accompagnement/commande", { formule: "traitement", moyen: "carte" }), [200, 201]);
   paiementCandidature = cmd?.reference ?? null;
+  if (paiementCandidature) await action("admin", "confirmer les frais de dossier (bac à sable)", () => equipe.post(`/paiements/${paiementCandidature}/simulation`, { succes: true }));
+  await action("admin", "dossier conforme", () => equipe.post(`/admin/candidatures/${cand.id}/conforme`));
   await action("etudiant", "détail de la candidature", () => amina.get(`/candidatures/${cand.id}`));
   await action("etudiant", "bordereau PDF", () => amina.get(`/candidatures/${cand.id}/bordereau.pdf`));
   await action("etudiant", "contacter l'école", () => amina.post("/conversations", { candidature: cand.id, texte: "Bonjour, quand aurai-je une réponse ?" }));
@@ -118,7 +120,7 @@ const paiements = await action("etudiant", "mes paiements", () => amina.get("/pa
 const ref = paiementCandidature ?? (paiements ?? []).map((p) => p.payment ?? p.p ?? p).find((p) => p.status === "en_attente")?.reference;
 if (ref) {
   await action("etudiant", "statut du paiement", () => amina.get(`/paiements/${ref}`));
-  await action("admin", "confirmer le paiement (bac à sable)", () => equipe.post(`/paiements/${ref}/simulation`, { succes: true }));
+  if (ref !== paiementCandidature) await action("admin", "confirmer le paiement (bac à sable)", () => equipe.post(`/paiements/${ref}/simulation`, { succes: true }));
   await action("etudiant", "reçu PDF", () => amina.get(`/paiements/${ref}/recu.pdf`));
 }
 await action("etudiant", "notifications", () => amina.get("/notifications"));

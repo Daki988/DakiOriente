@@ -7,7 +7,9 @@ import { lieuTexte, lieuxActifs } from "./lieux-rendez-vous";
 import { notify } from "./notifications";
 
 type User = typeof schema.users.$inferSelect;
-export const appointmentSchema = z.object({ topic: z.string().trim().min(3).max(300), preferredAt: z.coerce.date().optional(), channel: z.enum(["visio", "telephone", "whatsapp", "presentiel"]).default("visio"), lieuId: z.string().trim().max(40).optional(), notes: z.string().max(2000).optional(), moyen: z.string().trim().max(30).optional(), telephone: z.string().trim().max(30).optional(), objet: z.enum(["conseil", "navitravel"]).default("conseil") });
+export const appointmentSchema = z.object({ topic: z.string().trim().min(3).max(300), preferredAt: z.coerce.date().optional(), channel: z.enum(["visio", "telephone", "whatsapp", "presentiel"]).default("visio"), lieuId: z.string().trim().max(40).optional(), notes: z.string().max(2000).optional(), moyen: z.string().trim().max(30).optional(), telephone: z.string().trim().max(30).optional(), objet: z.enum(["conseil", "navitravel", "pack"]).default("conseil") });
+/** Sujet d'un rendez-vous pour découvrir les packs d'accompagnement (gratuit). */
+export const SUJET_PACKS = "Packs d'accompagnement";
 export const CANAUX: Record<string, string> = { visio: "visio", telephone: "téléphone", whatsapp: "WhatsApp", presentiel: "en présentiel" };
 
 /**
@@ -30,6 +32,7 @@ export async function requestAppointment(student: User, raw: z.input<typeof appo
   const { lieuId, moyen, telephone, objet, ...i } = appointmentSchema.parse(raw);
   // Demande de devis NaviTravel : sans frais (ce n'est pas une séance de conseil d'orientation).
   if (objet === "navitravel" && !i.topic.startsWith("NaviTravel")) throw new AppError("Demande NaviTravel invalide.");
+  if (objet === "pack" && !i.topic.startsWith(SUJET_PACKS)) throw new AppError("Demande de rendez-vous « packs » invalide.");
   let lieu: typeof schema.appointments.$inferInsert["lieu"] = null;
   if (i.channel === "presentiel") {
     const lieux = await lieuxActifs();
@@ -37,7 +40,8 @@ export async function requestAppointment(student: User, raw: z.input<typeof appo
     if (!l) throw new AppError(lieux.length ? "Choisis le lieu du rendez-vous." : "Les rendez-vous en présentiel ne sont pas proposés pour le moment.");
     lieu = l;
   }
-  const t = objet === "navitravel" ? { prix: 0, devise: "XAF", inclus: null, dureeMin: 0 } : await tarifRdv(student);
+  // Devis NaviTravel et présentation des packs : sans frais (ce ne sont pas des séances de conseil d'orientation).
+  const t = objet === "navitravel" || objet === "pack" ? { prix: 0, devise: "XAF", inclus: null, dureeMin: 0 } : await tarifRdv(student);
   if (t.prix > 0 && !moyen) throw new AppError("Choisis un moyen de paiement pour réserver ton rendez-vous.", 400, "paiement_requis");
   const [a] = await db.insert(schema.appointments).values({ studentId: student.id, ...i, lieu, prix: t.prix, devise: t.devise, inclusPack: t.inclus, status: t.prix > 0 ? "paiement_requis" : "demande" }).returning();
   if (t.prix > 0) {

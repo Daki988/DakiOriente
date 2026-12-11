@@ -269,7 +269,8 @@ route("GET", "/candidatures", "Candidatures", "Mes candidatures", STUDENT, async
 route("POST", "/candidatures", "Candidatures", "Commencer une candidature (brouillon)", STUDENT, async ({ me, body }) => json(await apps.createDraft(me, String((await body()).programId)), 201));
 route("GET", "/candidatures/:id", "Candidatures", "Détail d'une candidature", "user", async ({ me, params }) => apps.getApplication(me, params.id));
 route("PATCH", "/candidatures/:id", "Candidatures", "Compléter le dossier (motivation, réponses, pièces)", STUDENT, async ({ me, params, body }) => apps.updateDraft(me, params.id, await body()));
-route("POST", "/candidatures/:id/envoyer", "Candidatures", "Envoyer la candidature (vérification par l'équipe Navigoal, puis transmission à l'école)", STUDENT, async ({ me, params }) => apps.submitApplication(me, params.id));
+route("POST", "/candidatures/envoyer-liste", "Candidatures", "Envoyer toute la liste de vœux (brouillons complets) : frais de dossier, puis vérification par un conseiller Navigoal", STUDENT, async ({ me }) => apps.envoyerListe(me));
+route("POST", "/candidatures/:id/envoyer", "Candidatures", "Envoyer un vœu : frais de dossier s'ils ne sont pas réglés, vérification par un conseiller Navigoal, puis transmission à l'école", STUDENT, async ({ me, params }) => apps.submitApplication(me, params.id));
 route("POST", "/candidatures/:id/desister", "Candidatures", "Se désister", STUDENT, async ({ me, params }) => { await apps.withdraw(me, params.id); return ok; });
 route("GET", "/candidatures/:id/bordereau.pdf", "Candidatures", "Bordereau de candidature (PDF)", "user", async ({ me, params }) => {
   const d = await apps.getApplication(me, params.id);
@@ -302,7 +303,7 @@ route("POST", "/ecole/candidatures/:id/statut", "Établissement", "Changer le st
 
 // ---------------------------------------------------------------- Paiements
 route("GET", "/paiements", "Paiements", "Mes paiements (et ceux de mes enfants)", "user", async ({ me }) => pay.listPaymentsFor(me));
-route("GET", "/paiements/:ref", "Paiements", "Statut d'un paiement", "user", async ({ me, params }) => { await pay.getPayment(me, params.ref); const p = await pay.syncPayment(params.ref); return { ...p, simulation: pay.simulationAutorisee(me, p), ...(p.provider === "especes" && p.status === "en_attente" ? { especes: await pay.instructionsEspeces() } : {}) }; });
+route("GET", "/paiements/:ref", "Paiements", "Statut d'un paiement", "user", async ({ me, params }) => { await pay.getPayment(me, params.ref); const p = await pay.syncPayment(params.ref); return { ...p, simulation: pay.simulationAutorisee(me, p), ...(p.provider === "especes" && p.status === "en_attente" ? { especes: await pay.instructionsEspeces(p.method) } : {}) }; });
 route("POST", "/paiements/:ref/relancer", "Paiements", "Mobile money : renvoyer la demande sur le téléphone", "user", async ({ me, params }) => pay.relancerMobile(me, params.ref));
 route("POST", "/paiements/:ref/simulation", "Paiements", "Bac à sable : confirmer ou refuser un paiement simulé", "user", async ({ me, params, body }) => pay.sandboxConfirm(me, params.ref, !!(await body()).succes));
 route("GET", "/paiements/:ref/recu.pdf", "Paiements", "Reçu de paiement (PDF)", "user", async ({ me, params }) => file(await pay.receipt(me, params.ref), "application/pdf", `recu-${params.ref}.pdf`));
@@ -478,9 +479,9 @@ route("GET", "/accompagnement", "Accompagnement", "Formules, prix, couverture en
   if (eleve || me.role === "eleve" || me.role === "etudiant") return accomp.offre(me, eleve || me.id);
   return accomp.offrePublique(); // parent ou admin sans élève choisi : formules et prix seulement
 });
-route("POST", "/accompagnement/commande", "Accompagnement", "Commander une formule et lancer le paiement (formule, moyen, telephone, eleve)", ["eleve", "etudiant", "parent"], async ({ me, body }) => { const b = await body(); return json(await accomp.commander(me, String(b.eleve || me.id), b), 201); });
+route("POST", "/accompagnement/commande", "Accompagnement", "Régler les frais de dossier de l'année scolaire (moyen, telephone, eleve) ; les packs se discutent avec un conseiller", ["eleve", "etudiant", "parent"], async ({ me, body }) => { const b = await body(); return json(await accomp.commander(me, String(b.eleve || me.id), b), 201); });
 route("GET", "/conseiller/tarif", "Conseiller", "Prix d'un rendez-vous avec un conseiller pour ce compte (sans frais avec un pack Médium ou Premium)", ["eleve", "etudiant", "parent"], async ({ me }) => counsel.tarifRdv(me));
-route("GET", "/admin/accompagnement/tarifs", "Back-office", "Tarifs des packs, des frais de traitement et du rendez-vous conseiller", ["admin"], async () => accomp.tarifs());
+route("GET", "/admin/accompagnement/tarifs", "Back-office", "Frais de dossier, nombre de vœux par année scolaire et prix du rendez-vous conseiller", ["admin"], async () => accomp.tarifs());
 route("PUT", "/admin/accompagnement/tarifs", "Back-office", "Modifier les tarifs de l'accompagnement", ["admin"], async ({ me, body }) => accomp.enregistrerTarifs(me, await body()));
 route("GET", "/admin/accompagnement/souscriptions", "Back-office", "Packs et frais de traitement souscrits (?statut=)", ["admin"], async ({ me, query }) => accomp.listeAdmin(me, { statut: query.get("statut") ?? undefined }));
 route("POST", "/admin/accompagnement/activer", "Back-office", "Activer une formule sans paiement en ligne (eleve, formule, motif, montant)", ["admin"], async ({ me, body }) => { const b = await body(); return json(await accomp.activerManuellement(me, String(b.eleve ?? ""), b), 201); });

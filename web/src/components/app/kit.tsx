@@ -82,14 +82,14 @@ export function Alert({ tone = "info", title, children, action }: { tone?: "info
 }
 
 // ---------------------------------------------------------------- Statuts
-const TONES = { blue: "bg-brand-50 text-brand-700", green: "bg-[#e8f8ef] text-[#0b7a3d]", sun: "bg-sun-100 text-[#a55a00]", rose: "bg-[#ffecef] text-[#b8213f]", grey: "bg-[#eef1f8] text-ink-soft", violet: "bg-[#f1edff] text-[#6a3df0]" } as const;
+const TONES = { jaune: "bg-[#fff3bf] text-[#715300]", orange: "bg-[#ffe7d4] text-[#9c4100]", blue: "bg-brand-50 text-brand-700", green: "bg-[#e8f8ef] text-[#0b7a3d]", sun: "bg-sun-100 text-[#a55a00]", rose: "bg-[#ffecef] text-[#b8213f]", grey: "bg-[#eef1f8] text-ink-soft", violet: "bg-[#f1edff] text-[#6a3df0]" } as const;
 export type Tone = keyof typeof TONES;
 export const Chip = ({ tone = "blue", children, className = "" }: { tone?: Tone; children: ReactNode; className?: string }) => <span className={`chip ${TONES[tone]} ${className}`}>{children}</span>;
 
 const STATUS: Record<string, [string, Tone]> = {
   // candidatures
-  brouillon: ["Brouillon", "grey"], verification_navigoal: ["Vérification Navigoal", "sun"], paiement_requis: ["Paiement attendu", "sun"], soumise: ["Transmise à l'école", "blue"], paiement_confirme: ["Paiement confirmé", "blue"], en_verification: ["En vérification", "sun"], complet: ["Dossier complet", "violet"],
-  en_traitement: ["En traitement", "violet"], piece_demandee: ["Pièce demandée", "rose"], acceptee: ["Acceptée", "green"], refusee: ["Refusée", "rose"], liste_attente: ["Liste d'attente", "sun"], desistee: ["Désistement", "grey"],
+  brouillon: ["Brouillon", "grey"], verification_navigoal: ["Vérification", "jaune"], paiement_requis: ["Frais de dossier à régler", "blue"], soumise: ["Complet · transmis à l'école", "orange"], paiement_confirme: ["Paiement confirmé", "orange"], en_verification: ["Étude par l'école", "orange"], complet: ["Complet", "orange"],
+  en_traitement: ["En traitement", "orange"], piece_demandee: ["Pièce demandée", "rose"], acceptee: ["Acceptée", "green"], refusee: ["Refusée", "rose"], liste_attente: ["Liste d'attente", "sun"], desistee: ["Désistement", "grey"],
   // réservations
   demande: ["Demande envoyée", "blue"], attente_garant: ["Attente du garant", "sun"], paiement_sequestre: ["Payé · séquestre", "violet"], contrat_signe: ["Contrat signé", "violet"], entree: ["Entrée", "green"],
   fonds_verses: ["Fonds versés", "green"], en_cours: ["En cours", "green"], preavis: ["Préavis", "sun"], sortie: ["Sortie", "grey"], caution_restituee: ["Caution restituée", "grey"], annulee: ["Annulée", "grey"], litige: ["Litige", "rose"],

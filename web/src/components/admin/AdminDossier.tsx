@@ -63,8 +63,9 @@ function RetourPiece({ id, statut, onDone }: { id: string; statut: string; onDon
   );
 }
 
-const FORMULES: [string, string][] = [["traitement", "Frais de traitement du dossier"], ["normal", "Pack Normal"], ["medium", "Pack Médium"], ["premium", "Pack Premium"]];
-// Formules souscrites par un élève et activation manuelle (règlement reçu hors plateforme, geste commercial).
+const FORMULES: [string, string][] = [["traitement", "Frais de dossier (année scolaire)"], ["normal", "Pack Normal"], ["medium", "Pack Médium"], ["premium", "Pack Premium"]];
+// Frais de dossier et packs d'un élève ; activation manuelle (règlement reçu au cabinet, pack convenu en rendez-vous :
+// le montant convenu est obligatoire pour un pack, 0 s'il est offert).
 function PacksEleve({ id, lignes, onDone }: { id: string; lignes: Dossier["accompagnement"]; onDone: () => void }) {
   const [formule, setFormule] = useState("traitement");
   const [motif, setMotif] = useState("");
@@ -79,7 +80,7 @@ function PacksEleve({ id, lignes, onDone }: { id: string; lignes: Dossier["accom
   };
   const nom = Object.fromEntries(FORMULES);
   return (
-    <Panel title="Accompagnement (packs et frais de traitement)" icon={Gem} className="mt-5">
+    <Panel title="Frais de dossier et packs" icon={Gem} className="mt-5">
       {lignes.length ? (
         <ul className="flex flex-col gap-1.5 text-sm">
           {lignes.map((l) => <li key={l.id} className="flex flex-wrap items-center gap-2"><b>{nom[l.formule] ?? l.formule}</b><StatusBadge status={l.statut} /><span className="text-xs text-ink-mute">{l.montant.toLocaleString("fr-FR")} F CFA · commandé le {date(l.le)}{l.expireLe ? ` · valable jusqu'au ${date(l.expireLe)}` : ""}{l.reference ? ` · ${l.reference}` : ""}</span></li>)}
@@ -88,7 +89,7 @@ function PacksEleve({ id, lignes, onDone }: { id: string; lignes: Dossier["accom
       <form onSubmit={activer} className="grid gap-2 rounded-2xl bg-[#f6f8fc] p-3 sm:grid-cols-[1fr_1fr_140px_auto] sm:items-end">
         <label className="flex flex-col gap-1 text-xs font-bold">Formule<select className="input" value={formule} onChange={(e) => setFormule(e.target.value)}>{FORMULES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
         <label className="flex flex-col gap-1 text-xs font-bold">Motif (référence du règlement…)<input className="input" value={motif} onChange={(e) => setMotif(e.target.value)} maxLength={300} /></label>
-        <label className="flex flex-col gap-1 text-xs font-bold">Montant reçu (F CFA)<input className="input" inputMode="numeric" value={montant} onChange={(e) => setMontant(e.target.value.replace(/\D/g, ""))} placeholder="prix catalogue" /></label>
+        <label className="flex flex-col gap-1 text-xs font-bold">{formule === "traitement" ? "Montant reçu (F CFA)" : "Montant convenu (F CFA)"}<input className="input" inputMode="numeric" value={montant} onChange={(e) => setMontant(e.target.value.replace(/\D/g, ""))} placeholder={formule === "traitement" ? "montant des frais" : "montant convenu"} required={formule !== "traitement"} /></label>
         <button type="submit" disabled={envoi || motif.trim().length < 3} className="btn-primary py-2.5 text-[13px] disabled:opacity-50">Activer</button>
         {err && <span className="text-xs font-semibold text-[#b8213f] sm:col-span-4">{err}</span>}
       </form>

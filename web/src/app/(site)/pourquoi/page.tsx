@@ -49,7 +49,7 @@ const CONFIANCE: [LucideIcon, string, string][] = [
 ];
 
 const FAQ = [
-  ["Navigoal est-il gratuit ?", "L'orientation, le comparateur, le devis et le suivi sont gratuits. Avant de transmettre ton dossier à l'école, l'équipe Navigoal le vérifie : ce traitement est payant, une fois pour l'année et toutes tes candidatures, seul ou dans un pack d'accompagnement (avec NaviTravel, et Navilease en Premium). Les prix sont toujours affichés avant de payer."],
+  ["Navigoal est-il gratuit ?", "L'orientation, le comparateur, le devis et le suivi sont gratuits. Quand ta liste de vœux est prête (jusqu'à 10 formations dans l'année), tu règles des frais de dossier, une seule fois pour l'année ; un conseiller Navigoal vérifie alors ton dossier avant de l'envoyer aux écoles. Le montant est toujours affiché avant de payer."],
   ["Comment savez-vous qu'une école est reconnue ?", "Nous partons des textes officiels (arrêtés, listes des ministères) et indiquons la date de vérification sur chaque fiche."],
   ["Qui décide de mon admission ?", "Toujours l'établissement. Navigoal transmet ton dossier complet et t'aide à le suivre jusqu'à la réponse."],
   ["Mes parents peuvent-ils suivre mon dossier ?", "Oui : en liant leur compte au tien, ils voient tes candidatures, paiements et rendez-vous, et donnent leur accord si tu es mineur."],

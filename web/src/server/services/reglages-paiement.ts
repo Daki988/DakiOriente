@@ -12,12 +12,14 @@ export type Reglages = {
   ebilling: { actif: boolean; env: "lab" | "production"; apiUrl: string; portailUrl: string; username: string; sharedKey: string | null };
   stripe: { actif: boolean; publishableKey: string; secretKey: string | null; webhookSecret: string | null };
   especes: { actif: boolean; instructions: string; delaiJours: number };
+  virement: { actif: boolean; instructions: string; delaiJours: number };
 };
 const CLE = "paiements";
 export const DEFAUT: Reglages = {
   ebilling: { actif: false, env: "lab", apiUrl: "https://lab.billing-easy.net/api/v1", portailUrl: "https://test.billing-easy.net", username: "", sharedKey: null },
   stripe: { actif: false, publishableKey: "", secretKey: null, webhookSecret: null },
   especes: { actif: true, instructions: "Bureau OAPS Consulting Group, quartier Glass, Libreville. Du lundi au vendredi, de 9 h à 17 h. Indiquez la référence du paiement.", delaiJours: 7 },
+  virement: { actif: false, instructions: "", delaiJours: 10 },
 };
 
 let cache: { at: number; r: Reglages } | null = null;
@@ -30,6 +32,7 @@ export async function reglages(): Promise<Reglages> {
     ebilling: { ...DEFAUT.ebilling, ...v.ebilling, sharedKey: dechiffrer(v.ebilling?.sharedKey) },
     stripe: { ...DEFAUT.stripe, ...v.stripe, secretKey: dechiffrer(v.stripe?.secretKey), webhookSecret: dechiffrer(v.stripe?.webhookSecret) },
     especes: { ...DEFAUT.especes, ...v.especes },
+    virement: { ...DEFAUT.virement, ...v.virement },
   };
   cache = { at: Date.now(), r };
   return r;
@@ -44,6 +47,7 @@ export async function vueAdmin(admin: User) {
     ebilling: { ...r.ebilling, sharedKey: fin(r.ebilling.sharedKey) },
     stripe: { ...r.stripe, secretKey: fin(r.stripe.secretKey), webhookSecret: fin(r.stripe.webhookSecret) },
     especes: r.especes,
+    virement: r.virement,
     webhooks: { ebilling: `${app}/api/paiements/webhook/ebilling`, stripe: `${app}/api/paiements/webhook/stripe` },
     recette: process.env.PAYMENTS_MODE === "sandbox",
   };
@@ -58,6 +62,8 @@ export const reglagesSchema = z.object({
   ebilling: z.object({ actif: z.boolean(), env: z.enum(["lab", "production"]), apiUrl: urlEbilling, portailUrl: urlEbilling, username: z.string().trim().max(120), sharedKey: secret }),
   stripe: z.object({ actif: z.boolean(), publishableKey: z.string().trim().max(200).refine((k) => !k || /^pk_(live|test)_/.test(k), "Clé publique Stripe attendue (pk_live_… ou pk_test_…)."), secretKey: secret.refine((k) => !k || /^(sk|rk)_(live|test)_/.test(k), "Clé secrète Stripe attendue (sk_live_… ou sk_test_…)."), webhookSecret: secret.refine((k) => !k || k.startsWith("whsec_"), "Secret de webhook Stripe attendu (whsec_…).") }),
   especes: z.object({ actif: z.boolean(), instructions: z.string().trim().min(10).max(800), delaiJours: z.coerce.number().int().min(1).max(60) }),
+  // Coordonnées bancaires du cabinet (titulaire, banque, RIB ou IBAN, mention à indiquer).
+  virement: z.object({ actif: z.boolean(), instructions: z.string().trim().max(800), delaiJours: z.coerce.number().int().min(1).max(60) }).default(DEFAUT.virement),
 });
 
 export async function enregistrer(admin: User, raw: unknown) {
@@ -70,7 +76,9 @@ export async function enregistrer(admin: User, raw: unknown) {
     ebilling: { ...i.ebilling, sharedKey: garde(i.ebilling.sharedKey, ancien.ebilling?.sharedKey) },
     stripe: { ...i.stripe, secretKey: garde(i.stripe.secretKey, ancien.stripe?.secretKey), webhookSecret: garde(i.stripe.webhookSecret, ancien.stripe?.webhookSecret) },
     especes: i.especes,
+    virement: i.virement,
   };
+  if (value.virement.actif && value.virement.instructions.length < 10) throw new AppError("Pour accepter les virements, indiquez les coordonnées bancaires (titulaire, banque, RIB ou IBAN).");
   if (value.ebilling.actif && (!value.ebilling.username || !value.ebilling.sharedKey)) throw new AppError("Pour activer le mobile money, renseignez l'identifiant et la clé partagée E-Billing.");
   if (value.stripe.actif && (!value.stripe.publishableKey || !value.stripe.secretKey)) throw new AppError("Pour activer la carte bancaire, renseignez les clés Stripe.");
   await db.insert(schema.appSettings).values({ key: CLE, value, updatedBy: admin.id }).onConflictDoUpdate({ target: schema.appSettings.key, set: { value, updatedBy: admin.id, updatedAt: new Date() } });
