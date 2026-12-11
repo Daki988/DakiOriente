@@ -218,3 +218,31 @@ Après correction (local, Lighthouse mobile) : accueil 92 (68 en ligne avant), f
 ## Visibilité dans les assistants IA (18 novembre 2026)
 
 Décision de l'utilisateur : admettre les robots de recherche des assistants IA (ceux qui lisent une page pour répondre et citer la source), pas ceux qui collectent pour l'entraînement. `robots.txt` : OAI-SearchBot, ChatGPT-User, PerplexityBot, Perplexity-User, Claude-SearchBot, Claude-User admis ; GPTBot, ClaudeBot, CCBot, Google-Extended, Applebot-Extended, Bytespider, meta-externalagent, Amazonbot, cohere-ai refusés. Filtre serveur : adresse comparée aux listes publiées par chaque société (essai : vrais robots admis, imposteurs et robots d'entraînement refusés). `/llms.txt` ajouté.
+
+## Audit complet du 11/12/2026
+
+Base de recette neuve (migrations 0001 à 0027, référentiel des 103 écoles, comptes de démonstration), serveur de
+production local (`next start`), même réglage que la CI.
+
+| Audit | Portée | Résultat |
+|---|---|---|
+| Tests automatiques (`vitest`) | services, parcours, devis, rappels, bourses | 107/107 |
+| Actions (`audit-actions.mjs`) | 9 profils : visiteur, étudiant, nouvel élève, école, parent, conseiller, bailleur, admin, compte suspendu | 167/167 ; matrice des droits : 539 appels, 0 anomalie ; robustesse : 1 205 appels, 0 erreur 500 |
+| Sécurité (`audit-securite.mjs`) | accès croisés entre comptes, privilèges, injections, XSS, fichiers piégés, sessions, CSRF, redirections, appels, rendez-vous, salons, Navi, en-têtes, cache | 245/245, dont 14 nouveaux contrôles « conseil » (lieux du présentiel réservés à l'admin, lieu inconnu refusé, demande d'autrui invisible, mode accompagné réglé par l'admin seul) |
+| Pages (`audit-fonctionnel.mjs`) | toutes les pages atteintes par 7 comptes (visiteur, étudiant, parent, école, bailleur, conseiller, admin) | 1er passage : 580 pages, 5 signalements ; après corrections : 578 pages, 0 problème |
+| Parcours navigateur (`audit-ui.mjs`) | inscription, vérification, test d'orientation, profil, pièces, espaces de chaque profil | 45/45 |
+| Affichage (`audit-responsive.mjs`) | 16 pages publiques sur mobile, tablette, ordinateur | 96 vérifications, 0 problème |
+| Publication (`audit-publication.mjs`) | 336 pages du sitemap : titres, descriptions, canonique, h1, liens internes, 404 | 2 618 liens, 0 problème |
+| Site en ligne (lecture seule) | en-têtes de sécurité, API sans compte, espaces privés, HTTPS | HSTS, CSP, X-Frame-Options, nosniff, Referrer-Policy présents ; API privées en 401 ; espaces privés redirigés vers la connexion ; HTTP → HTTPS |
+
+Défauts trouvés et corrigés :
+- page « Rendez-vous » : le lien « Conversation » menait à une page refusée (403) pour un parent (fil de son enfant)
+  et pour l'administrateur → lien vers la messagerie de relais pour l'admin, masqué pour un non-participant ;
+- fin d'un appel : même problème pour le lien de retour → fil, messagerie de relais ou agenda selon le compte ;
+- salon annulé : l'ancienne notification « Salon publié » menait à « Page introuvable » → page « Ce salon a été
+  annulé » avec lien vers les salons à venir (non indexée) ;
+- écran « Ton compte est créé » affiché en mode test alors que le code était disponible (`OTP_DEBUG`) : il ne
+  s'affiche plus que si le code n'a réellement pas pu partir.
+
+Signalement écarté : un article d'actualité introuvable venait d'une page pré-rendue lors de la construction sur
+une autre base de test (sans effet en production, où les listes sont reconstruites toutes les 5 minutes).
