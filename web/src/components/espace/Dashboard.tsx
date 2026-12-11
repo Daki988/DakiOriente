@@ -186,7 +186,7 @@ export function Dashboard() {
                   <span className="min-w-0 flex-1"><b className="block truncate text-sm">{c.p.title}</b><span className="text-xs text-ink-mute">{c.e.nom}{c.a.campus ? ` · ${c.a.campus}` : ""}</span></span>
                   <StatusBadge status={c.a.status} />
                 </div>
-                <AppProgress status={c.a.status} compact />
+                <AppProgress status={c.a.status} transmise={!!(c.a as { transmiseLe?: string | null }).transmiseLe} compact />
               </Link>
             )) : <p className="py-4 text-sm text-ink-mute">Aucune candidature pour l&apos;instant. Trouve une formation et postule en quelques minutes.</p>}
           </section>

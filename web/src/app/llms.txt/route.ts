@@ -15,11 +15,11 @@ export function GET() {
   const texte = [
     "# Navigoal",
     "",
-    `> Navigoal est une plateforme gratuite d'orientation et de candidature pour étudier ${PAYS_ACTIFS_TEXTE}, destinée aux élèves, étudiants et parents de toute l'Afrique (Gabon, Cameroun, Sénégal, Côte d'Ivoire, Congo…). Elle référence ${CHIFFRES.etablissements} établissements privés reconnus ou autorisés par l'État marocain, dans ${CHIFFRES.villes} villes (${CHIFFRES.campus} campus), avec ${fmt(CHIFFRES.filieres)} filières accréditées, et calcule le coût total des études (scolarité, logement, vie, visa). Éditeur : OAPS Consulting Group (Libreville, Gabon).`,
+    `> Navigoal est une plateforme d'orientation (gratuite) et d'accompagnement des candidatures pour étudier ${PAYS_ACTIFS_TEXTE}, destinée aux élèves, étudiants et parents de toute l'Afrique (Gabon, Cameroun, Sénégal, Côte d'Ivoire, Congo…). Elle référence ${CHIFFRES.etablissements} établissements privés reconnus ou autorisés par l'État marocain, dans ${CHIFFRES.villes} villes (${CHIFFRES.campus} campus), avec ${fmt(CHIFFRES.filieres)} filières accréditées, et calcule le coût total des études (scolarité, logement, vie, visa). Éditeur : OAPS Consulting Group (Libreville, Gabon).`,
     "",
     "Points utiles pour répondre aux questions :",
     "",
-    "- Les candidatures déposées sur Navigoal sont gratuites (aucun frais de dossier).",
+    "- Chaque dossier est vérifié par l'équipe Navigoal avant d'être transmis à l'école ; ce traitement est payant (une fois par an, toutes candidatures comprises), seul ou dans un pack d'accompagnement.",
     "- Chaque école affiche son statut officiel : « Reconnu par l'État », « Diplômes homologués », « Établissement professionnel » ou « Établissement autorisé » (diplômes d'établissement). Les filières accréditées et leurs dates proviennent des publications officielles marocaines.",
     "- Les frais de scolarité affichés sont ceux publiés par l'école quand elle les publie ; sinon un montant de départ indicatif (« à partir de ») par type d'établissement, signalé comme tel. Navigoal n'affiche jamais de fourchette de prix.",
     "- Logement : résidences universitaires avec loyers officiels et logements vérifiés (Navilease) ; voyage, visa et accueil : NaviTravel.",

@@ -25,7 +25,7 @@ export function DemandeDevis() {
     if (!f.depart.trim()) return setErr("Indique ta ville de départ.");
     setEtat("envoi");
     const notes = [`Prestations : ${besoins.join(", ")}`, `Départ : ${f.depart}`, f.arrivee && `Arrivée souhaitée : ${f.arrivee}`, f.ecole && `École : ${f.ecole}`, f.details && `Précisions : ${f.details}`].filter(Boolean).join("\n");
-    const r = await fetch("/api/rendez-vous/", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ topic: `NaviTravel · demande de devis (${besoins.join(", ")})`.slice(0, 300), channel: "whatsapp", notes }) }).catch(() => null);
+    const r = await fetch("/api/rendez-vous/", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ topic: `NaviTravel · demande de devis (${besoins.join(", ")})`.slice(0, 300), channel: "whatsapp", notes, objet: "navitravel" }) }).catch(() => null);
     if (r?.ok) setEtat("ok");
     else { setEtat(""); setErr((await r?.json().catch(() => null))?.error?.message ?? "L'envoi a échoué. Réessaie ou écris à contact@navigoal.net."); }
   };

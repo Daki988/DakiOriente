@@ -3,6 +3,7 @@ import { srcsetPhoto } from "@/lib/photo-variantes";
 import { Check, CircleCheck, ClipboardList, CreditCard, FileText, HandHelping, HeartPulse, Plane, Smile, Sparkles, Stamp, type LucideIcon } from "lucide-react";
 import { Reveal, Stagger, StaggerItem } from "@/components/motion/Reveal";
 import { DemandeDevis } from "@/components/navitravel/DemandeDevis";
+import { PartenairesNaviTravel } from "@/components/navitravel/Partenaires";
 import { SERVICES } from "@/lib/services";
 
 export const metadata: Metadata = {
@@ -66,6 +67,8 @@ export default function NaviTravelPage() {
           ))}
         </Stagger>
       </section>
+
+      <PartenairesNaviTravel couleur={s.c} />
 
       <section id="comment" className="mt-20 scroll-mt-32 py-16" style={{ background: s.fond }}>
         <div className="container flex flex-col gap-10">

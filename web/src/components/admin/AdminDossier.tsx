@@ -1,7 +1,7 @@
 "use client";
 // Dossier d'un compte dans le back-office : identité, profil et projet, test d'orientation, parents, candidatures, pièces, Navi.
 // Ouvert depuis Utilisateurs ou depuis « En ce moment » (Audience). Chaque consultation est journalisée.
-import { ArrowLeft, Bot, CalendarClock, Download, FileText, GraduationCap, Heart, Mail, MessageCircle, Phone, Send, Target, User as UserIcon, Users } from "lucide-react";
+import { ArrowLeft, Bot, CalendarClock, Download, FileText, Gem, GraduationCap, Heart, Mail, MessageCircle, Phone, Send, Target, User as UserIcon, Users } from "lucide-react";
 import { useState } from "react";
 import Link from "@/components/ui/Link";
 import { Chip, Loading, Panel, StatusBadge } from "@/components/app/kit";
@@ -18,7 +18,8 @@ type Dossier = {
   tests: { top: string[]; le: string }[];
   liens: { id: string; sens: "enfant" | "parent"; relation: string; statut: string; consentement: string | null; personne: { id: string; prenom: string; nom: string; role: string } | null; invite: string | null }[];
   candidatures: { id: string; numero: string; statut: string; campus: string | null; soumise: string | null; decidee: string | null; creee: string; pieces: string[]; demandees: string[]; etablissementId: string; etablissement: string; sigle: string; ville: string; programme: string }[];
-  pieces: { id: string; type: string; label: string | null; fichier: string; taille: number; statut: string; le: string }[];
+  pieces: { id: string; type: string; label: string | null; fichier: string; taille: number; statut: string; motif: string | null; le: string }[];
+  accompagnement: { id: string; formule: string; montant: number; statut: string; reference: string | null; activeLe: string | null; expireLe: string | null; le: string }[];
   rendezVous: { id: string; sujet: string; statut: string; prevu: string | null; souhaite: string | null; le: string }[];
   navi: { questions: number; dernieres: { id: string; at: string; question: string }[]; suivi: { notes: string; le: string } | null };
   favoris: { kind: string; itemId: string }[];
@@ -32,6 +33,67 @@ const ko = (n: number) => (n > 1e6 ? `${(n / 1e6).toLocaleString("fr-FR", { maxi
 function Ligne({ k, v }: { k: string; v: React.ReactNode }) {
   if (v == null || v === false || v === "" || (Array.isArray(v) && !v.length)) return null;
   return <div className="flex min-w-0 flex-col gap-0.5 sm:flex-row sm:gap-3"><dt className="shrink-0 text-xs font-bold text-ink-mute sm:w-40 sm:text-[13px]">{k}</dt><dd className="min-w-0 text-sm font-semibold [overflow-wrap:anywhere]">{v}</dd></div>;
+}
+
+// Retour d'une pièce non conforme à son propriétaire, avec un commentaire (notification, e-mail, SMS).
+function RetourPiece({ id, statut, onDone }: { id: string; statut: string; onDone: () => void }) {
+  const [ouvert, setOuvert] = useState(false);
+  const [motif, setMotif] = useState("");
+  const [err, setErr] = useState<string | null>(null);
+  const [envoi, setEnvoi] = useState(false);
+  const go = async (chemin: "retour" | "valide") => {
+    setEnvoi(true); setErr(null);
+    try { await api(`/admin/documents/${id}/${chemin}`, { body: chemin === "retour" ? { motif } : {} }); setOuvert(false); setMotif(""); onDone(); }
+    catch (e) { setErr(e instanceof Error ? e.message : "Échec."); }
+    finally { setEnvoi(false); }
+  };
+  if (!ouvert) return (
+    <span className="flex flex-wrap gap-2">
+      {statut !== "refuse" && <button type="button" onClick={() => setOuvert(true)} className="text-xs font-bold text-[#b8213f] underline">Retourner (non conforme)</button>}
+      {statut !== "valide" && <button type="button" disabled={envoi} onClick={() => go("valide")} className="text-xs font-bold text-[#0b7a3d] underline">Déclarer conforme</button>}
+      {err && <span className="w-full text-xs font-semibold text-[#b8213f]">{err}</span>}
+    </span>
+  );
+  return (
+    <form className="flex flex-col gap-2" onSubmit={(e) => { e.preventDefault(); go("retour"); }}>
+      <textarea className="input min-h-[70px] text-sm" aria-label="Commentaire pour l'élève" value={motif} onChange={(e) => setMotif(e.target.value)} maxLength={1000} placeholder="Ce qui ne va pas : photo floue, page manquante, document périmé…" />
+      {err && <span className="text-xs font-semibold text-[#b8213f]">{err}</span>}
+      <span className="flex gap-2"><button type="submit" disabled={envoi || motif.trim().length < 5} className="btn bg-[#d42a50] px-3 py-1.5 text-xs text-white disabled:opacity-50">Retourner à l&apos;élève</button><button type="button" onClick={() => setOuvert(false)} className="btn-ghost px-3 py-1.5 text-xs">Annuler</button></span>
+    </form>
+  );
+}
+
+const FORMULES: [string, string][] = [["traitement", "Frais de traitement du dossier"], ["normal", "Pack Normal"], ["medium", "Pack Médium"], ["premium", "Pack Premium"]];
+// Formules souscrites par un élève et activation manuelle (règlement reçu hors plateforme, geste commercial).
+function PacksEleve({ id, lignes, onDone }: { id: string; lignes: Dossier["accompagnement"]; onDone: () => void }) {
+  const [formule, setFormule] = useState("traitement");
+  const [motif, setMotif] = useState("");
+  const [montant, setMontant] = useState("");
+  const [err, setErr] = useState<string | null>(null);
+  const [envoi, setEnvoi] = useState(false);
+  const activer = async (e: React.FormEvent) => {
+    e.preventDefault(); setEnvoi(true); setErr(null);
+    try { await api("/admin/accompagnement/activer", { body: { eleve: id, formule, motif, montant: montant === "" ? undefined : Number(montant) } }); setMotif(""); setMontant(""); onDone(); }
+    catch (x) { setErr(x instanceof Error ? x.message : "Échec."); }
+    finally { setEnvoi(false); }
+  };
+  const nom = Object.fromEntries(FORMULES);
+  return (
+    <Panel title="Accompagnement (packs et frais de traitement)" icon={Gem} className="mt-5">
+      {lignes.length ? (
+        <ul className="flex flex-col gap-1.5 text-sm">
+          {lignes.map((l) => <li key={l.id} className="flex flex-wrap items-center gap-2"><b>{nom[l.formule] ?? l.formule}</b><StatusBadge status={l.statut} /><span className="text-xs text-ink-mute">{l.montant.toLocaleString("fr-FR")} F CFA · commandé le {date(l.le)}{l.expireLe ? ` · valable jusqu'au ${date(l.expireLe)}` : ""}{l.reference ? ` · ${l.reference}` : ""}</span></li>)}
+        </ul>
+      ) : <p className="text-sm text-ink-mute">Aucune formule souscrite.</p>}
+      <form onSubmit={activer} className="grid gap-2 rounded-2xl bg-[#f6f8fc] p-3 sm:grid-cols-[1fr_1fr_140px_auto] sm:items-end">
+        <label className="flex flex-col gap-1 text-xs font-bold">Formule<select className="input" value={formule} onChange={(e) => setFormule(e.target.value)}>{FORMULES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
+        <label className="flex flex-col gap-1 text-xs font-bold">Motif (référence du règlement…)<input className="input" value={motif} onChange={(e) => setMotif(e.target.value)} maxLength={300} /></label>
+        <label className="flex flex-col gap-1 text-xs font-bold">Montant reçu (F CFA)<input className="input" inputMode="numeric" value={montant} onChange={(e) => setMontant(e.target.value.replace(/\D/g, ""))} placeholder="prix catalogue" /></label>
+        <button type="submit" disabled={envoi || motif.trim().length < 3} className="btn-primary py-2.5 text-[13px] disabled:opacity-50">Activer</button>
+        {err && <span className="text-xs font-semibold text-[#b8213f] sm:col-span-4">{err}</span>}
+      </form>
+    </Panel>
+  );
 }
 
 // Échange direct sur la messagerie de la plateforme (fil « Équipe Navigoal » de ce compte).
@@ -149,15 +211,21 @@ export function AdminDossier({ id }: { id: string }) {
           <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
             {pieces.map((x) => (
               <li key={x.id} className="min-w-0">
-                <a href={apiUrl(`/documents/${x.id}/fichier`)} target="_blank" rel="noopener" className="flex items-center gap-3 rounded-2xl border border-slate-200 p-3 hover:border-brand-300 hover:bg-brand-50/40">
-                  <FileText size={20} className="shrink-0 text-brand-600" />
-                  <span className="min-w-0 flex-1"><b className="block truncate text-sm">{x.label || DOC[x.type] || x.type}</b><span className="block truncate text-xs text-ink-mute">{x.fichier}</span><span className="block text-xs text-ink-mute">{ko(x.taille)} · {date(x.le)}{x.statut === "valide" ? " · validée" : x.statut === "refuse" ? " · refusée" : ""}</span></span>
-                </a>
+                <div className={`flex flex-col gap-2 rounded-2xl border p-3 ${x.statut === "refuse" ? "border-[#ffc2cf] bg-[#fff6f8]" : "border-slate-200"}`}>
+                  <a href={apiUrl(`/documents/${x.id}/fichier`)} target="_blank" rel="noopener" className="flex items-center gap-3 hover:text-brand-700">
+                    <FileText size={20} className="shrink-0 text-brand-600" />
+                    <span className="min-w-0 flex-1"><b className="block truncate text-sm">{x.label || DOC[x.type] || x.type}</b><span className="block truncate text-xs text-ink-mute">{x.fichier}</span><span className="block text-xs text-ink-mute">{ko(x.taille)} · {date(x.le)}{x.statut === "valide" ? " · conforme" : x.statut === "refuse" ? " · retournée" : ""}</span></span>
+                  </a>
+                  {x.motif && <span className="text-xs font-semibold text-[#b8213f]">Motif : {x.motif}</span>}
+                  <RetourPiece id={x.id} statut={x.statut} onDone={d.reload} />
+                </div>
               </li>
             ))}
           </ul>
         ) : <p className="text-sm text-ink-mute">Aucune pièce déposée.</p>}
       </Panel>
+
+      {["eleve", "etudiant"].includes(d.data.compte.role) && <PacksEleve id={d.data.compte.id} lignes={d.data.accompagnement ?? []} onDone={d.reload} />}
 
       <div className="mt-5 grid items-start gap-5 [&>*]:min-w-0 xl:grid-cols-3">
         <Panel title="Rendez-vous conseiller" icon={CalendarClock}>

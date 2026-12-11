@@ -1,6 +1,6 @@
 // Dossier de candidature : catalogue des pièces, liste exigée par chaque école et formation,
 // fiche de candidature de l'école (PDF à télécharger, remplir et renvoyer), pièces manquantes, dossier en ZIP.
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, sql, ne } from "drizzle-orm";
 import { z } from "zod";
 import fichesRef from "@/data/fiches_candidature.json";
 import { db, schema } from "../db";
@@ -53,7 +53,8 @@ export function estFournie(p: PieceRequise, docs: { type: string; scope: string 
 export async function piecesDeCandidature(a: Application) {
   const [row] = await db.select({ p: schema.programs, e: schema.establishments }).from(schema.programs).innerJoin(schema.establishments, eq(schema.establishments.id, schema.programs.establishmentId)).where(eq(schema.programs.id, a.programId));
   const pieces = piecesRequises(row.e, row.p.requiredDocuments, a.requestedDocuments);
-  const docs = a.documentIds.length ? await db.select({ type: schema.documents.type, scope: schema.documents.scope }).from(schema.documents).where(inArray(schema.documents.id, a.documentIds)) : [];
+  // Une pièce retournée par l'équipe Navigoal (non conforme) ne compte plus : l'élève doit en déposer une nouvelle.
+  const docs = a.documentIds.length ? await db.select({ type: schema.documents.type, scope: schema.documents.scope }).from(schema.documents).where(and(inArray(schema.documents.id, a.documentIds), ne(schema.documents.status, "refuse"))) : [];
   return { pieces, manquantes: pieces.filter((p) => p.obligatoire && !estFournie(p, docs)) };
 }
 
@@ -141,7 +142,7 @@ export async function dossierZip(viewer: User, applicationId: string) {
   const [a] = await db.select().from(schema.applications).where(eq(schema.applications.id, applicationId));
   if (!a) throw notFound("Candidature");
   if (viewer.role !== "admin") await assertMember(viewer, a.establishmentId);
-  if (a.status === "brouillon") throw notFound("Candidature");
+  if (a.status === "brouillon" || (viewer.role !== "admin" && !a.transmiseLe)) throw notFound("Candidature");
   const [s] = await db.select({ f: schema.users.firstName, l: schema.users.lastName }).from(schema.users).where(eq(schema.users.id, a.studentId));
   const docs = a.documentIds.length ? await db.select().from(schema.documents).where(inArray(schema.documents.id, a.documentIds)) : [];
   const ext = (m: string) => ({ "application/pdf": "pdf", "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" })[m] ?? "bin";

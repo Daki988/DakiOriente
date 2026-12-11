@@ -1,18 +1,19 @@
 "use client";
 import Link from "@/components/ui/Link";
 import { AnimatePresence, motion } from "framer-motion";
-import { AlertTriangle, CheckCircle2, ChevronLeft, ChevronRight, CircleX, Download, ExternalLink, FilePlus2, FileText, Gavel, Hourglass, ImageIcon, ListChecks, Mail, MessageCircle, Phone, Search, Send, UserRound } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ChevronLeft, ChevronRight, CircleX, Download, ExternalLink, FilePlus2, FileText, Gavel, Hourglass, ImageIcon, ListChecks, Mail, MessageCircle, Phone, Search, Send, ShieldCheck, Undo2, UserRound } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Alert, Avatar, Button, Chip, Dialog, Empty, Loading, PageHeader, Panel, StatusBadge, Timeline, dateFr, statusLabel, useToast } from "@/components/app/kit";
 import { Check, Field, FormError, Textarea, docLabel } from "@/components/app/form";
 import { useAction, useApi } from "@/hooks/useApi";
 import { api, apiUrl } from "@/lib/api";
 import { useEcole } from "./EcoleContext";
+import { useSession } from "@/components/app/Session";
 import { CountryTag, SCHOOL_DOC_TYPES, SCHOOL_TRANSITIONS, octets, type AppRow, type AppStatus, type Program } from "./shared";
 
-type Doc = { id: string; type: string; fileName: string; size: number; mime: string; status: string; createdAt: string; label: string | null };
+type Doc = { id: string; type: string; fileName: string; size: number; mime: string; status: string; createdAt: string; label: string | null; motifRetour?: string | null };
 type Detail = {
-  application: { id: string; number: string; status: AppStatus; campus?: string | null; motivation: string | null; answers: Record<string, string>; requestedDocuments: string[]; decisionNote: string | null; submittedAt: string | null; decidedAt: string | null; campaignId: string | null };
+  application: { id: string; number: string; status: AppStatus; campus?: string | null; motivation: string | null; answers: Record<string, string>; requestedDocuments: string[]; decisionNote: string | null; submittedAt: string | null; transmiseLe?: string | null; decidedAt: string | null; campaignId: string | null };
   program: Program;
   student: { id: string; firstName: string; lastName: string; email: string | null; phone: string | null; country: string | null; city: string | null; birthYear: number | null };
   events: { id: string; status: AppStatus; note: string | null; createdAt: string; authorId: string | null }[];
@@ -49,6 +50,8 @@ export function Dossier({ id }: { id: string }) {
   const [askOpen, setAskOpen] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const act = useAction();
+  const me = useSession();
+  const [retourOpen, setRetourOpen] = useState<string[] | null>(null);
 
   const nav = useMemo(() => {
     const rows = list.data ?? [];
@@ -66,6 +69,21 @@ export function Dossier({ id }: { id: string }) {
   const doc = documents.find((x) => x.id === docId) ?? documents[0];
   const conv = (convs.data ?? []).find((c) => c.contextKind === "application" && c.contextId === a.id);
   const age = s.birthYear ? new Date().getFullYear() - s.birthYear : null;
+  // Équipe Navigoal : dossier pas encore transmis à l'école (vérification des pièces, frais de traitement).
+  const verif = me?.role === "admin" && !a.transmiseLe && ["verification_navigoal", "paiement_requis", "piece_demandee"].includes(a.status);
+  const conforme = async () => {
+    const r = await act.run(() => api<{ statut: string }>(`/admin/candidatures/${a.id}/conforme`, { method: "POST" }));
+    if (!r) return;
+    toast(r.statut === "soumise" ? "Dossier conforme : transmis à l'école." : "Dossier conforme : l'élève et ses parents doivent régler les frais de traitement.");
+    d.reload(); list.reload();
+  };
+  const retourner = async (body: { pieces: { documentId: string; motif: string }[]; manquantes: string[]; note?: string }) => {
+    const r = await act.run(() => api(`/admin/candidatures/${a.id}/retour`, { body }));
+    if (!r) return false;
+    toast("Pièces retournées : l'élève et ses parents sont prévenus par notification, e-mail et SMS.");
+    setRetourOpen(null); d.reload(); list.reload();
+    return true;
+  };
 
   const pick = (st: AppStatus) => {
     if (st === "piece_demandee") { setAskOpen(true); return; }
@@ -159,8 +177,8 @@ export function Dossier({ id }: { id: string }) {
               <button key={x.id} onClick={() => setDocId(x.id)} aria-pressed={doc?.id === x.id}
                 className={`flex items-center gap-3 rounded-xl border px-4 py-3 text-left text-sm transition ${doc?.id === x.id ? "border-[#b9a6fb] bg-[#f8f6ff]" : "border-slate-200 hover:border-[#d9cffd]"}`}>
                 {x.mime.startsWith("image/") ? <ImageIcon size={17} className="shrink-0 text-ink-mute" /> : <FileText size={17} className="shrink-0 text-ink-mute" />}
-                <span className="min-w-0 flex-1"><b className="block truncate">{x.label ?? docLabel(x.type)}</b><span className="block truncate text-xs text-ink-mute">{x.fileName}</span></span>
-                <CheckCircle2 size={18} className="shrink-0 text-[#0b7a3d]" aria-label="Déposée" />
+                <span className="min-w-0 flex-1"><b className="block truncate">{x.label ?? docLabel(x.type)}</b><span className="block truncate text-xs text-ink-mute">{x.fileName}</span>{x.status === "refuse" && x.motifRetour && <span className="block text-xs font-semibold text-[#b8213f]">Retournée : {x.motifRetour}</span>}</span>
+                {x.status === "refuse" ? <CircleX size={18} className="shrink-0 text-[#b8213f]" aria-label="Retournée à l'élève" /> : <CheckCircle2 size={18} className="shrink-0 text-[#0b7a3d]" aria-label="Déposée" />}
               </button>
             ))}
             {missing.map((t) => (
@@ -173,6 +191,17 @@ export function Dossier({ id }: { id: string }) {
 
         {/* Décision + historique */}
         <div className="flex flex-col gap-5">
+          {verif ? (
+          <section className="card flex flex-col gap-4 rounded-[22px] border-2 border-[#ffd88a] p-5 sm:p-6">
+            <div className="flex items-center justify-between gap-3"><h2 className="flex items-center gap-2 text-[17px] font-extrabold"><ShieldCheck size={18} className="text-[#a55a00]" />Vérification Navigoal</h2><StatusBadge status={a.status} /></div>
+            <p className="text-sm text-ink-soft">{a.status === "verification_navigoal" ? "Contrôlez chaque pièce. L'école ne voit pas ce dossier tant qu'il n'est pas transmis." : a.status === "paiement_requis" ? "Dossier vérifié : il part à l'école dès le règlement des frais de traitement ou d'un pack." : "Pièces retournées : en attente des corrections de l'élève."}</p>
+            {a.status === "verification_navigoal" && <Button icon={CheckCircle2} loading={act.pending} onClick={conforme} className="!bg-[#0f8a46] hover:!bg-[#0b6b37]" disabled={missing.length > 0}>Dossier conforme</Button>}
+            {a.status === "verification_navigoal" && missing.length > 0 && <span className="text-xs font-semibold text-[#b8213f]">Des pièces manquent ou ont été retournées : retournez le dossier à l&apos;élève.</span>}
+            {a.status !== "piece_demandee" && <Button variant="ghost" icon={Undo2} onClick={() => { act.setError(null); setRetourOpen([]); }}>Retourner des pièces à l&apos;élève</Button>}
+            {a.status === "paiement_requis" && <Link href={`/admin/utilisateurs/${s.id}`} className="btn-ghost text-[13px]">Activer un pack manuellement (règlement hors ligne)</Link>}
+            <FormError error={act.error} />
+          </section>
+          ) : (
           <section className="card flex flex-col gap-4 rounded-[22px] border-2 border-[#e3dbff] p-5 sm:p-6">
             <div className="flex items-center justify-between gap-3"><h2 className="flex items-center gap-2 text-[17px] font-extrabold"><Gavel size={18} className="text-[#6a3df0]" />Décision</h2><StatusBadge status={a.status} /></div>
             {allowed.length === 0 ? (
@@ -205,6 +234,7 @@ export function Dossier({ id }: { id: string }) {
               </>
             )}
           </section>
+          )}
 
           <Panel title="Échanges avec le candidat" icon={MessageCircle}>
             {convs.loading ? <Loading /> : conv ? (
@@ -219,6 +249,8 @@ export function Dossier({ id }: { id: string }) {
           </Panel>
         </div>
       </div>
+
+      {retourOpen && <RetourDialog documents={documents} missing={missing} initial={retourOpen} pending={act.pending} error={act.error} onClose={() => setRetourOpen(null)} onSend={retourner} />}
 
       <RequestDialog open={askOpen} onClose={() => { setAskOpen(false); act.setError(null); }} pending={act.pending} error={act.error} defaults={missing}
         onSend={(docs, n) => send({ status: "piece_demandee", requestedDocuments: docs, note: n || undefined })} />
@@ -259,6 +291,47 @@ function RequestDialog({ open, onClose, onSend, pending, error, defaults }: { op
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <Button type="button" variant="quiet" onClick={onClose}>Annuler</Button>
           <Button type="submit" icon={FilePlus2} loading={pending} disabled={!sel.length}>Envoyer la demande</Button>
+        </div>
+      </form>
+    </Dialog>
+  );
+}
+
+function RetourDialog({ documents, missing, initial, pending, error, onClose, onSend }: { documents: Doc[]; missing: string[]; initial: string[]; pending: boolean; error: string | null; onClose: () => void; onSend: (b: { pieces: { documentId: string; motif: string }[]; manquantes: string[]; note?: string }) => void }) {
+  const [motifs, setMotifs] = useState<Record<string, string>>(() => Object.fromEntries(initial.map((x) => [x, ""])));
+  const [manq, setManq] = useState<string[]>(missing);
+  const [note, setNote] = useState("");
+  const [touche, setTouche] = useState(false);
+  const choisis = Object.keys(motifs);
+  const courts = choisis.filter((x) => (motifs[x] ?? "").trim().length < 5);
+  const ok = (choisis.length || manq.length) && !courts.length;
+  return (
+    <Dialog open onClose={onClose} title="Retourner des pièces à l'élève" wide>
+      <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); setTouche(true); if (ok) onSend({ pieces: choisis.map((x) => ({ documentId: x, motif: motifs[x].trim() })), manquantes: manq, note: note.trim() || undefined }); }}>
+        <fieldset className="flex flex-col gap-2">
+          <legend className="mb-2 text-[13px] font-bold">Pièces non conformes (avec un commentaire pour l&apos;élève)</legend>
+          {documents.filter((x) => x.status !== "refuse").map((x) => {
+            const on = x.id in motifs;
+            return (
+              <div key={x.id} className={`flex flex-col gap-2 rounded-xl border p-3 ${on ? "border-[#ffc2cf] bg-[#fff6f8]" : "border-slate-200"}`}>
+                <Check checked={on} onChange={(c) => setMotifs((m) => { const n = { ...m }; if (c) n[x.id] = ""; else delete n[x.id]; return n; })}><b>{x.label ?? docLabel(x.type)}</b> <span className="text-xs text-ink-mute">{x.fileName}</span></Check>
+                {on && <Textarea aria-label={`Motif pour ${x.label ?? docLabel(x.type)}`} value={motifs[x.id]} onChange={(e) => setMotifs((m) => ({ ...m, [x.id]: e.target.value }))} maxLength={1000} placeholder="Ex. : photo floue, page 2 manquante, document périmé, nom illisible…" />}
+                {on && touche && (motifs[x.id] ?? "").trim().length < 5 && <span className="text-xs font-semibold text-[#b8213f]">Expliquez à l&apos;élève ce qui ne va pas.</span>}
+              </div>
+            );
+          })}
+        </fieldset>
+        <fieldset className="flex flex-col gap-2">
+          <legend className="mb-2 text-[13px] font-bold">Pièces manquantes à ajouter</legend>
+          <div className="grid gap-2 sm:grid-cols-2">{SCHOOL_DOC_TYPES.map(([v, l]) => <Check key={v} checked={manq.includes(v)} onChange={(c) => setManq(c ? [...manq, v] : manq.filter((x) => x !== v))}>{l}</Check>)}</div>
+        </fieldset>
+        <Field label="Message général (facultatif)">{(id) => <Textarea id={id} value={note} onChange={(e) => setNote(e.target.value)} maxLength={2000} />}</Field>
+        <Alert tone="info">L&apos;élève et ses parents sont prévenus par notification, e-mail et SMS. Les pièces retournées ne comptent plus : l&apos;élève en dépose de nouvelles puis renvoie son dossier, qui revient en vérification.</Alert>
+        {touche && !choisis.length && !manq.length && <span className="text-xs font-semibold text-[#b8213f]">Choisissez au moins une pièce.</span>}
+        <FormError error={error} />
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <Button type="button" variant="quiet" onClick={onClose}>Annuler</Button>
+          <Button type="submit" icon={Undo2} loading={pending}>Retourner au candidat</Button>
         </div>
       </form>
     </Dialog>

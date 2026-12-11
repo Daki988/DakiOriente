@@ -2,7 +2,7 @@
 import Link from "@/components/ui/Link";
 import { useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
-import { AlertCircle, CheckCircle2, Download, FileText, KeyRound, ListChecks, MessageCircle, Paperclip, Printer, Upload, UsersRound } from "lucide-react";
+import { AlertCircle, CheckCircle2, CreditCard, Download, FileText, KeyRound, ListChecks, MessageCircle, Paperclip, Printer, Upload, UsersRound } from "lucide-react";
 import { useState } from "react";
 import { EtabLogo } from "@/components/ui/EtabLogo";
 import { EtabPhoto } from "@/components/ui/EtabPhoto";
@@ -17,7 +17,8 @@ import { ScolaritePaiement } from "./ScolaritePaiement";
 import type { AppDetail } from "./types";
 import { useMontant } from "@/components/ui/Devise";
 
-const FLOW = ["brouillon", "soumise", "paiement_confirme", "en_verification", "complet", "en_traitement"];
+const FLOW = ["brouillon", "verification_navigoal", "paiement_requis", "soumise", "en_verification", "complet", "en_traitement"];
+type Offre = { devise: string; formules: { id: string; nom: string; prix: number | null; aPayer: number | null; disponible: boolean }[]; couverture: { formule: string | null; expireLe: string | null } };
 type Conv = { id: string; contextKind: string | null; contextId: string | null; unread: number }[];
 type Housing = { id: string; title: string; quartier: string | null; rent: number; currency: string; verification: string; nearEstablishments: { id: string; minutes: number }[] }[];
 
@@ -32,13 +33,18 @@ export function CandidatureDetail({ id, asParent = false }: { id: string; asPare
   const conv = convs.data?.find((c) => c.contextKind === "application" && c.contextId === id);
   const etabId = d.data?.establishment.id;
   const near = useApi<Housing>(d.data?.application.status === "acceptee" && etabId ? `/logements?etablissement=${etabId}` : null);
+  const offre = useApi<Offre>(d.data ? `/accompagnement${asParent ? `?eleve=${d.data.student.id}` : ""}` : null);
   if (d.error) return <Alert tone="error" title="Candidature introuvable">{d.error.message}</Alert>;
   if (!d.data) return <Loading />;
   const { application: app, program: p, establishment: e, events, documents, missing, pieces } = d.data;
+  const retournees = documents.filter((x) => x.status === "refuse" && x.motifRetour);
+  const traitement = offre.data?.formules.find((f) => f.id === "traitement")?.prix ?? null;
+  const formule = offre.data?.couverture.formule ? offre.data.formules.find((f) => f.id === offre.data!.couverture.formule)?.nom : null;
   const final = ["acceptee", "refusee", "desistee"].includes(app.status);
   const reached = new Set(events.map((x) => x.status));
   const steps = [
-    ...FLOW.filter((s) => s !== "paiement_confirme").map((s) => {
+    // « Paiement attendu » n'apparaît que pour un élève qui n'était pas encore couvert par un pack ou les frais de traitement.
+    ...FLOW.filter((s) => s !== "paiement_requis" || reached.has(s) || app.status === s).map((s) => {
       const ev = [...events].reverse().find((x) => x.status === s);
       const isCurrent = !final && app.status === s;
       return { title: statusLabel(s), date: ev ? dateFr(ev.createdAt, true) : undefined, note: ev?.note, state: (reached.has(s) ? (isCurrent ? "current" : "done") : "todo") as "done" | "current" | "todo" };
@@ -54,13 +60,31 @@ export function CandidatureDetail({ id, asParent = false }: { id: string; asPare
         title={<span className="flex items-center gap-3 sm:gap-4"><EtabLogo e={etabById[e.id] ?? e} size={48} /><span>{p.title}</span></span>} badge={<StatusBadge status={app.status} />}
         sub={`${e.nom} · ${app.campus ? `campus de ${app.campus}` : e.ville}, Maroc · candidature n° ${app.number}`}
         actions={<><Button variant="ghost" icon={Printer} onClick={() => window.print()}>Imprimer</Button>{app.submittedAt && <a href={apiUrl(`/candidatures/${id}/bordereau.pdf`)} target="_blank" className="btn-ghost"><Download size={16} />Bordereau PDF</a>}</>} />
-      <div className="card mb-5 rounded-[20px] p-4 sm:p-5"><AppProgress status={app.status} fee={false} /></div>
+      <div className="card mb-5 rounded-[20px] p-4 sm:p-5"><AppProgress status={app.status} transmise={!!app.transmiseLe} /></div>
       {params.get("paiement") === "parent" && <div className="mb-5"><Alert tone="info" title="Demande de paiement envoyée à ton parent">Ton dossier est enregistré ; il passera au statut « Paiement confirmé » dès que ton parent aura réglé les frais.</Alert></div>}
+      {app.status === "verification_navigoal" && <div className="mb-5"><Alert tone="info" title="L'équipe Navigoal vérifie ton dossier">Nous contrôlons chaque pièce avant de transmettre ta candidature à {e.sigle}. Tu seras prévenu·e par notification, e-mail et SMS.</Alert></div>}
+      {app.status === "paiement_requis" && (
+        <motion.div initial={{ y: -16, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="mb-5">
+          <Alert tone="warn" title="Dossier vérifié : il ne reste que les frais de traitement" action={<Link href={asParent ? `/parent/accompagnement?eleve=${d.data.student.id}` : "/espace/accompagnement"} className="btn-primary py-2.5"><CreditCard size={16} />{asParent ? "Régler pour mon enfant" : "Régler et transmettre"}</Link>}>
+            Ton dossier est complet. Il part à {e.sigle} dès le règlement des frais de traitement{traitement ? ` (${traitement.toLocaleString("fr-FR")} F CFA, valables 12 mois pour toutes tes candidatures)` : ""} ou d&apos;un pack d&apos;accompagnement.
+          </Alert>
+        </motion.div>
+      )}
       {app.status === "piece_demandee" && (
         <motion.div initial={{ y: -16, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="mb-5">
-          <Alert tone="error" title={`Pièce demandée par ${e.sigle} : ${app.requestedDocuments.map(docLabel).join(", ")}`} action={asParent ? undefined : <Link href={`/espace/candidatures/nouvelle?id=${id}`} className="btn bg-[#d42a50] py-2.5 text-white"><Upload size={16} />Déposer la pièce</Link>}>
-            {app.decisionNote ?? "Ajoute la pièce puis renvoie ton dossier pour poursuivre l'étude de ta candidature."}
-          </Alert>
+          {app.transmiseLe ? (
+            <Alert tone="error" title={`Pièce demandée par ${e.sigle} : ${app.requestedDocuments.map(docLabel).join(", ")}`} action={asParent ? undefined : <Link href={`/espace/candidatures/nouvelle?id=${id}`} className="btn bg-[#d42a50] py-2.5 text-white"><Upload size={16} />Déposer la pièce</Link>}>
+              {app.decisionNote ?? "Ajoute la pièce puis renvoie ton dossier pour poursuivre l'étude de ta candidature."}
+            </Alert>
+          ) : (
+            <Alert tone="error" title="L'équipe Navigoal te demande de corriger ton dossier" action={asParent ? undefined : <Link href={`/espace/candidatures/nouvelle?id=${id}`} className="btn bg-[#d42a50] py-2.5 text-white"><Upload size={16} />Corriger mon dossier</Link>}>
+              <ul className="mt-1 flex list-disc flex-col gap-1 pl-5">
+                {retournees.map((doc) => <li key={doc.id}><b>{doc.label || docLabel(doc.type)}</b> : {doc.motifRetour}</li>)}
+                {app.requestedDocuments.filter((t) => !retournees.some((r) => r.type === t)).map((t) => <li key={t}><b>{docLabel(t)}</b> : pièce manquante</li>)}
+              </ul>
+              <span className="mt-2 block">Dépose les nouvelles pièces puis renvoie ton dossier : il sera vérifié à nouveau.</span>
+            </Alert>
+          )}
         </motion.div>
       )}
       {app.status === "acceptee" && <div className="mb-6"><ScolaritePaiement applicationId={id} ecole={e.sigle} /></div>}
@@ -72,10 +96,11 @@ export function CandidatureDetail({ id, asParent = false }: { id: string; asPare
         <div className="flex flex-col gap-6">
           <Panel title="Pièces jointes" icon={Paperclip} action={<Link href="/espace/documents" className="text-[13px] font-bold text-brand-600">Gérer</Link>}>
             {documents.map((doc) => (
-              <a key={doc.id} href={apiUrl(`/documents/${doc.id}/fichier`)} target="_blank" className="flex items-center gap-3 rounded-2xl border border-[#eef1f8] p-3 hover:border-brand-200">
+              <a key={doc.id} href={apiUrl(`/documents/${doc.id}/fichier`)} target="_blank" className={`flex flex-wrap items-center gap-3 rounded-2xl border p-3 hover:border-brand-200 ${doc.status === "refuse" ? "border-[#ffd0d9]" : "border-[#eef1f8]"}`}>
                 <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-50 text-brand-600"><FileText size={18} /></span>
                 <span className="min-w-0 flex-1"><b className="block text-sm">{doc.label || docLabel(doc.type)}</b><span className="block truncate text-xs text-ink-mute">{doc.fileName} · {(doc.size / 1024).toFixed(0)} Ko</span></span>
-                <StatusBadge status={doc.status} />
+                <StatusBadge status={doc.status === "refuse" ? "a_corriger" : doc.status} />
+                {doc.motifRetour && doc.status === "refuse" && <span className="w-full rounded-xl bg-[#ffecef] px-3 py-2 text-[12px] font-semibold text-[#b8213f]">{doc.motifRetour}</span>}
               </a>
             ))}
             {missing.map((t) => <div key={t} className="flex items-center gap-3 rounded-2xl border border-[#ffd0d9] p-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#ffecef] text-[#b8213f]"><AlertCircle size={18} /></span><b className="flex-1 text-sm">{pieces.find((x) => x.code === t)?.libelle ?? docLabel(t)}</b><span className="chip bg-[#ffecef] text-[#b8213f]">Manquante</span></div>)}
@@ -94,7 +119,7 @@ export function CandidatureDetail({ id, asParent = false }: { id: string; asPare
           <section className="card flex flex-col gap-3 rounded-[22px] p-5">
             <div className="flex items-center gap-3"><EtabLogo e={etabById[e.id] ?? e} size={44} /><span><b className="block">{e.sigle}</b><span className="text-xs text-ink-mute">{e.ville.split("/")[0].trim()}</span></span></div>
             {etabById[e.id] && <EtabPhoto e={etabById[e.id]} className="h-36" />}
-            {[["Formation", p.title], ["Durée", p.durationYears ? `${p.durationYears} ans` : "—"], ["Rentrée", p.startDate ?? "Septembre"], ["Frais de dossier", "Gratuit"]].map(([k, v]) => <div key={k} className="flex justify-between gap-3 text-[13px]"><span className="text-ink-mute">{k}</span><b className="text-right">{v}</b></div>)}
+            {[["Formation", p.title], ["Durée", p.durationYears ? `${p.durationYears} ans` : "—"], ["Rentrée", p.startDate ?? "Septembre"], ["Accompagnement", formule ?? (traitement ? `Traitement du dossier : ${traitement.toLocaleString("fr-FR")} F CFA` : "—")]].map(([k, v]) => <div key={k} className="flex justify-between gap-3 text-[13px]"><span className="text-ink-mute">{k}</span><b className="text-right">{v}</b></div>)}
           </section>
           {app.status === "acceptee" && (
             <Panel tone="green" title="Tu es admis·e ! 🎉" icon={CheckCircle2}>

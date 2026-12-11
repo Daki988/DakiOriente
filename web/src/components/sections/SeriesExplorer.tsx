@@ -17,8 +17,8 @@ export function SeriesExplorer() {
     <div id="series" className="card mt-8 flex scroll-mt-24 flex-col gap-6 rounded-[28px] p-6 sm:p-8">
       <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
         <div><span className="text-[13px] font-extrabold uppercase tracking-[.16em] text-brand-600">Ma série au lycée</span><h2 className="text-2xl font-extrabold tracking-tight">Quelle série choisir après le {orient.examen.split(" (")[0]} ?</h2></div>
-        <div className="flex gap-1 rounded-xl bg-[#f6f8fe] p-1 text-sm font-bold">
-          {(["GA", "MA", "SN"] as const).map((p) => (
+        <div className="flex flex-wrap gap-1 rounded-xl bg-[#f6f8fe] p-1 text-sm font-bold">
+          {(["GA", "MA", "SN", "CM", "CI"] as const).map((p) => (
             <button key={p} onClick={() => { setPays(p); setSel(series.find((s) => s.pays === p)!.id); }} className={`relative rounded-lg px-4 py-2 ${pays === p ? "text-brand-600" : "text-ink-mute"}`}>
               {pays === p && <motion.span layoutId="pays-tab" className="absolute inset-0 rounded-lg bg-white shadow" />}<span className="relative">{PAYS_NOM[p]}</span>
             </button>

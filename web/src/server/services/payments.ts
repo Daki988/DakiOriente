@@ -13,7 +13,7 @@ import { isGuardianOf } from "./guardians";
 type User = typeof schema.users.$inferSelect;
 type Kind = (typeof schema.paymentKindEnum.enumValues)[number];
 const APP_URL = () => process.env.APP_URL || process.env.URL || "http://localhost:3000";
-export const KIND_LABEL: Record<Kind, string> = { frais_candidature: "Frais de dossier", reservation: "Réservation de logement (1er loyer)", caution: "Dépôt de garantie", loyer: "Loyer", service: "Frais de service Navilease" };
+export const KIND_LABEL: Record<Kind, string> = { frais_candidature: "Frais de dossier", reservation: "Réservation de logement (1er loyer)", caution: "Dépôt de garantie", loyer: "Loyer", service: "Frais de service Navilease", accompagnement: "Accompagnement Navigoal (traitement du dossier ou pack)", rdv_conseiller: "Rendez-vous avec un conseiller d'orientation" };
 
 /** Crée un paiement et renvoie l'URL de paiement chez l'agrégateur (ou la page bac à sable). */
 export async function initiatePayment(payer: User, p: { kind: Kind; amount: number; currency: string; method: string; description: string; applicationId?: string; bookingId?: string; beneficiaryId?: string; escrow?: boolean; meta?: Record<string, unknown>; telephone?: string | null }) {
@@ -93,7 +93,9 @@ async function settlePayment(reference: string, success: boolean) {
     .set(success ? { status: "reussi", paidAt: new Date(), escrow: escrow ? "bloque" : "aucun" } : { status: "echoue" })
     .where(and(eq(schema.payments.id, cur.id), eq(schema.payments.status, "en_attente"))).returning();
   if (!p) return cur;
+  const meta = p.meta as { accompagnementId?: string; appointmentId?: string };
   if (!success) {
+    if (meta.accompagnementId) await (await import("./accompagnement")).annulerCommande(meta.accompagnementId);
     await notify(p.payerId, { kind: "paiement_echoue", title: "Paiement non abouti", body: `Le paiement ${p.reference} n'a pas abouti. Vous pouvez réessayer.`, link: `/paiement/${p.reference}` });
     return p;
   }
@@ -101,6 +103,8 @@ async function settlePayment(reference: string, success: boolean) {
   await notify(p.payerId, { kind: "paiement_confirme", title: "Paiement confirmé", body: `${KIND_LABEL[p.kind]} : ${p.amount.toLocaleString("fr-FR")} ${p.currency}. Reçu disponible.`, link: `/paiement/${p.reference}`, channels: ["app", "email", "sms"] });
   if (p.applicationId) await (await import("./applications")).onApplicationFeePaid(p.applicationId);
   if (p.bookingId) await (await import("./bookings")).onBookingPaid(p.bookingId, p);
+  if (meta.accompagnementId) await (await import("./accompagnement")).activer(meta.accompagnementId, null);
+  if (meta.appointmentId) await (await import("./counselor")).onRdvPaye(meta.appointmentId);
   return p;
 }
 

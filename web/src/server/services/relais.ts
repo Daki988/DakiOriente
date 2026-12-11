@@ -13,7 +13,7 @@ type Status = (typeof schema.applicationStatusEnum.enumValues)[number];
 const assertAdmin = (u: User) => { if (u.role !== "admin") throw forbidden(); };
 
 /** Jours d'attente côté candidat : depuis la dernière action de l'école (ou de Navigoal), son dernier message sans réponse, ou l'envoi. */
-const attente = sql<number | null>`case when ${schema.applications.status} in ('soumise','paiement_confirme','en_verification','complet','en_traitement')
+const attente = sql<number | null>`case when ${schema.applications.status} in ('verification_navigoal','soumise','paiement_confirme','en_verification','complet','en_traitement')
   then floor(extract(epoch from (now() - greatest(
     coalesce(${schema.applications.submittedAt}, ${schema.applications.createdAt}),
     coalesce((select max(ev.created_at) from application_events ev join users au on au.id = ev.author_id where ev.application_id = ${schema.applications.id} and au.role in ('etablissement','admin')), 'epoch'::timestamptz)
@@ -46,6 +46,7 @@ export async function listAllApplications(admin: User, f: { q?: string; etabliss
     enRetard: sql<number>`count(*) filter (where ${attente} >= 3)::int`,
     accompagnees: sql<number>`count(*) filter (where ${schema.establishments.assisted})::int`,
     pieces: sql<number>`count(*) filter (where ${schema.applications.status} = 'piece_demandee')::int`,
+    aVerifier: sql<number>`count(*) filter (where ${schema.applications.status} = 'verification_navigoal')::int`,
   }).from(schema.applications).innerJoin(schema.establishments, eq(schema.establishments.id, schema.applications.establishmentId)).where(sql`${schema.applications.status} <> 'brouillon'`);
   const [ecoles] = await db.select({ n: sql<number>`count(*)::int` }).from(schema.establishments).where(eq(schema.establishments.assisted, true));
   return { items: rows, stats: { ...stats, ecolesAccompagnees: ecoles.n }, page };

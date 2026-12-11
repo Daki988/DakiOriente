@@ -42,6 +42,8 @@ import { applicationPdf, admissionPdf, orientationPdf } from "../services/pdf";
 import { moyensDisponibles } from "../payments/providers";
 import * as reglagesPaiement from "../services/reglages-paiement";
 import * as lieuxRdv from "../services/lieux-rendez-vous";
+import * as accomp from "../services/accompagnement";
+import * as partenaires from "../services/partenaires";
 import { verifierStripe } from "../payments/webhooks";
 import { cookies } from "next/headers";
 import * as google from "../services/google";
@@ -267,7 +269,7 @@ route("GET", "/candidatures", "Candidatures", "Mes candidatures", STUDENT, async
 route("POST", "/candidatures", "Candidatures", "Commencer une candidature (brouillon)", STUDENT, async ({ me, body }) => json(await apps.createDraft(me, String((await body()).programId)), 201));
 route("GET", "/candidatures/:id", "Candidatures", "Détail d'une candidature", "user", async ({ me, params }) => apps.getApplication(me, params.id));
 route("PATCH", "/candidatures/:id", "Candidatures", "Compléter le dossier (motivation, réponses, pièces)", STUDENT, async ({ me, params, body }) => apps.updateDraft(me, params.id, await body()));
-route("POST", "/candidatures/:id/envoyer", "Candidatures", "Envoyer la candidature (gratuite)", STUDENT, async ({ me, params }) => apps.submitApplication(me, params.id));
+route("POST", "/candidatures/:id/envoyer", "Candidatures", "Envoyer la candidature (vérification par l'équipe Navigoal, puis transmission à l'école)", STUDENT, async ({ me, params }) => apps.submitApplication(me, params.id));
 route("POST", "/candidatures/:id/desister", "Candidatures", "Se désister", STUDENT, async ({ me, params }) => { await apps.withdraw(me, params.id); return ok; });
 route("GET", "/candidatures/:id/bordereau.pdf", "Candidatures", "Bordereau de candidature (PDF)", "user", async ({ me, params }) => {
   const d = await apps.getApplication(me, params.id);
@@ -395,7 +397,7 @@ route("POST", "/notifications/lues", "Notifications", "Marquer comme lues (toute
 // ---------------------------------------------------------------- Conseiller
 route("GET", "/rendez-vous", "Conseiller", "Mes rendez-vous (ou demandes à traiter pour un conseiller)", "user", async ({ me }) => counsel.listAppointments(me));
 route("GET", "/rendez-vous/lieux", "Conseiller", "Lieux des rendez-vous en présentiel (vide : présentiel non proposé)", "user", async () => lieuxRdv.lieuxActifs());
-route("POST", "/rendez-vous", "Conseiller", "Demander un rendez-vous", ["eleve", "etudiant", "parent"], async ({ me, body }) => json(await counsel.requestAppointment(me, await body()), 201));
+route("POST", "/rendez-vous", "Conseiller", "Demander un rendez-vous (payant sauf pack Médium ou Premium : moyen, telephone)", ["eleve", "etudiant", "parent"], async ({ me, body }) => json(await counsel.requestAppointment(me, await body()), 201));
 route("POST", "/rendez-vous/:id/planifier", "Conseiller", "Confirmer un créneau", ["conseiller", "admin"], async ({ me, params, body }) => { const b = await body(); return counsel.scheduleAppointment(me, params.id, new Date(b.date), b.notes); });
 route("POST", "/rendez-vous/:id/cloturer", "Conseiller", "Terminer ou annuler", "user", async ({ me, params, body }) => { await counsel.closeAppointment(me, params.id, (await body()).statut === "annule" ? "annule" : "termine"); return ok; });
 
@@ -467,6 +469,25 @@ route("GET", "/admin/moderation", "Back-office", "Annonces à modérer, KYC à v
 route("POST", "/admin/logements/:id/moderation", "Back-office", "Publier ou refuser une annonce (+ niveau de vérification)", ["admin"], async ({ me, params, body }) => { const b = await body(); return housing.moderateHousing(me, params.id, { approve: !!b.publier, note: b.note, verification: b.verification }); });
 route("POST", "/admin/bailleurs/:id/kyc", "Back-office", "Valider ou refuser un KYC", ["admin"], async ({ me, params, body }) => { const b = await body(); await housing.reviewKyc(me, params.id, !!b.valider, b.note); return ok; });
 route("POST", "/admin/litiges/:id/resolution", "Back-office", "Résoudre un litige (séquestre libere|rembourse)", ["admin"], async ({ me, params, body }) => { const b = await body(); await book.resolveDispute(me, params.id, String(b.resolution), b.sequestre); return ok; });
+route("GET", "/navitravel/partenaires", "NaviTravel", "Partenaires affichés (assurance, agence de voyages) et villes où un guide accueille les étudiants", "public", async () => partenaires.partenairesPublics());
+route("GET", "/admin/partenaires", "Back-office", "Partenaires NaviTravel (assurance, agence, guides)", ["admin"], async () => partenaires.tousLesPartenaires());
+route("PUT", "/admin/partenaires", "Back-office", "Enregistrer les partenaires NaviTravel", ["admin"], async ({ me, body }) => partenaires.enregistrerPartenaires(me, await body()));
+// Accompagnement des élèves : frais de traitement du dossier et packs (décembre 2026)
+route("GET", "/accompagnement", "Accompagnement", "Formules, prix, couverture en cours (?eleve= pour un parent)", ["eleve", "etudiant", "parent", "admin"], async ({ me, query }) => {
+  const eleve = query.get("eleve");
+  if (eleve || me.role === "eleve" || me.role === "etudiant") return accomp.offre(me, eleve || me.id);
+  return accomp.offrePublique(); // parent ou admin sans élève choisi : formules et prix seulement
+});
+route("POST", "/accompagnement/commande", "Accompagnement", "Commander une formule et lancer le paiement (formule, moyen, telephone, eleve)", ["eleve", "etudiant", "parent"], async ({ me, body }) => { const b = await body(); return json(await accomp.commander(me, String(b.eleve || me.id), b), 201); });
+route("GET", "/conseiller/tarif", "Conseiller", "Prix d'un rendez-vous avec un conseiller pour ce compte (sans frais avec un pack Médium ou Premium)", ["eleve", "etudiant", "parent"], async ({ me }) => counsel.tarifRdv(me));
+route("GET", "/admin/accompagnement/tarifs", "Back-office", "Tarifs des packs, des frais de traitement et du rendez-vous conseiller", ["admin"], async () => accomp.tarifs());
+route("PUT", "/admin/accompagnement/tarifs", "Back-office", "Modifier les tarifs de l'accompagnement", ["admin"], async ({ me, body }) => accomp.enregistrerTarifs(me, await body()));
+route("GET", "/admin/accompagnement/souscriptions", "Back-office", "Packs et frais de traitement souscrits (?statut=)", ["admin"], async ({ me, query }) => accomp.listeAdmin(me, { statut: query.get("statut") ?? undefined }));
+route("POST", "/admin/accompagnement/activer", "Back-office", "Activer une formule sans paiement en ligne (eleve, formule, motif, montant)", ["admin"], async ({ me, body }) => { const b = await body(); return json(await accomp.activerManuellement(me, String(b.eleve ?? ""), b), 201); });
+route("POST", "/admin/candidatures/:id/conforme", "Relais", "Dossier vérifié et conforme : transmis à l'école ou paiement demandé", ["admin"], async ({ me, params }) => apps.dossierConforme(me, params.id));
+route("POST", "/admin/candidatures/:id/retour", "Relais", "Retourner des pièces non conformes avec un motif, ou demander des pièces manquantes", ["admin"], async ({ me, params, body }) => apps.retournerPieces(me, params.id, await body()));
+route("POST", "/admin/documents/:id/retour", "Relais", "Retourner une pièce non conforme à son propriétaire (motif)", ["admin"], async ({ me, params, body }) => { const b = await body(); const d = await docs.retournerDocument(me, params.id, String(b.motif ?? "")); await notif.notify(d.ownerId, { kind: "document_retourne", title: `Pièce à remplacer : ${d.label ?? docs.DOC_LABEL[d.type]}`, body: `L'équipe Navigoal a retourné cette pièce : ${d.motifRetour}`, link: "/espace/documents", channels: ["app", "email", "sms"] }); return d; });
+route("POST", "/admin/documents/:id/valide", "Relais", "Déclarer une pièce conforme", ["admin"], async ({ me, params }) => docs.validerDocument(me, params.id));
 route("GET", "/admin/lieux-rendez-vous", "Back-office", "Lieux des rendez-vous en présentiel avec un conseiller", ["admin"], async () => lieuxRdv.tousLesLieux());
 route("PUT", "/admin/lieux-rendez-vous", "Back-office", "Enregistrer les lieux des rendez-vous en présentiel", ["admin"], async ({ me, body }) => lieuxRdv.enregistrerLieux(me, await body()));
 route("GET", "/admin/paiements/reglages", "Back-office", "Réglages des paiements (clés masquées)", ["admin"], async ({ me }) => reglagesPaiement.vueAdmin(me));

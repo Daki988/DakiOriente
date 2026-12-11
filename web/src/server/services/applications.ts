@@ -1,4 +1,4 @@
-import { and, desc, eq, ilike, inArray, or, sql } from "drizzle-orm";
+import { and, desc, eq, ilike, inArray, isNotNull, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "../db";
 import { audit } from "../lib/audit";
@@ -13,7 +13,7 @@ type User = typeof schema.users.$inferSelect;
 type Status = (typeof schema.applicationStatusEnum.enumValues)[number];
 
 export const STATUS_LABEL: Record<Status, string> = {
-  brouillon: "Brouillon", soumise: "Soumise", paiement_confirme: "Paiement confirmé", en_verification: "Dossier en vérification", complet: "Dossier complet",
+  brouillon: "Brouillon", verification_navigoal: "Vérification par Navigoal", paiement_requis: "Paiement attendu", soumise: "Transmise à l'école", paiement_confirme: "Paiement confirmé", en_verification: "Dossier en vérification", complet: "Dossier complet",
   en_traitement: "En cours de traitement", piece_demandee: "Pièce demandée", acceptee: "Acceptée", refusee: "Refusée", liste_attente: "Liste d'attente", desistee: "Désistement",
 };
 
@@ -73,7 +73,11 @@ export async function missingDocuments(a: typeof schema.applications.$inferSelec
   return (await piecesDeCandidature(a)).manquantes.map((p) => p.code);
 }
 
-/** Envoi : vérifie pièces et consentement, puis transmet à l'école (candidatures gratuites). */
+/**
+ * Envoi (décembre 2026) : vérifie pièces et consentement, puis le dossier passe à l'équipe Navigoal, qui le vérifie
+ * avant de le transmettre à l'école (après règlement des frais de traitement ou d'un pack : voir accompagnement.ts).
+ * Pièces complémentaires demandées par l'école : elles repartent directement à l'école.
+ */
 export async function submitApplication(student: User, id: string) {
   const a = await ownApplication(student, id);
   if (a.status !== "brouillon" && a.status !== "piece_demandee") throw new AppError("Candidature déjà envoyée.");
@@ -84,21 +88,102 @@ export async function submitApplication(student: User, id: string) {
   if (p.campuses.length > 1 && !a.campus) throw new AppError("Choisis ton campus avant d'envoyer ta candidature.", 400, "campus_requis");
   const [e] = await db.select().from(schema.establishments).where(eq(schema.establishments.id, a.establishmentId));
 
-  if (a.status === "piece_demandee") {
+  if (a.status === "piece_demandee" && a.transmiseLe) {
     await db.update(schema.applications).set({ status: "en_verification", requestedDocuments: [] }).where(eq(schema.applications.id, id));
     await addEvent(id, "en_verification", student.id, "Pièces complémentaires déposées");
     await notifySchool(a.establishmentId, `Pièces complémentaires reçues · candidature ${a.number}`, `/etablissement/candidatures/${a.id}`);
     return { application: { ...a, status: "en_verification" as Status }, redirectUrl: null };
   }
 
-  await db.update(schema.applications).set({ status: "soumise", submittedAt: new Date() }).where(eq(schema.applications.id, id));
-  await addEvent(id, "soumise", student.id);
-  await audit(student.id, "candidature_envoyee", "application", id);
-  await notify(student.id, { kind: "candidature_envoyee", title: `Candidature ${a.number} envoyée`, body: `${p.title} · ${e.nom}`, link: `/espace/candidatures/${id}` });
-  await notifySchool(a.establishmentId, `Nouvelle candidature ${a.number} · ${p.title}`, `/etablissement/candidatures/${a.id}`);
+  const corrige = a.status === "piece_demandee";
+  await db.update(schema.applications).set({ status: "verification_navigoal", requestedDocuments: [], submittedAt: a.submittedAt ?? new Date() }).where(eq(schema.applications.id, id));
+  await addEvent(id, "verification_navigoal", student.id, corrige ? "Pièces corrigées déposées" : undefined);
+  await audit(student.id, corrige ? "candidature_corrigee" : "candidature_envoyee", "application", id);
+  await notify(student.id, { kind: "candidature_envoyee", title: corrige ? `Candidature ${a.number} : pièces corrigées reçues` : `Candidature ${a.number} reçue`, body: `${p.title} · ${e.nom}\nL'équipe Navigoal vérifie ton dossier avant de le transmettre à l'école. Tu seras prévenu·e de chaque étape.`, link: `/espace/candidatures/${id}` });
+  await notifyEquipe(corrige ? `Pièces corrigées · candidature ${a.number}` : `Dossier à vérifier · candidature ${a.number}`, `${student.firstName} ${student.lastName} · ${p.title} · ${e.nom}`, `/admin/candidatures/?q=${a.number}`);
+  return { application: { ...a, status: "verification_navigoal" as Status }, redirectUrl: null };
+}
 
-  // Candidatures gratuites : aucun frais de dossier n'est demandé.
-  return { application: { ...a, status: "soumise" as Status }, redirectUrl: null };
+/** Équipe Navigoal : administrateurs (vérification des dossiers). */
+async function notifyEquipe(title: string, body: string, link: string) {
+  const admins = await db.select({ id: schema.users.id }).from(schema.users).where(and(eq(schema.users.role, "admin"), eq(schema.users.status, "actif")));
+  for (const u of admins) await notify(u.id, { kind: "verification_dossier", title, body, link });
+}
+
+async function prevenirParents(studentId: string, n: { title: string; body?: string; link: string; channels?: ("app" | "email" | "sms")[] }) {
+  const parents = await db.select({ p: schema.guardianships.parentId }).from(schema.guardianships).where(and(eq(schema.guardianships.childId, studentId), eq(schema.guardianships.status, "actif")));
+  for (const x of parents) if (x.p) await notify(x.p, { kind: "statut_candidature", ...n });
+}
+
+/** Transmission à l'école (dossier vérifié et frais réglés). */
+export async function transmettre(id: string, actorId: string | null, note?: string) {
+  const [a] = await db.update(schema.applications).set({ status: "soumise", transmiseLe: new Date() })
+    .where(and(eq(schema.applications.id, id), inArray(schema.applications.status, ["verification_navigoal", "paiement_requis"]))).returning();
+  if (!a) return null;
+  await addEvent(id, "soumise", actorId, note ?? "Dossier transmis à l'école");
+  const [r] = await db.select({ p: schema.programs.title, e: schema.establishments.nom }).from(schema.programs).innerJoin(schema.establishments, eq(schema.establishments.id, schema.programs.establishmentId)).where(eq(schema.programs.id, a.programId));
+  const title = `Candidature ${a.number} transmise à ${r.e}`;
+  await notify(a.studentId, { kind: "statut_candidature", title, body: `${r.p}\nTon dossier a été vérifié par l'équipe Navigoal et envoyé à l'école.`, link: `/espace/candidatures/${id}`, channels: ["app", "email", "sms"] });
+  await prevenirParents(a.studentId, { title, link: `/parent/candidatures/${id}` });
+  await notifySchool(a.establishmentId, `Nouvelle candidature ${a.number} · ${r.p}`, `/etablissement/candidatures/${a.id}`);
+  return a;
+}
+
+/**
+ * Équipe Navigoal : dossier conforme. Il part à l'école si l'élève est couvert (frais de traitement ou pack),
+ * sinon le paiement lui est demandé (et à ses parents).
+ */
+export async function dossierConforme(admin: User, id: string) {
+  if (admin.role !== "admin") throw forbidden();
+  const [a] = await db.select().from(schema.applications).where(eq(schema.applications.id, id));
+  if (!a) throw notFound("Candidature");
+  if (a.status !== "verification_navigoal") throw new AppError("Ce dossier n'est pas en vérification par l'équipe Navigoal.");
+  const { manquantes } = await piecesDeCandidature(a);
+  if (manquantes.length) throw new AppError(`Pièces manquantes ou retournées : ${manquantes.map((m) => m.libelle).join(", ")}.`);
+  if (a.documentIds.length) await db.update(schema.documents).set({ status: "valide" }).where(and(inArray(schema.documents.id, a.documentIds), eq(schema.documents.status, "depose")));
+  await audit(admin.id, "dossier_conforme", "application", id);
+  const { estCouvert, tarifs } = await import("./accompagnement");
+  if (await estCouvert(a.studentId)) return { statut: "soumise" as const, application: await transmettre(id, admin.id, "Dossier vérifié par l'équipe Navigoal") };
+  await db.update(schema.applications).set({ status: "paiement_requis" }).where(eq(schema.applications.id, id));
+  await addEvent(id, "paiement_requis", admin.id, "Dossier vérifié : en attente des frais de traitement");
+  const t = await tarifs();
+  const title = `Candidature ${a.number} : dossier vérifié, frais de traitement à régler`;
+  const body = `Ton dossier est complet. Pour qu'il parte à l'école, règle les frais de traitement (${t.traitement.toLocaleString("fr-FR")} F CFA) ou choisis un pack d'accompagnement.`;
+  await notify(a.studentId, { kind: "statut_candidature", title, body, link: "/espace/accompagnement", channels: ["app", "email", "sms"] });
+  await prevenirParents(a.studentId, { title: `Candidature ${a.number} de votre enfant : frais de traitement à régler`, body, link: "/parent/accompagnement", channels: ["app", "email", "sms"] });
+  return { statut: "paiement_requis" as const };
+}
+
+export const retourSchema = z.object({
+  pieces: z.array(z.object({ documentId: z.string().max(40), motif: z.string().trim().min(5, "Expliquez à l'élève ce qui ne va pas (5 caractères au moins).").max(1000) })).max(30).default([]),
+  manquantes: z.array(z.enum(schema.documentTypeEnum.enumValues)).max(20).default([]),
+  note: z.string().trim().max(2000).optional(),
+});
+
+/** Équipe Navigoal : retourner des pièces non conformes (avec un motif chacune) et/ou demander des pièces manquantes. */
+export async function retournerPieces(admin: User, id: string, raw: z.input<typeof retourSchema>) {
+  if (admin.role !== "admin") throw forbidden();
+  const i = retourSchema.parse(raw);
+  if (!i.pieces.length && !i.manquantes.length) throw new AppError("Choisissez au moins une pièce à retourner ou à demander.");
+  const [a] = await db.select().from(schema.applications).where(eq(schema.applications.id, id));
+  if (!a) throw notFound("Candidature");
+  if (a.transmiseLe) throw new AppError("Ce dossier est déjà chez l'école : passez par « Demander une pièce » au nom de l'école.");
+  if (!["verification_navigoal", "paiement_requis"].includes(a.status)) throw new AppError("Ce dossier n'est pas en vérification par l'équipe Navigoal.");
+  if (i.pieces.some((p) => !a.documentIds.includes(p.documentId))) throw new AppError("Cette pièce n'appartient pas à ce dossier.");
+  const { retournerDocument } = await import("./documents");
+  const retours: (typeof schema.documents.$inferSelect)[] = [];
+  for (const p of i.pieces) retours.push(await retournerDocument(admin, p.documentId, p.motif));
+  const types = [...new Set([...retours.map((d) => d.type), ...i.manquantes])];
+  await db.update(schema.applications).set({ status: "piece_demandee", requestedDocuments: types }).where(eq(schema.applications.id, id));
+  const { DOC_LABEL } = await import("./documents");
+  const lignes = [...retours.map((d) => `• ${d.label ?? DOC_LABEL[d.type]} : ${d.motifRetour}`), ...i.manquantes.filter((t) => !retours.some((d) => d.type === t)).map((t) => `• ${DOC_LABEL[t]} : pièce manquante`)];
+  const note = [i.note, ...lignes].filter(Boolean).join("\n");
+  await addEvent(id, "piece_demandee", admin.id, note);
+  await audit(admin.id, "pieces_retournees", "application", id, { retours: retours.map((d) => d.id), manquantes: i.manquantes });
+  const title = `Candidature ${a.number} : ${retours.length ? "pièces à corriger" : "pièces à ajouter"}`;
+  await notify(a.studentId, { kind: "statut_candidature", title, body: `L'équipe Navigoal a vérifié ton dossier :\n${note}`, link: `/espace/candidatures/${id}`, channels: ["app", "email", "sms"] });
+  await prevenirParents(a.studentId, { title: `Candidature ${a.number} de votre enfant : pièces à corriger`, body: note, link: `/parent/candidatures/${id}` });
+  return { statut: "piece_demandee" as const, retours: retours.length };
 }
 
 export async function onApplicationFeePaid(applicationId: string) {
@@ -131,7 +216,7 @@ export async function getApplication(viewer: User, id: string) {
   const ok = viewer.role === "admin" || viewer.id === row.a.studentId || (viewer.role === "parent" && (await isGuardianOf(viewer.id, row.a.studentId)))
     || (viewer.role === "etablissement" && (await assertMember(viewer, row.a.establishmentId).then(() => true, () => false)));
   if (!ok) throw forbidden();
-  if (viewer.role === "etablissement" && row.a.status === "brouillon") throw notFound("Candidature");
+  if (viewer.role === "etablissement" && !row.a.transmiseLe) throw notFound("Candidature");
   const events = await db.select().from(schema.applicationEvents).where(eq(schema.applicationEvents.applicationId, id)).orderBy(schema.applicationEvents.createdAt);
   const docs = row.a.documentIds.length ? await db.select().from(schema.documents).where(inArray(schema.documents.id, row.a.documentIds)) : [];
   const { passwordHash: _h, totpSecret: _t, ...student } = row.s;
@@ -152,7 +237,7 @@ export async function listForEstablishment(user: User, establishmentId: string, 
     .from(schema.applications)
     .innerJoin(schema.programs, eq(schema.programs.id, schema.applications.programId))
     .innerJoin(schema.users, eq(schema.users.id, schema.applications.studentId))
-    .where(and(eq(schema.applications.establishmentId, establishmentId), sql`${schema.applications.status} <> 'brouillon'`,
+    .where(and(eq(schema.applications.establishmentId, establishmentId), isNotNull(schema.applications.transmiseLe),
       f.status ? eq(schema.applications.status, f.status) : undefined, f.programId ? eq(schema.applications.programId, f.programId) : undefined,
       f.pays ? eq(schema.users.country, f.pays) : undefined,
       f.q ? or(ilike(schema.users.lastName, `%${f.q}%`), ilike(schema.users.firstName, `%${f.q}%`), ilike(schema.applications.number, `%${f.q}%`)) : undefined))
@@ -166,6 +251,8 @@ export async function changeStatus(user: User, id: string, raw: z.input<typeof d
   const [a] = await db.select().from(schema.applications).where(eq(schema.applications.id, id));
   if (!a) throw notFound("Candidature");
   await assertMember(user, a.establishmentId);
+  // Avant transmission, le dossier est entre les mains de l'équipe Navigoal (vérification, paiement) : l'école ne le voit pas.
+  if (!a.transmiseLe) { if (user.role !== "admin") throw notFound("Candidature"); throw new AppError("Ce dossier n'est pas encore transmis à l'école : utilisez « Dossier conforme » ou « Retourner des pièces ».", 409); }
   if (!(SCHOOL_TRANSITIONS[a.status] ?? []).includes(i.status) && user.role !== "admin") throw new AppError(`Passage de « ${STATUS_LABEL[a.status]} » à « ${STATUS_LABEL[i.status]} » non autorisé.`);
   // Relais Navigoal : une décision d'admission par l'équipe seulement pour une école en mode accompagné.
   const [ecole] = await db.select({ nom: schema.establishments.nom, assisted: schema.establishments.assisted }).from(schema.establishments).where(eq(schema.establishments.id, a.establishmentId));

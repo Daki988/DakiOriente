@@ -29,7 +29,7 @@ export type Campaign = {
 };
 export type CampaignKind = "admission" | "concours" | "inscription" | "bourse" | "portes_ouvertes" | "evenement";
 
-export type AppStatus = "brouillon" | "soumise" | "paiement_confirme" | "en_verification" | "complet" | "en_traitement" | "piece_demandee" | "acceptee" | "refusee" | "liste_attente" | "desistee";
+export type AppStatus = "brouillon" | "verification_navigoal" | "paiement_requis" | "soumise" | "paiement_confirme" | "en_verification" | "complet" | "en_traitement" | "piece_demandee" | "acceptee" | "refusee" | "liste_attente" | "desistee";
 export type AppRow = {
   a: { id: string; number: string; status: AppStatus; campus?: string | null; programId: string; documentIds: string[]; submittedAt: string | null; updatedAt: string };
   p: Program;

@@ -88,7 +88,7 @@ export const Chip = ({ tone = "blue", children, className = "" }: { tone?: Tone;
 
 const STATUS: Record<string, [string, Tone]> = {
   // candidatures
-  brouillon: ["Brouillon", "grey"], soumise: ["Soumise", "blue"], paiement_confirme: ["Paiement confirmé", "blue"], en_verification: ["En vérification", "sun"], complet: ["Dossier complet", "violet"],
+  brouillon: ["Brouillon", "grey"], verification_navigoal: ["Vérification Navigoal", "sun"], paiement_requis: ["Paiement attendu", "sun"], soumise: ["Transmise à l'école", "blue"], paiement_confirme: ["Paiement confirmé", "blue"], en_verification: ["En vérification", "sun"], complet: ["Dossier complet", "violet"],
   en_traitement: ["En traitement", "violet"], piece_demandee: ["Pièce demandée", "rose"], acceptee: ["Acceptée", "green"], refusee: ["Refusée", "rose"], liste_attente: ["Liste d'attente", "sun"], desistee: ["Désistement", "grey"],
   // réservations
   demande: ["Demande envoyée", "blue"], attente_garant: ["Attente du garant", "sun"], paiement_sequestre: ["Payé · séquestre", "violet"], contrat_signe: ["Contrat signé", "violet"], entree: ["Entrée", "green"],
@@ -96,6 +96,7 @@ const STATUS: Record<string, [string, Tone]> = {
   // paiements
   initie: ["Initié", "grey"], en_attente: ["En attente", "sun"], reussi: ["Payé", "green"], echoue: ["Échoué", "rose"], rembourse: ["Remboursé", "grey"], annule: ["Annulé", "grey"],
   // annonces / comptes / divers
+  a_corriger: ["À corriger", "rose"],
   en_moderation: ["En modération", "sun"], publie: ["Publiée", "green"], refuse: ["Refusée", "rose"], archive: ["Archivée", "grey"], actif: ["Actif", "green"], suspendu: ["Suspendu", "rose"],
   importe: ["Importé", "grey"], revendique: ["Revendiqué", "sun"], verifie: ["Vérifié", "green"], non_soumis: ["Non soumis", "grey"], en_revue: ["En revue", "sun"], valide: ["Validé", "green"],
   ouvert: ["Ouvert", "rose"], en_mediation: ["En médiation", "sun"], resolu: ["Résolu", "green"], clos: ["Clos", "grey"], confirme: ["Confirmé", "green"], termine: ["Terminé", "grey"],

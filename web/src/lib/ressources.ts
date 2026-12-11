@@ -122,7 +122,7 @@ export const GUIDES: Ressource[] = [
         "Que la filière est accréditée : la fiche Navigoal de chaque école affiche le statut de chaque filière et la date d'échéance de son accréditation.",
         "Que le moyen de paiement est celui de l'école : sur Navigoal, les moyens de paiement déclarés par une école ne s'affichent qu'après vérification par notre équipe.",
         "Ne verse jamais d'argent sur un compte personnel, ni à un intermédiaire qui promet une admission.",
-        "Navigoal n'encaisse aucun frais de scolarité et ne prend aucune commission sur les candidatures, qui sont gratuites.",
+        "Navigoal n'encaisse aucun frais de scolarité et ne prend aucune commission auprès des écoles ; seul le traitement du dossier (vérification avant transmission) est facturé à l'élève, une fois par an.",
       ] },
     ],
     sources: [

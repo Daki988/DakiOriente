@@ -1,5 +1,5 @@
 import { preuveVisiblePar } from "./scolarite";
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull } from "drizzle-orm";
 import { db, schema } from "../db";
 import { AppError, forbidden, notFound } from "../lib/errors";
 import { ALLOWED_MIME, MAX_SIZE, deleteFile, getFile, putFile, sniffMime } from "../lib/storage";
@@ -54,7 +54,7 @@ export async function readDocument(viewer: User, id: string) {
   if (!ok && viewer.role === "etablissement") {
     const etabs = (await db.select({ e: schema.establishmentMembers.establishmentId }).from(schema.establishmentMembers).where(eq(schema.establishmentMembers.userId, viewer.id))).map((x) => x.e);
     if (etabs.length) {
-      const apps = await db.select({ ids: schema.applications.documentIds }).from(schema.applications).where(and(eq(schema.applications.studentId, d.ownerId), inArray(schema.applications.establishmentId, etabs)));
+      const apps = await db.select({ ids: schema.applications.documentIds }).from(schema.applications).where(and(eq(schema.applications.studentId, d.ownerId), inArray(schema.applications.establishmentId, etabs), isNotNull(schema.applications.transmiseLe)));
       ok = apps.some((a) => a.ids.includes(d.id));
     }
   }
@@ -73,7 +73,30 @@ export async function removeDocument(owner: User, id: string) {
   const [d] = await db.select().from(schema.documents).where(and(eq(schema.documents.id, id), eq(schema.documents.ownerId, owner.id)));
   if (!d) throw notFound("Document");
   const used = await db.select({ id: schema.applications.id, ids: schema.applications.documentIds, st: schema.applications.status }).from(schema.applications).where(eq(schema.applications.studentId, owner.id));
-  if (used.some((a) => a.st !== "brouillon" && a.ids.includes(id))) throw new AppError("Ce document est joint à une candidature envoyée : il ne peut pas être supprimé.");
+  // Une pièce retournée par l'équipe (non conforme) peut toujours être supprimée : elle est retirée des candidatures.
+  if (d.status !== "refuse" && used.some((a) => a.st !== "brouillon" && a.ids.includes(id))) throw new AppError("Ce document est joint à une candidature envoyée : il ne peut pas être supprimé.");
+  for (const a of used.filter((x) => x.ids.includes(id))) await db.update(schema.applications).set({ documentIds: a.ids.filter((x) => x !== id) }).where(eq(schema.applications.id, a.id));
   await deleteFile(d.storageKey);
   await db.delete(schema.documents).where(eq(schema.documents.id, id));
+}
+
+/**
+ * Équipe Navigoal : retourner une pièce non conforme à l'élève, avec un motif (illisible, incomplète, périmée…).
+ * La pièce ne compte plus dans les dossiers ; l'élève et ses parents sont prévenus par l'appelant.
+ */
+export async function retournerDocument(admin: User, id: string, motif: string) {
+  if (admin.role !== "admin") throw forbidden();
+  const m = motif.trim();
+  if (m.length < 5) throw new AppError("Expliquez à l'élève ce qui ne va pas (5 caractères au moins).");
+  const [d] = await db.update(schema.documents).set({ status: "refuse", motifRetour: m.slice(0, 1000), retourneLe: new Date(), retournePar: admin.id }).where(eq(schema.documents.id, id)).returning();
+  if (!d) throw notFound("Document");
+  return d;
+}
+
+/** Équipe Navigoal : déclarer une pièce conforme (efface un retour éventuel). */
+export async function validerDocument(admin: User, id: string) {
+  if (admin.role !== "admin") throw forbidden();
+  const [d] = await db.update(schema.documents).set({ status: "valide", motifRetour: null, retourneLe: null, retournePar: null }).where(eq(schema.documents.id, id)).returning();
+  if (!d) throw notFound("Document");
+  return d;
 }

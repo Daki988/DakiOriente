@@ -129,7 +129,7 @@ export function NewApplication() {
           );
         })}
       </ol>
-      {status === "piece_demandee" && step < 3 && <div className="mb-5"><Alert tone="warn" title="L'établissement demande une pièce complémentaire">{a.requestedDocuments.map(docLabel).join(", ")}. Ajoute-la ci-dessous, puis renvoie ton dossier.</Alert></div>}
+      {status === "piece_demandee" && step < 3 && <div className="mb-5"><Alert tone="warn" title={(a as { transmiseLe?: string | null }).transmiseLe ? "L'établissement demande une pièce complémentaire" : "L'équipe Navigoal te demande de corriger ton dossier"}>{a.requestedDocuments.map(docLabel).join(", ")}. Ajoute la nouvelle pièce ci-dessous, puis renvoie ton dossier.</Alert></div>}
 
       <div className="mx-auto flex max-w-4xl flex-col gap-4">
         {step === 0 && (
@@ -151,7 +151,7 @@ export function NewApplication() {
               <div className="grid gap-2 text-sm sm:grid-cols-2">
                 {p.diploma && <div className="rounded-xl bg-[#f6f8fe] p-3"><span className="block text-xs font-bold uppercase text-ink-mute">Diplôme</span>{p.diploma}</div>}
                 <div className="rounded-xl bg-[#f6f8fe] p-3"><span className="block text-xs font-bold uppercase text-ink-mute">Scolarité annuelle{p.feesConfirmed ? "" : " (indicative)"}</span>{p.tuitionMin ? <>{p.tuitionMax && p.tuitionMax !== p.tuitionMin ? "À partir de " : ""}<Prix mad={p.tuitionMin} /></> : "Sur demande"}</div>
-                <div className="rounded-xl bg-[#f6f8fe] p-3"><span className="block text-xs font-bold uppercase text-ink-mute">Frais de dossier</span>Gratuit</div>
+                <div className="rounded-xl bg-[#f6f8fe] p-3"><span className="block text-xs font-bold uppercase text-ink-mute">Traitement du dossier</span>Vérifié par l&apos;équipe Navigoal, puis transmis à l&apos;école après les frais de traitement ou un pack</div>
                 <div className="rounded-xl bg-[#f6f8fe] p-3"><span className="block text-xs font-bold uppercase text-ink-mute">Rentrée</span>{p.startDate ?? "Septembre"}</div>
               </div>
             </Panel>
@@ -245,7 +245,8 @@ export function NewApplication() {
               {[["Établissement", e.nom], ["Formation", p.title], ["Campus", campus || e.ville], ["Pièces jointes", `${nbOblig - missing.length} / ${nbOblig}`], ["Motivation", `${words} mots`]].map(([k, v]) => <div key={k} className="flex justify-between gap-4"><dt className="text-ink-mute">{k}</dt><dd className="text-right font-bold">{v}</dd></div>)}
             </dl>
             {missing.length > 0 && <Alert tone="error" title="Pièces manquantes" action={<button onClick={() => go(1)} className="btn-ghost py-2">Compléter</button>}>{missing.map((m) => m.libelle).join(", ")}.</Alert>}
-            <Checkbox checked={certify} onChange={setCertify}>Je certifie l&apos;exactitude des informations et j&apos;accepte la transmission de mon dossier à {e.nom}.</Checkbox>
+            <Checkbox checked={certify} onChange={setCertify}>Je certifie l&apos;exactitude des informations et j&apos;accepte que l&apos;équipe Navigoal vérifie mon dossier puis le transmette à {e.nom}.</Checkbox>
+            {status === "brouillon" && <p className="rounded-xl bg-[#f6f8fe] p-3 text-[13px] text-ink-soft">Après l&apos;envoi, l&apos;équipe Navigoal vérifie tes pièces. Si tout est conforme, ton dossier part à l&apos;école dès le règlement des frais de traitement ou d&apos;un pack d&apos;accompagnement (une seule fois pour toutes tes candidatures pendant 12 mois). <Link href="/espace/accompagnement" className="font-bold text-brand-600">Voir les formules</Link></p>}
             <FormError error={submit.error} />
             <div className="flex flex-col-reverse justify-between gap-2 sm:flex-row"><Button variant="ghost" onClick={() => go(1)} className="min-h-[46px]"><ArrowLeft size={17} />Précédent</Button>
               <Button onClick={send} loading={submit.pending} className="min-h-[46px]" disabled={!certify || missing.length > 0}>{status === "piece_demandee" ? "Renvoyer le dossier" : "Envoyer ma candidature"} <ArrowRight size={17} /></Button></div>
@@ -257,9 +258,9 @@ export function NewApplication() {
             <div className="flex flex-col items-center gap-3 py-2 text-center">
               <span className={`flex h-16 w-16 items-center justify-center rounded-full ${editable ? "bg-sun-100 text-[#a55a00]" : "bg-[#e8f8ef] text-[#0b7a3d]"}`}>{editable ? <AlertCircle size={32} /> : <PartyPopper size={32} />}</span>
               <h2 className="text-2xl font-extrabold">{editable ? "Candidature pas encore envoyée" : "Candidature envoyée !"}</h2>
-              <p className="max-w-lg text-sm text-ink-soft">{editable ? "Termine ton dossier puis envoie-le pour qu'il soit transmis à l'établissement." : `Ton dossier n° ${a.number} a été transmis à ${e.nom}. Tu recevras une notification (et un e-mail) à chaque étape.`}</p>
+              <p className="max-w-lg text-sm text-ink-soft">{editable ? "Termine ton dossier puis envoie-le pour qu'il soit transmis à l'établissement." : (a as { transmiseLe?: string | null }).transmiseLe ? `Ton dossier n° ${a.number} a été transmis à ${e.nom}. Tu recevras une notification (et un e-mail) à chaque étape.` : `Ton dossier n° ${a.number} est entre les mains de l'équipe Navigoal, qui vérifie tes pièces avant de le transmettre à ${e.nom}. Tu recevras une notification (et un e-mail) à chaque étape.`}</p>
             </div>
-            <div className="rounded-2xl border border-[#eef1f8] p-4"><AppProgress status={a.status} fee={false} /></div>
+            <div className="rounded-2xl border border-[#eef1f8] p-4"><AppProgress status={a.status} transmise={!!(a as { transmiseLe?: string | null }).transmiseLe} /></div>
             <div className="flex flex-col gap-2 sm:flex-row">
               {editable ? <Button onClick={() => setStep(status === "piece_demandee" ? 1 : 0)} className="min-h-[46px]">Reprendre mon dossier</Button> : <>
                 <Link href={`/espace/candidatures/${a.id}`} className="btn-primary min-h-[46px]">Suivre ma candidature</Link>

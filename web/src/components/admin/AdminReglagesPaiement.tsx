@@ -1,5 +1,5 @@
 "use client";
-// Réglages des paiements (maquette « Paiements », écran 1) : E-Billing, Stripe, espèces. Les candidatures sont gratuites.
+// Réglages des paiements (maquette « Paiements », écran 1) : E-Billing, Stripe, espèces. Frais de traitement du dossier et packs : /admin/packs.
 import { Banknote, CreditCard, Eye, EyeOff, PlugZap, Receipt, ShieldCheck, Smartphone } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Alert, Button, Loading, Panel, useToast } from "@/components/app/kit";
@@ -83,7 +83,7 @@ export function AdminReglagesPaiement() {
         </Panel>
 
         <Panel title="Candidatures" icon={Receipt}>
-          <p className="text-sm"><b>Les candidatures sont gratuites.</b> Aucun frais de dossier n&apos;est demandé aux élèves ni aux parents.</p>
+          <p className="text-sm"><b>Traitement du dossier et packs d&apos;accompagnement.</b> Les montants (frais de traitement, packs Normal, Médium, Premium, rendez-vous conseiller) se règlent dans <a href="/admin/packs/" className="font-bold text-brand-600">Packs d&apos;accompagnement</a> ; ils sont payés avec les moyens ci-dessous.</p>
           <p className="text-[13px] text-ink-mute">Les moyens de paiement réglés ici servent uniquement à Navilease (réservation d&apos;un logement, loyers).</p>
         </Panel>
       </div>

@@ -51,7 +51,7 @@ export async function rappelsEleves(maintenant = new Date()) {
       const palier = jours <= 2 ? "J2" : jours <= 7 ? "J7" : null;
       if (!palier || !(await premiereFois(`rappel:brouillon:${a.id}:${palier}`))) continue;
       const date = fin.toLocaleDateString("fr-FR", { day: "numeric", month: "long" });
-      await prevenir(a.studentId, prenom, { kind: "rappel_brouillon", title: jours <= 2 ? `Plus que ${jours} jour${jours > 1 ? "s" : ""} pour envoyer ta candidature à ${ecole}` : `Ta candidature à ${ecole} n'est pas encore envoyée`, body: `« ${titre} » : les candidatures ferment le ${date}. Termine ton dossier et envoie-le (c'est gratuit).`, link: lien }, `La candidature de {prenom} à ${ecole} n'est pas encore envoyée`);
+      await prevenir(a.studentId, prenom, { kind: "rappel_brouillon", title: jours <= 2 ? `Plus que ${jours} jour${jours > 1 ? "s" : ""} pour envoyer ta candidature à ${ecole}` : `Ta candidature à ${ecole} n'est pas encore envoyée`, body: `« ${titre} » : les candidatures ferment le ${date}. Termine ton dossier et envoie-le : Navigoal le vérifie avant de le transmettre.`, link: lien }, `La candidature de {prenom} à ${ecole} n'est pas encore envoyée`);
       envoyes++;
     }
   }

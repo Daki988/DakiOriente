@@ -1,6 +1,6 @@
 // Offre Premium des établissements : filtres des candidatures (résultats, projet, financement), vivier de candidats
 // consentants et campagnes de prospection relues par Navigoal. Côté élève : « Mes attentes », visibilité, invitations.
-import { and, desc, eq, gte, inArray, isNotNull, ne, or, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, isNotNull, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "../db";
 import { audit } from "../lib/audit";
@@ -191,7 +191,7 @@ export async function filteredApplications(user: User, establishmentId: string, 
   const rows = await db.select({ a: schema.applications, prog: { id: schema.programs.id, title: schema.programs.title, formationId: schema.programs.formationId }, s: { id: schema.users.id, firstName: schema.users.firstName, lastName: schema.users.lastName, country: schema.users.country }, p: schema.profiles })
     .from(schema.applications).innerJoin(schema.programs, eq(schema.programs.id, schema.applications.programId)).innerJoin(schema.users, eq(schema.users.id, schema.applications.studentId))
     .leftJoin(schema.profiles, eq(schema.profiles.userId, schema.applications.studentId))
-    .where(and(eq(schema.applications.establishmentId, establishmentId), ne(schema.applications.status, "brouillon"), f.programme ? eq(schema.applications.programId, f.programme) : undefined))
+    .where(and(eq(schema.applications.establishmentId, establishmentId), isNotNull(schema.applications.transmiseLe), f.programme ? eq(schema.applications.programId, f.programme) : undefined))
     .orderBy(desc(schema.applications.submittedAt));
   const taux = (await tauxDuJour()).taux;
   const preuves = await preuvesDe([...new Set(rows.map((r) => r.s.id))]);
@@ -355,7 +355,7 @@ export async function listProspections(user: User, establishmentId: string) {
     .from(schema.invitations).innerJoin(schema.users, eq(schema.users.id, schema.invitations.studentId)).where(and(inArray(schema.invitations.prospectionId, ps.map((x) => x.id)), eq(schema.invitations.status, "interessee"))) : [];
   const convs = interesses.length ? await db.select({ id: schema.conversations.id, ctx: schema.conversations.contextId }).from(schema.conversations).where(and(eq(schema.conversations.contextKind, "invitation"), inArray(schema.conversations.contextId, interesses.map((x) => x.id)))) : [];
   const candidatures = await db.select({ n: sql<number>`count(distinct a.id)::int`, p: schema.invitations.prospectionId }).from(schema.invitations)
-    .innerJoin(sql`applications a`, sql`a.student_id = ${schema.invitations.studentId} and a.establishment_id = ${schema.invitations.establishmentId} and a.status <> 'brouillon' and a.created_at >= ${schema.invitations.createdAt}`)
+    .innerJoin(sql`applications a`, sql`a.student_id = ${schema.invitations.studentId} and a.establishment_id = ${schema.invitations.establishmentId} and a.transmise_le is not null and a.created_at >= ${schema.invitations.createdAt}`)
     .where(eq(schema.invitations.establishmentId, establishmentId)).groupBy(schema.invitations.prospectionId);
   return {
     creditsRestants: CREDITS_MENSUELS - (await creditsUtilises(establishmentId)),

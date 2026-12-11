@@ -293,7 +293,7 @@ export async function dossierUtilisateur(a: User, id: string) {
       etablissementId: S.establishments.id, etablissement: S.establishments.nom, sigle: S.establishments.sigle, ville: S.establishments.ville, programme: S.programs.title })
       .from(S.applications).innerJoin(S.establishments, eq(S.establishments.id, S.applications.establishmentId)).innerJoin(S.programs, eq(S.programs.id, S.applications.programId))
       .where(eq(S.applications.studentId, id)).orderBy(desc(S.applications.createdAt)), []);
-  const pieces = await partie("pieces", async () => db.select({ id: S.documents.id, type: S.documents.type, label: S.documents.label, fichier: S.documents.fileName, taille: S.documents.size, statut: S.documents.status, le: S.documents.createdAt }).from(S.documents).where(eq(S.documents.ownerId, id)).orderBy(desc(S.documents.createdAt)), []);
+  const pieces = await partie("pieces", async () => db.select({ id: S.documents.id, type: S.documents.type, label: S.documents.label, fichier: S.documents.fileName, taille: S.documents.size, statut: S.documents.status, motif: S.documents.motifRetour, le: S.documents.createdAt }).from(S.documents).where(eq(S.documents.ownerId, id)).orderBy(desc(S.documents.createdAt)), []);
   const rdv = await partie("rendez-vous", async () => db.select({ id: S.appointments.id, sujet: S.appointments.topic, statut: S.appointments.status, prevu: S.appointments.scheduledAt, souhaite: S.appointments.preferredAt, le: S.appointments.createdAt }).from(S.appointments).where(eq(S.appointments.studentId, id)).orderBy(desc(S.appointments.createdAt)).limit(10), []);
   const [navi] = await partie("navi", async () => db.select({ n: count() }).from(S.naviTraces).where(eq(S.naviTraces.userId, id)), [{ n: 0 }]);
   const naviDernieres = await partie("navi-dernieres", async () => db.select({ id: S.naviTraces.id, at: S.naviTraces.at, question: S.naviTraces.question }).from(S.naviTraces).where(eq(S.naviTraces.userId, id)).orderBy(desc(S.naviTraces.at)).limit(5), []);
@@ -303,7 +303,9 @@ export async function dossierUtilisateur(a: User, id: string) {
   const noms = autres.length ? await partie("noms", async () => db.select({ id: S.users.id, prenom: S.users.firstName, nom: S.users.lastName, role: S.users.role }).from(S.users).where(inArray(S.users.id, autres)), []) : [];
   const nomDe = (x: string | null) => (x ? noms.find((n) => n.id === x) ?? null : null);
   await partie("journal", () => audit(a.id, "consultation_dossier", "user", id), undefined);
+  const accompagnement = await partie("accompagnement", async () => db.select({ id: S.accompagnements.id, formule: S.accompagnements.formule, montant: S.accompagnements.montant, statut: S.accompagnements.statut, reference: S.accompagnements.paymentReference, activeLe: S.accompagnements.activeLe, expireLe: S.accompagnements.expireLe, le: S.accompagnements.createdAt }).from(S.accompagnements).where(eq(S.accompagnements.eleveId, id)).orderBy(desc(S.accompagnements.createdAt)), []);
   return {
+    accompagnement,
     incomplet,
     compte: { id: u.id, prenom: u.firstName, nom: u.lastName, email: u.email, telephone: u.phone, role: u.role, statut: u.status, pays: u.country, ville: u.city, anneeNaissance: u.birthYear,
       emailVerifie: !!u.emailVerifiedAt, telephoneVerifie: !!u.phoneVerifiedAt, inscritLe: u.createdAt, derniereConnexion: u.lastLoginAt, acquisition: u.acquisition ?? null },

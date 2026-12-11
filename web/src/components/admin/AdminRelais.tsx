@@ -12,11 +12,13 @@ import { AdminHeader, Flag, LoadError, PAYS_OPTS, Pager, Toggle, qs, useDebounce
 
 // ---------------------------------------------------------------- Toutes les candidatures
 type Ligne = { id: string; number: string; status: string; submittedAt: string | null; attente: number | null; student: { id: string; firstName: string; lastName: string; country: string | null }; program: string; establishment: { id: string; sigle: string; nom: string; logo: string | null; assisted: boolean } };
-type Liste = { items: Ligne[]; page: number; stats: { total: number; enRetard: number; accompagnees: number; pieces: number; ecolesAccompagnees: number } };
-const STATUTS: [string, string][] = [["", "Tous les statuts"], ["soumise", "Envoyée"], ["paiement_confirme", "Paiement confirmé"], ["en_verification", "En vérification"], ["piece_demandee", "Pièce demandée"], ["complet", "Dossier complet"], ["en_traitement", "En traitement"], ["acceptee", "Acceptée"], ["refusee", "Refusée"], ["liste_attente", "Liste d'attente"], ["desistee", "Désistement"]];
+type Liste = { items: Ligne[]; page: number; stats: { total: number; enRetard: number; accompagnees: number; pieces: number; ecolesAccompagnees: number; aVerifier: number } };
+const STATUTS: [string, string][] = [["", "Tous les statuts"], ["verification_navigoal", "À vérifier par Navigoal"], ["paiement_requis", "Paiement attendu"], ["soumise", "Transmise à l'école"], ["paiement_confirme", "Paiement confirmé"], ["en_verification", "En vérification"], ["piece_demandee", "Pièce demandée"], ["complet", "Dossier complet"], ["en_traitement", "En traitement"], ["acceptee", "Acceptée"], ["refusee", "Refusée"], ["liste_attente", "Liste d'attente"], ["desistee", "Désistement"]];
 
 export function AdminCandidatures() {
   const [q, setQ] = useState("");
+  // Lien d'une notification « Dossier à vérifier » : /admin/candidatures/?q=<numéro>
+  useEffect(() => { const v = new URLSearchParams(window.location.search).get("q"); if (v) setQ(v); }, []);
   const dq = useDebounced(q);
   const [f, setF] = useState({ statut: "", pays: "", gere: "", attente: false, page: 1 });
   const r = useApi<Liste>(`/admin/candidatures${qs({ q: dq, statut: f.statut, pays: f.pays, gere: f.gere, attente: f.attente ? "1" : "", page: f.page })}`);
@@ -31,7 +33,7 @@ export function AdminCandidatures() {
           <Kpi icon={AlarmClock} tone="rose" label="En attente ≥ 3 jours" value={s.enRetard} sub="à reprendre par l'équipe" />
           <Kpi icon={LifeBuoy} label="Gérées par Navigoal" value={s.accompagnees} sub={`mode accompagné : ${s.ecolesAccompagnees} école${s.ecolesAccompagnees > 1 ? "s" : ""}`} />
           <Kpi icon={FileCheck2} tone="sun" label="Pièces en attente" value={s.pieces} sub="le candidat doit déposer" />
-          <Kpi icon={Inbox} tone="violet" label="Total" value={s.total} sub="hors brouillons" />
+          <button type="button" onClick={() => setF({ ...f, statut: "verification_navigoal", page: 1 })} className="text-left"><Kpi icon={Inbox} tone="violet" label="À vérifier par Navigoal" value={s.aVerifier} sub={`sur ${s.total} candidatures envoyées`} /></button>
         </div>
       )}
       <Panel>
@@ -54,7 +56,7 @@ export function AdminCandidatures() {
                 { h: "Statut", c: (x) => <StatusBadge status={x.status} /> },
                 { h: "En attente", c: (x) => <b className={(x.attente ?? 0) >= 3 ? "text-[#b8213f]" : ""}>{x.attente == null ? "—" : `${x.attente} j`}</b> },
                 { h: "Géré par", c: (x) => x.establishment.assisted ? <Chip><LifeBuoy size={12} className="mr-1 inline" />Navigoal</Chip> : <Chip tone="grey"><Building2 size={12} className="mr-1 inline" />École</Chip> },
-                { h: <span className="sr-only">Actions</span>, className: "text-right", c: (x) => <span className="inline-flex flex-wrap justify-end gap-1.5"><Button size="sm" variant="ghost" onClick={() => ouvrir(x.id)}>Échanger</Button><Link href={`/etablissement/candidatures/${x.id}?eid=${x.establishment.id}`} className="btn-ghost px-3 py-2 text-[13px]">Dossier</Link></span> },
+                { h: <span className="sr-only">Actions</span>, className: "text-right", c: (x) => <span className="inline-flex flex-wrap justify-end gap-1.5"><Button size="sm" variant="ghost" onClick={() => ouvrir(x.id)}>Échanger</Button><Link href={`/etablissement/candidatures/${x.id}?eid=${x.establishment.id}`} className={`${x.status === "verification_navigoal" ? "btn-primary" : "btn-ghost"} px-3 py-2 text-[13px]`}>{x.status === "verification_navigoal" ? "Vérifier" : "Dossier"}</Link></span> },
               ]}
             />
             <Pager page={f.page} total={r.data.items.length === 50 ? f.page * 50 + 1 : (f.page - 1) * 50 + r.data.items.length} size={50} onPage={(p) => setF({ ...f, page: p })} />
@@ -80,6 +82,8 @@ const ROLE: Record<string, string> = { eleve: "candidat", etudiant: "candidat", 
 // Nouveau message de l'équipe Navigoal à n'importe quel compte : recherche par nom, e-mail ou téléphone.
 function NouveauMessage({ ouvrir, fermer }: { ouvrir: (id: string) => void; fermer: () => void }) {
   const [q, setQ] = useState("");
+  // Lien d'une notification « Dossier à vérifier » : /admin/candidatures/?q=<numéro>
+  useEffect(() => { const v = new URLSearchParams(window.location.search).get("q"); if (v) setQ(v); }, []);
   const dq = useDebounced(q);
   const r = useApi<{ rows: { id: string; firstName: string; lastName: string; email: string | null; phone: string | null; role: string }[] }>(dq.trim().length >= 2 ? `/admin/utilisateurs${qs({ q: dq.trim() })}` : null);
   const act = useAction();
@@ -104,6 +108,8 @@ export function AdminMessagerie() {
   const [type, setType] = useState("application");
   const [attente, setAttente] = useState(false);
   const [q, setQ] = useState("");
+  // Lien d'une notification « Dossier à vérifier » : /admin/candidatures/?q=<numéro>
+  useEffect(() => { const v = new URLSearchParams(window.location.search).get("q"); if (v) setQ(v); }, []);
   const dq = useDebounced(q);
   const [sel, setSel] = useState<string | null>(null);
   const [nouveau, setNouveau] = useState(false);
@@ -217,6 +223,8 @@ export function AdminAccompagnement() {
   const toast = useToast();
   const r = useApi<Acc>("/admin/accompagnement");
   const [q, setQ] = useState("");
+  // Lien d'une notification « Dossier à vérifier » : /admin/candidatures/?q=<numéro>
+  useEffect(() => { const v = new URLSearchParams(window.location.search).get("q"); if (v) setQ(v); }, []);
   const a = useAction();
   const basculer = (url: string, actif: boolean, msg: string) => a.run(async () => { await api(url, { body: { actif } }); r.reload(); toast(msg); });
   const premium = (e: Acc["ecoles"][number]) => (e.plan === "premium" && (!e.premiumUntil || new Date(e.premiumUntil) > new Date()) ? e : null);

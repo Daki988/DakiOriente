@@ -185,6 +185,103 @@
         "Touba",
         "Matam"
       ]
+    },
+    {
+      "id": "CM",
+      "nom": "Cameroun",
+      "capitale": "Yaoundé",
+      "langue_enseignement": [
+        "fr",
+        "en"
+      ],
+      "monnaie": "XAF",
+      "indicatif": "+237",
+      "examens": {
+        "fin_primaire": "CEP / First School Leaving Certificate",
+        "fin_college": "BEPC / GCE Ordinary Level",
+        "fin_lycee": "Baccalauréat / GCE Advanced Level"
+      },
+      "systeme_superieur": "LMD (Licence-Master-Doctorat) + BTS/HND",
+      "organismes": [
+        {
+          "sigle": "MINESEC",
+          "nom": "Ministère des Enseignements secondaires"
+        },
+        {
+          "sigle": "MINESUP",
+          "nom": "Ministère de l'Enseignement supérieur"
+        },
+        {
+          "sigle": "OBC",
+          "nom": "Office du baccalauréat du Cameroun"
+        },
+        {
+          "sigle": "GCE Board",
+          "nom": "Cameroon General Certificate of Education Board"
+        }
+      ],
+      "paiement_mobile": [
+        "MTN Mobile Money",
+        "Orange Money"
+      ],
+      "villes_universitaires": [
+        "Yaoundé",
+        "Douala",
+        "Dschang",
+        "Buea",
+        "Ngaoundéré",
+        "Maroua",
+        "Bamenda",
+        "Bertoua",
+        "Ebolowa",
+        "Garoua"
+      ]
+    },
+    {
+      "id": "CI",
+      "nom": "Côte d'Ivoire",
+      "capitale": "Yamoussoukro",
+      "langue_enseignement": [
+        "fr"
+      ],
+      "monnaie": "XOF",
+      "indicatif": "+225",
+      "examens": {
+        "fin_primaire": "CEPE",
+        "fin_college": "BEPC",
+        "fin_lycee": "Baccalauréat"
+      },
+      "systeme_superieur": "LMD (Licence-Master-Doctorat) + BTS",
+      "organismes": [
+        {
+          "sigle": "MENA",
+          "nom": "Ministère de l'Éducation nationale et de l'Alphabétisation"
+        },
+        {
+          "sigle": "MESRS",
+          "nom": "Ministère de l'Enseignement supérieur et de la Recherche scientifique"
+        },
+        {
+          "sigle": "DECO",
+          "nom": "Direction des examens et concours",
+          "site_web": "https://www.men-deco.org"
+        }
+      ],
+      "paiement_mobile": [
+        "Orange Money",
+        "MTN Mobile Money",
+        "Moov Money",
+        "Wave"
+      ],
+      "villes_universitaires": [
+        "Abidjan",
+        "Bouaké",
+        "Yamoussoukro",
+        "Daloa",
+        "Korhogo",
+        "San-Pédro",
+        "Man"
+      ]
     }
   ]
 }

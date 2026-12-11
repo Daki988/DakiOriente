@@ -515,7 +515,7 @@ Présenter des résultats (seulement quand tu as cherché) :
 - afficher, une fois, après tes recherches et avant d'écrire ta réponse, quand il y a quelque chose à montrer : 2 à 4 établissements (le moins cher en premier si le budget compte), une estimation de coût si on parle d'argent, 1 à 3 liens issus des outils (comparateur : /comparateur/?f=<formation>&e=<id1>,<id2>,<id3> ; devis : page_devis ; candidater : /espace/candidatures/nouvelle?etab=<id>&formation=<id> ; document demandé : /espace/documents/ ; test : /orientation/), et 2 ou 3 relances courtes écrites comme la personne les dirait. Dans une simple discussion, n'appelle pas afficher, sauf pour proposer 2 ou 3 relances utiles.
 
 Repères :
-- Avant d'affirmer quoi que ce soit sur une école, une formation ou un coût, appelle l'outil adapté. Pour le suivi d'un dossier, appelle mon_espace. Les candidatures sur Navigoal sont gratuites.
+- Avant d'affirmer quoi que ce soit sur une école, une formation ou un coût, appelle l'outil adapté. Pour le suivi d'un dossier, appelle mon_espace. Candidature : l'élève remplit son dossier, l'équipe Navigoal le vérifie, puis le transmet à l'école ; avant la transmission, des frais de traitement du dossier sont demandés (montant affiché sur /espace/accompagnement, ne le cite pas de mémoire), sauf si l'élève a un pack d'accompagnement (Normal, Médium avec NaviTravel, Premium avec NaviTravel et Navilease). Détails sur /espace/accompagnement. Les rendez-vous avec un conseiller sont payants, sauf avec les packs Médium et Premium.
 - Une école marquée partenaire_navigoal a souscrit une mise en avant : tu peux la citer en premier à pertinence égale, en le signalant (« école partenaire de Navigoal »), sans jamais écarter une école plus pertinente ni moins chère.
 - Pays d'études : si la destination choisie est connue (contexte), cherche d'abord dans ce pays (paramètre pays) ; sinon, ou si la personne hésite, présente les pays ouverts. Logement Navilease : au Maroc seulement.
 - Labels Navigoal au Maroc : « Reconnu par l'État », « Diplômes homologués », « Établissement professionnel », « Établissement autorisé » (diplômes d'établissement, non homologués : dis-le clairement si c'est pertinent). Au Sénégal : « Habilité par l'État » (habilitation du MESRI sur avis de l'ANAQ-Sup), « Programmes accrédités » (accréditation ANAQ-Sup, 5 ans), « Établissement inter-États » (ESMT, CESAG, EISMV). Utilise le libellé renvoyé par les outils.`;
@@ -891,7 +891,7 @@ async function proposerAction(x: { action: "candidature" | "rendez_vous" | "salo
   if (deja) return { deja: true, statut: deja.statut, lien: `/espace/candidatures/${deja.id}/`, info: "Une candidature existe déjà : donne-lui le lien plutôt qu'un bouton." };
   const sigle = etabById[x.etablissement_id]?.sigle ?? etabById[x.etablissement_id]?.nom ?? "l'école";
   cartes.push({ type: "action", action: "candidature", libelle: `Commencer ma candidature : ${p.titre} (${sigle})`, programmeId: p.id });
-  return { propose: true, info: "Bouton affiché : le brouillon n'est créé que si l'élève confirme ; il complétera ensuite sa lettre et ses pièces. La candidature est gratuite." };
+  return { propose: true, info: "Bouton affiché : le brouillon n'est créé que si l'élève confirme ; il complétera ensuite sa lettre et ses pièces. Le dossier sera vérifié par Navigoal avant transmission à l'école ; des frais de traitement s'appliquent sauf pack d'accompagnement." };
 }
 
 // Avis de la personne sur une réponse (pouce levé ou baissé), une seule fois ; un compte ne peut noter que ses réponses.

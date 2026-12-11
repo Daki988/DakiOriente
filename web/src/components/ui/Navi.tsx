@@ -155,6 +155,7 @@ function Action({ c, fermer }: { c: Extract<Carte, { type: "action" }>; fermer: 
         ? await fetch(`/api/salons/${c.salonId}/inscription/?via=navi`, { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "same-origin", body: JSON.stringify({ accordContact: contact }) })
         : await fetch("/api/rendez-vous/", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "same-origin", body: JSON.stringify({ topic: c.sujet, channel: "whatsapp", notes: "Demande faite depuis Navi." }) });
       const d = await r.json().catch(() => null);
+      if (!r.ok && c.action === "rendez_vous" && d?.error?.code === "paiement_requis") { setMessage("Ce rendez-vous est payant : choisis ton moyen de paiement sur la page du conseiller."); setLien(c.suivi || "/espace/conseiller/"); setEtat("erreur"); return; }
       if (!r.ok) { setMessage(d?.error?.message ?? "Ça n'a pas marché. Réessaie."); setEtat("erreur"); return; }
       setLien(c.action === "candidature" ? `/espace/candidatures/${d?.id}/` : c.action === "salon" ? `/salons/${c.salonId}/` : c.suivi);
       setEtat("fait");
@@ -166,7 +167,7 @@ function Action({ c, fermer }: { c: Extract<Carte, { type: "action" }>; fermer: 
       <div className="flex items-start gap-2.5 text-[13.5px] font-bold text-ink"><Icone size={17} className="mt-0.5 shrink-0 text-brand-600" />{c.libelle}</div>
       {etat === "fait"
         ? <div className="mt-2.5 space-y-2">
-            <p className="flex items-center gap-1.5 text-[12.5px] font-bold text-[#0b7a3d]"><Check size={15} />{c.action === "candidature" ? "Brouillon créé : complète ta lettre et tes pièces, puis envoie-la (c'est gratuit)." : c.action === "salon" ? "Inscription confirmée : tu recevras le lien et un rappel avant le salon." : "Demande envoyée : un conseiller te recontacte."}</p>
+            <p className="flex items-center gap-1.5 text-[12.5px] font-bold text-[#0b7a3d]"><Check size={15} />{c.action === "candidature" ? "Brouillon créé : complète ta lettre et tes pièces, puis envoie-la : Navigoal vérifie ton dossier avant de le transmettre à l'école." : c.action === "salon" ? "Inscription confirmée : tu recevras le lien et un rappel avant le salon." : "Demande envoyée : un conseiller te recontacte."}</p>
             {lien && <Link href={lien} onClick={fermer} className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-3.5 py-2 text-[13px] font-bold text-white hover:bg-brand-700">{c.action === "candidature" ? "Compléter ma candidature" : c.action === "salon" ? "Voir le salon" : "Voir mes rendez-vous"}<ArrowRight size={14} /></Link>}
           </div>
         : <div className="mt-2.5 flex flex-wrap items-center gap-2">
@@ -174,6 +175,7 @@ function Action({ c, fermer }: { c: Extract<Carte, { type: "action" }>; fermer: 
             <button type="button" onClick={confirmer} disabled={etat === "envoi"} className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-3.5 py-2 text-[13px] font-bold text-white hover:bg-brand-700 disabled:opacity-60"><Check size={15} />{etat === "envoi" ? "Un instant…" : "Confirmer"}</button>
             <span className="text-[11.5px] text-ink-mute">Rien n&apos;est fait sans ta confirmation.</span>
             {etat === "erreur" && <span className="w-full text-[12px] font-bold text-[#b8213f]">{message}</span>}
+            {etat === "erreur" && lien && <Link href={lien} onClick={fermer} className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-3.5 py-2 text-[13px] font-bold text-white hover:bg-brand-700">Réserver et payer<ArrowRight size={14} /></Link>}
           </div>}
     </div>
   );

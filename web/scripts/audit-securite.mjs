@@ -335,7 +335,7 @@ for (const p of ["/connexion/?suite=https://evil.example.com", "/connexion/?suit
   await controle("conseil", "lieu piégé : champs bornés", () => adm.put("/admin/lieux-rendez-vous", { lieux: [{ nom: "x".repeat(500), adresse: "a", ville: "b" }] }), [400, 422]);
   await controle("conseil", "l'admin enregistre un lieu (balises gardées en texte)", () => adm.put("/admin/lieux-rendez-vous", { lieux: [{ nom: `<img src=x onerror=alert(1)> ${RUN}`, adresse: "Quartier Glass, Libreville", ville: "Libreville" }] }), [200]);
   await controle("conseil", "présentiel sur un lieu inconnu refusé", () => amina.post("/rendez-vous", { topic: `Audit ${RUN}`, channel: "presentiel", lieuId: "inconnu" }), [400, 422]);
-  const dem = await controle("conseil", "présentiel sur le lieu actif accepté", () => amina.post("/rendez-vous", { topic: `Audit ${RUN}`, channel: "presentiel" }), [201], (r) => r.data?.lieu?.ville === "Libreville" || "lieu non copié dans la demande");
+  const dem = await controle("conseil", "présentiel sur le lieu actif accepté", () => amina.post("/rendez-vous", { topic: `Audit ${RUN}`, channel: "presentiel", moyen: "carte" }), [201], (r) => r.data?.lieu?.ville === "Libreville" || "lieu non copié dans la demande");
   await controle("conseil", "canal inventé refusé", () => amina.post("/rendez-vous", { topic: `Audit ${RUN}`, channel: "teleportation" }), [400, 422]);
   await controle("conseil", "une école ne demande pas de rendez-vous", () => ecole.post("/rendez-vous", { topic: `Audit ${RUN}` }));
   await controle("conseil", "un autre compte ne voit pas la demande", () => parent.get("/rendez-vous"), [200], (r) => !JSON.stringify(r.data).includes(dem?.data?.id ?? "§") || "demande d'autrui visible");
@@ -375,6 +375,32 @@ for (const p of ["/connexion/?suite=https://evil.example.com", "/connexion/?suit
   await controle("navi", "relecture de lettre réservée à l'élève (parent refusé)", () => parent.post("/navi/relire-motivation", { texte: "x" }), [401, 403, 503]);
   await controle("navi", "avis sur une réponse d'un autre compte : ignoré", () => parent.post("/navi/avis", { trace: "00000000-0000-4000-8000-000000000000", avis: "utile" }), [200, 400], (r) => r.status !== 200 || r.data?.enregistre === false);
   await controle("navi", "avis : valeur piégée refusée", () => parent.post("/navi/avis", { trace: "<script>", avis: "utile" }), [400]);
+}
+
+// ------------------------------------------------------------ Vérification des dossiers, packs, partenaires (décembre 2026)
+{
+  const idAmina = (await amina.get("/session")).data?.user?.id ?? (await amina.get("/moi")).data?.id;
+  const cand = candA[0] ?? "00000000-0000-4000-8000-000000000000";
+  const doc = docsA[0] ?? "00000000-0000-4000-8000-000000000000";
+  await controle("dossiers", "un élève ne déclare pas un dossier conforme", () => intrus.post(`/admin/candidatures/${cand}/conforme`));
+  await controle("dossiers", "l'élève ne valide pas son propre dossier", () => amina.post(`/admin/candidatures/${cand}/conforme`));
+  await controle("dossiers", "une école ne déclare pas un dossier conforme", () => ecole.post(`/admin/candidatures/${cand}/conforme`));
+  await controle("dossiers", "une école ne retourne pas de pièces", () => ecole.post(`/admin/candidatures/${cand}/retour`, { pieces: [{ documentId: doc, motif: "illisible, merci" }] }));
+  await controle("dossiers", "un élève ne retourne pas la pièce d'un autre", () => intrus.post(`/admin/documents/${doc}/retour`, { motif: "illisible, merci" }));
+  await controle("dossiers", "une école ne valide pas une pièce", () => ecole.post(`/admin/documents/${doc}/valide`));
+  await controle("packs", "un élève ne lit pas l'offre d'un autre", () => intrus.get(`/accompagnement?eleve=${idAmina ?? "x"}`), [403, 404]);
+  await controle("packs", "un parent non lié ne lit pas l'offre d'un élève", () => parentIntrus.get(`/accompagnement?eleve=${idAmina ?? "x"}`), [403, 404]);
+  await controle("packs", "un parent non lié ne commande pas pour un élève", () => parentIntrus.post("/accompagnement/commande", { eleve: idAmina, formule: "traitement", moyen: "especes" }), [400, 403, 404, 422]);
+  await controle("packs", "une école ne commande pas de pack", () => ecole.post("/accompagnement/commande", { formule: "traitement", moyen: "especes" }), [400, 403, 404, 422]);
+  await controle("packs", "un élève ne change pas les tarifs", () => amina.put("/admin/accompagnement/tarifs", { traitement: 1, medium: 1, premium: 1 }));
+  await controle("packs", "un élève ne s'active pas un pack", () => amina.post("/admin/accompagnement/activer", { eleveId: idAmina, formule: "premium", motif: "gratuit" }));
+  await controle("packs", "un élève ne lit pas les souscriptions", () => amina.get("/admin/accompagnement/souscriptions"));
+  await controle("packs", "tarifs inchangés après tentatives", () => adm.get("/admin/accompagnement/tarifs"), [200], (r) => JSON.stringify(r.data).includes('"traitement":1,') ? "tarif modifié par un élève" : true);
+  await controle("partenaires", "un élève ne lit pas les partenaires (contacts)", () => amina.get("/admin/partenaires"));
+  await controle("partenaires", "une école ne modifie pas les partenaires", () => ecole.put("/admin/partenaires", { partenaires: [] }));
+  await controle("partenaires", "liste publique sans contact privé", () => client("x").get("/navitravel/partenaires"), [200], (r) => !JSON.stringify(r.data).includes('"contact"') || "contact exposé");
+  await controle("rendez-vous", "rendez-vous payant : montant imposé par le client ignoré", () => intrus.post("/rendez-vous", { topic: "Test audit", channel: "visio", moyen: "especes", prix: 1, amount: 1 }), [200, 201, 400, 422], (r) => r.data?.prix === undefined || r.data.prix === 0 || r.data.prix > 1 || `prix accepté : ${r.data.prix}`);
+  await controle("rendez-vous", "NaviTravel gratuit seulement pour une vraie demande NaviTravel", () => intrus.post("/rendez-vous", { topic: "Conseil d'orientation", channel: "visio", objet: "navitravel" }), [400, 422]);
 }
 
 // ------------------------------------------------------------ En-têtes et cache

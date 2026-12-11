@@ -1,6 +1,6 @@
 ---
 titre: Conditions générales d'utilisation
-bref: Navigoal est gratuit pour les élèves, étudiants et parents. Vos documents ne vont qu'aux établissements où vous candidatez. L'admission est toujours décidée par l'établissement. Les montants affichés sont des estimations jusqu'à confirmation par l'école.
+bref: L'orientation, le comparateur et le devis sont gratuits ; le traitement de votre dossier par Navigoal est payant, seul ou dans un pack. Vos documents ne vont qu'aux établissements où vous candidatez. L'admission est toujours décidée par l'établissement. Les montants affichés sont des estimations jusqu'à confirmation par l'école.
 ---
 
 ## Objet et acceptation
@@ -52,11 +52,14 @@ Un élève mineur peut créer un compte et utiliser les services d'information e
 - Vous vous engagez à ne déposer que des documents authentiques et vous concernant. Toute fraude documentaire entraîne la suspension du compte et peut être signalée à l'établissement et aux autorités.
 - Lorsque l'établissement l'a activé, le « mode accompagné » permet à l'équipe Navigoal de traiter votre dossier pour le compte de l'établissement : les messages sont alors signés « Équipe Navigoal, pour le compte de… ».
 
-## Gratuité des candidatures
+## Traitement du dossier et packs d'accompagnement
 
-- Déposer une candidature sur Navigoal est **gratuit** : aucun frais de dossier n'est demandé à l'élève ni à ses parents par la Plateforme.
+- Une fois votre dossier envoyé, l'équipe Navigoal le **vérifie** (pièces lisibles, complètes et conformes). Une pièce non conforme vous est retournée avec un commentaire ; vous la remplacez puis renvoyez le dossier.
+- Le dossier conforme est transmis à l'établissement **après le règlement des frais de traitement du dossier** (50 000 F CFA à la date de ces conditions), sauf si vous disposez d'un pack d'accompagnement. Ces frais couvrent toutes vos candidatures pendant douze mois.
+- Packs d'accompagnement, valables douze mois : **Normal** (suivi du dossier et préinscription), **Médium** (Normal + NaviTravel), **Premium** (Médium + Navilease). Les rendez-vous avec un conseiller d'orientation sont payants, et inclus dans les packs Médium et Premium. Les prix en vigueur sont affichés dans votre espace avant tout paiement ; passer à un pack supérieur ne coûte que la différence.
+- Les frais de traitement et les packs rémunèrent le travail de vérification et d'accompagnement de Navigoal. Ils ne garantissent ni l'admission, ni le visa, et ne sont pas remboursables une fois le dossier transmis à un établissement ou le service commencé.
 - Les frais de scolarité et d'inscription sont réglés directement à l'établissement, selon ses propres conditions, une fois l'admission prononcée. Navigoal n'encaisse pas ces sommes.
-- Les services payants que vous choisissez (logement avec Navilease, voyage avec NaviTravel) ont leurs propres conditions, annoncées avant tout engagement.
+- Les services de logement (Navilease) et de voyage (NaviTravel) ont leurs propres conditions, annoncées avant tout engagement.
 
 ## Navi, l'assistant intelligent
 

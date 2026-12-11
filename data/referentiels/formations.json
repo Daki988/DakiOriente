@@ -50,6 +50,19 @@
           "sn-bac-s1a",
           "sn-bac-s2a",
           "sn-bac-f6"
+        ],
+        "CM": [
+          "cm-bac-c",
+          "cm-bac-d",
+          "cm-bac-f6",
+          "cm-bac-f7",
+          "cm-bac-f8",
+          "cm-bac-gce-sciences"
+        ],
+        "CI": [
+          "ci-bac-c",
+          "ci-bac-d",
+          "ci-bac-f7"
         ]
       },
       "etablissements": [
@@ -105,6 +118,19 @@
           "sn-bac-s1a",
           "sn-bac-s2a",
           "sn-bac-f6"
+        ],
+        "CM": [
+          "cm-bac-c",
+          "cm-bac-d",
+          "cm-bac-f6",
+          "cm-bac-f7",
+          "cm-bac-f8",
+          "cm-bac-gce-sciences"
+        ],
+        "CI": [
+          "ci-bac-c",
+          "ci-bac-d",
+          "ci-bac-f7"
         ]
       },
       "etablissements": [
@@ -157,6 +183,19 @@
           "sn-bac-s1a",
           "sn-bac-s2a",
           "sn-bac-f6"
+        ],
+        "CM": [
+          "cm-bac-c",
+          "cm-bac-d",
+          "cm-bac-f6",
+          "cm-bac-f7",
+          "cm-bac-f8",
+          "cm-bac-gce-sciences"
+        ],
+        "CI": [
+          "ci-bac-c",
+          "ci-bac-d",
+          "ci-bac-f7"
         ]
       },
       "etablissements": [
@@ -214,6 +253,19 @@
           "sn-bac-s1a",
           "sn-bac-s2a",
           "sn-bac-f6"
+        ],
+        "CM": [
+          "cm-bac-c",
+          "cm-bac-d",
+          "cm-bac-f6",
+          "cm-bac-f7",
+          "cm-bac-f8",
+          "cm-bac-gce-sciences"
+        ],
+        "CI": [
+          "ci-bac-c",
+          "ci-bac-d",
+          "ci-bac-f7"
         ]
       },
       "etablissements": [
@@ -280,6 +332,19 @@
           "sn-bac-s1a",
           "sn-bac-s2a",
           "sn-bac-f6"
+        ],
+        "CM": [
+          "cm-bac-c",
+          "cm-bac-d",
+          "cm-bac-f6",
+          "cm-bac-f7",
+          "cm-bac-f8",
+          "cm-bac-gce-sciences"
+        ],
+        "CI": [
+          "ci-bac-c",
+          "ci-bac-d",
+          "ci-bac-f7"
         ]
       },
       "etablissements": [
@@ -332,6 +397,19 @@
           "sn-bac-s1a",
           "sn-bac-s2a",
           "sn-bac-f6"
+        ],
+        "CM": [
+          "cm-bac-c",
+          "cm-bac-d",
+          "cm-bac-f6",
+          "cm-bac-f7",
+          "cm-bac-f8",
+          "cm-bac-gce-sciences"
+        ],
+        "CI": [
+          "ci-bac-c",
+          "ci-bac-d",
+          "ci-bac-f7"
         ]
       },
       "etablissements": [
@@ -393,6 +471,19 @@
           "sn-bac-s1a",
           "sn-bac-s2a",
           "sn-bac-f6"
+        ],
+        "CM": [
+          "cm-bac-c",
+          "cm-bac-d",
+          "cm-bac-f6",
+          "cm-bac-f7",
+          "cm-bac-f8",
+          "cm-bac-gce-sciences"
+        ],
+        "CI": [
+          "ci-bac-c",
+          "ci-bac-d",
+          "ci-bac-f7"
         ]
       },
       "etablissements": [
@@ -446,6 +537,19 @@
           "sn-bac-s1a",
           "sn-bac-s2a",
           "sn-bac-f6"
+        ],
+        "CM": [
+          "cm-bac-c",
+          "cm-bac-d",
+          "cm-bac-f6",
+          "cm-bac-f7",
+          "cm-bac-f8",
+          "cm-bac-gce-sciences"
+        ],
+        "CI": [
+          "ci-bac-c",
+          "ci-bac-d",
+          "ci-bac-f7"
         ]
       },
       "etablissements": [
@@ -505,6 +609,19 @@
           "sn-bac-s5",
           "sn-bac-s1a",
           "sn-bac-s2a"
+        ],
+        "CM": [
+          "cm-bac-c",
+          "cm-bac-d",
+          "cm-bac-f6",
+          "cm-bac-f7",
+          "cm-bac-f8",
+          "cm-bac-gce-sciences"
+        ],
+        "CI": [
+          "ci-bac-c",
+          "ci-bac-d",
+          "ci-bac-f7"
         ]
       },
       "etablissements": [
@@ -570,7 +687,35 @@
           "sn-bac-s3",
           "sn-bac-s1a",
           "sn-bac-stidd",
-          "sn-bac-steg"
+          "sn-bac-steg",
+          "sn-bac-t1",
+          "sn-bac-t2"
+        ],
+        "CM": [
+          "cm-bac-c",
+          "cm-bac-d",
+          "cm-bac-e",
+          "cm-bac-ti",
+          "cm-bac-f2",
+          "cm-bac-f3",
+          "cm-bac-f5",
+          "cm-bac-f6",
+          "cm-bac-f7",
+          "cm-bac-f8",
+          "cm-bac-cg",
+          "cm-bac-fig",
+          "cm-bac-gce-sciences",
+          "cm-bac-gce-commercial",
+          "cm-bac-gce-technical"
+        ],
+        "CI": [
+          "ci-bac-c",
+          "ci-bac-d",
+          "ci-bac-e",
+          "ci-bac-f2",
+          "ci-bac-f3",
+          "ci-bac-f7",
+          "ci-bac-g2"
         ]
       },
       "etablissements": []
@@ -634,7 +779,35 @@
           "sn-bac-s3",
           "sn-bac-s1a",
           "sn-bac-stidd",
-          "sn-bac-steg"
+          "sn-bac-steg",
+          "sn-bac-t1",
+          "sn-bac-t2"
+        ],
+        "CM": [
+          "cm-bac-c",
+          "cm-bac-d",
+          "cm-bac-e",
+          "cm-bac-ti",
+          "cm-bac-f2",
+          "cm-bac-f3",
+          "cm-bac-f5",
+          "cm-bac-f6",
+          "cm-bac-f7",
+          "cm-bac-f8",
+          "cm-bac-cg",
+          "cm-bac-fig",
+          "cm-bac-gce-sciences",
+          "cm-bac-gce-commercial",
+          "cm-bac-gce-technical"
+        ],
+        "CI": [
+          "ci-bac-c",
+          "ci-bac-d",
+          "ci-bac-e",
+          "ci-bac-f2",
+          "ci-bac-f3",
+          "ci-bac-f7",
+          "ci-bac-g2"
         ]
       },
       "etablissements": []
@@ -698,7 +871,35 @@
           "sn-bac-s3",
           "sn-bac-s1a",
           "sn-bac-stidd",
-          "sn-bac-steg"
+          "sn-bac-steg",
+          "sn-bac-t1",
+          "sn-bac-t2"
+        ],
+        "CM": [
+          "cm-bac-c",
+          "cm-bac-d",
+          "cm-bac-e",
+          "cm-bac-ti",
+          "cm-bac-f2",
+          "cm-bac-f3",
+          "cm-bac-f5",
+          "cm-bac-f6",
+          "cm-bac-f7",
+          "cm-bac-f8",
+          "cm-bac-cg",
+          "cm-bac-fig",
+          "cm-bac-gce-sciences",
+          "cm-bac-gce-commercial",
+          "cm-bac-gce-technical"
+        ],
+        "CI": [
+          "ci-bac-c",
+          "ci-bac-d",
+          "ci-bac-e",
+          "ci-bac-f2",
+          "ci-bac-f3",
+          "ci-bac-f7",
+          "ci-bac-g2"
         ]
       },
       "etablissements": [
@@ -795,7 +996,35 @@
           "sn-bac-s3",
           "sn-bac-s1a",
           "sn-bac-stidd",
-          "sn-bac-steg"
+          "sn-bac-steg",
+          "sn-bac-t1",
+          "sn-bac-t2"
+        ],
+        "CM": [
+          "cm-bac-c",
+          "cm-bac-d",
+          "cm-bac-e",
+          "cm-bac-ti",
+          "cm-bac-f2",
+          "cm-bac-f3",
+          "cm-bac-f5",
+          "cm-bac-f6",
+          "cm-bac-f7",
+          "cm-bac-f8",
+          "cm-bac-cg",
+          "cm-bac-fig",
+          "cm-bac-gce-sciences",
+          "cm-bac-gce-commercial",
+          "cm-bac-gce-technical"
+        ],
+        "CI": [
+          "ci-bac-c",
+          "ci-bac-d",
+          "ci-bac-e",
+          "ci-bac-f2",
+          "ci-bac-f3",
+          "ci-bac-f7",
+          "ci-bac-g2"
         ]
       },
       "etablissements": [
@@ -877,7 +1106,35 @@
           "sn-bac-s3",
           "sn-bac-s1a",
           "sn-bac-stidd",
-          "sn-bac-steg"
+          "sn-bac-steg",
+          "sn-bac-t1",
+          "sn-bac-t2"
+        ],
+        "CM": [
+          "cm-bac-c",
+          "cm-bac-d",
+          "cm-bac-e",
+          "cm-bac-ti",
+          "cm-bac-f2",
+          "cm-bac-f3",
+          "cm-bac-f5",
+          "cm-bac-f6",
+          "cm-bac-f7",
+          "cm-bac-f8",
+          "cm-bac-cg",
+          "cm-bac-fig",
+          "cm-bac-gce-sciences",
+          "cm-bac-gce-commercial",
+          "cm-bac-gce-technical"
+        ],
+        "CI": [
+          "ci-bac-c",
+          "ci-bac-d",
+          "ci-bac-e",
+          "ci-bac-f2",
+          "ci-bac-f3",
+          "ci-bac-f7",
+          "ci-bac-g2"
         ]
       },
       "etablissements": [
@@ -942,7 +1199,35 @@
           "sn-bac-s3",
           "sn-bac-s1a",
           "sn-bac-stidd",
-          "sn-bac-steg"
+          "sn-bac-steg",
+          "sn-bac-t1",
+          "sn-bac-t2"
+        ],
+        "CM": [
+          "cm-bac-c",
+          "cm-bac-d",
+          "cm-bac-e",
+          "cm-bac-ti",
+          "cm-bac-f2",
+          "cm-bac-f3",
+          "cm-bac-f5",
+          "cm-bac-f6",
+          "cm-bac-f7",
+          "cm-bac-f8",
+          "cm-bac-cg",
+          "cm-bac-fig",
+          "cm-bac-gce-sciences",
+          "cm-bac-gce-commercial",
+          "cm-bac-gce-technical"
+        ],
+        "CI": [
+          "ci-bac-c",
+          "ci-bac-d",
+          "ci-bac-e",
+          "ci-bac-f2",
+          "ci-bac-f3",
+          "ci-bac-f7",
+          "ci-bac-g2"
         ]
       },
       "etablissements": [
@@ -1032,7 +1317,35 @@
           "sn-bac-s3",
           "sn-bac-s1a",
           "sn-bac-stidd",
-          "sn-bac-steg"
+          "sn-bac-steg",
+          "sn-bac-t1",
+          "sn-bac-t2"
+        ],
+        "CM": [
+          "cm-bac-c",
+          "cm-bac-d",
+          "cm-bac-e",
+          "cm-bac-ti",
+          "cm-bac-f2",
+          "cm-bac-f3",
+          "cm-bac-f5",
+          "cm-bac-f6",
+          "cm-bac-f7",
+          "cm-bac-f8",
+          "cm-bac-cg",
+          "cm-bac-fig",
+          "cm-bac-gce-sciences",
+          "cm-bac-gce-commercial",
+          "cm-bac-gce-technical"
+        ],
+        "CI": [
+          "ci-bac-c",
+          "ci-bac-d",
+          "ci-bac-e",
+          "ci-bac-f2",
+          "ci-bac-f3",
+          "ci-bac-f7",
+          "ci-bac-g2"
         ]
       },
       "etablissements": [
@@ -1108,7 +1421,35 @@
           "sn-bac-s3",
           "sn-bac-s1a",
           "sn-bac-stidd",
-          "sn-bac-steg"
+          "sn-bac-steg",
+          "sn-bac-t1",
+          "sn-bac-t2"
+        ],
+        "CM": [
+          "cm-bac-c",
+          "cm-bac-d",
+          "cm-bac-e",
+          "cm-bac-ti",
+          "cm-bac-f2",
+          "cm-bac-f3",
+          "cm-bac-f5",
+          "cm-bac-f6",
+          "cm-bac-f7",
+          "cm-bac-f8",
+          "cm-bac-cg",
+          "cm-bac-fig",
+          "cm-bac-gce-sciences",
+          "cm-bac-gce-commercial",
+          "cm-bac-gce-technical"
+        ],
+        "CI": [
+          "ci-bac-c",
+          "ci-bac-d",
+          "ci-bac-e",
+          "ci-bac-f2",
+          "ci-bac-f3",
+          "ci-bac-f7",
+          "ci-bac-g2"
         ]
       },
       "etablissements": [
@@ -1200,7 +1541,35 @@
           "sn-bac-s3",
           "sn-bac-s1a",
           "sn-bac-stidd",
-          "sn-bac-steg"
+          "sn-bac-steg",
+          "sn-bac-t1",
+          "sn-bac-t2"
+        ],
+        "CM": [
+          "cm-bac-c",
+          "cm-bac-d",
+          "cm-bac-e",
+          "cm-bac-ti",
+          "cm-bac-f2",
+          "cm-bac-f3",
+          "cm-bac-f5",
+          "cm-bac-f6",
+          "cm-bac-f7",
+          "cm-bac-f8",
+          "cm-bac-cg",
+          "cm-bac-fig",
+          "cm-bac-gce-sciences",
+          "cm-bac-gce-commercial",
+          "cm-bac-gce-technical"
+        ],
+        "CI": [
+          "ci-bac-c",
+          "ci-bac-d",
+          "ci-bac-e",
+          "ci-bac-f2",
+          "ci-bac-f3",
+          "ci-bac-f7",
+          "ci-bac-g2"
         ]
       },
       "etablissements": [
@@ -1263,7 +1632,35 @@
           "sn-bac-s3",
           "sn-bac-s1a",
           "sn-bac-stidd",
-          "sn-bac-steg"
+          "sn-bac-steg",
+          "sn-bac-t1",
+          "sn-bac-t2"
+        ],
+        "CM": [
+          "cm-bac-c",
+          "cm-bac-d",
+          "cm-bac-e",
+          "cm-bac-ti",
+          "cm-bac-f2",
+          "cm-bac-f3",
+          "cm-bac-f5",
+          "cm-bac-f6",
+          "cm-bac-f7",
+          "cm-bac-f8",
+          "cm-bac-cg",
+          "cm-bac-fig",
+          "cm-bac-gce-sciences",
+          "cm-bac-gce-commercial",
+          "cm-bac-gce-technical"
+        ],
+        "CI": [
+          "ci-bac-c",
+          "ci-bac-d",
+          "ci-bac-e",
+          "ci-bac-f2",
+          "ci-bac-f3",
+          "ci-bac-f7",
+          "ci-bac-g2"
         ]
       },
       "etablissements": [
@@ -1327,6 +1724,22 @@
           "sn-bac-s1a",
           "sn-bac-s2a",
           "sn-bac-f6"
+        ],
+        "CM": [
+          "cm-bac-c",
+          "cm-bac-d",
+          "cm-bac-e",
+          "cm-bac-ti",
+          "cm-bac-f6",
+          "cm-bac-f7",
+          "cm-bac-f8",
+          "cm-bac-gce-sciences"
+        ],
+        "CI": [
+          "ci-bac-c",
+          "ci-bac-d",
+          "ci-bac-e",
+          "ci-bac-f7"
         ]
       },
       "etablissements": [
@@ -1425,7 +1838,28 @@
           "sn-bac-s5",
           "sn-bac-s1a",
           "sn-bac-f6",
-          "sn-bac-stidd"
+          "sn-bac-stidd",
+          "sn-bac-t1",
+          "sn-bac-t2"
+        ],
+        "CM": [
+          "cm-bac-c",
+          "cm-bac-e",
+          "cm-bac-ti",
+          "cm-bac-f1",
+          "cm-bac-f2",
+          "cm-bac-f3",
+          "cm-bac-f5",
+          "cm-bac-f6",
+          "cm-bac-gce-sciences",
+          "cm-bac-gce-technical"
+        ],
+        "CI": [
+          "ci-bac-c",
+          "ci-bac-e",
+          "ci-bac-f1",
+          "ci-bac-f2",
+          "ci-bac-f3"
         ]
       },
       "etablissements": []
@@ -1486,7 +1920,28 @@
           "sn-bac-s5",
           "sn-bac-s1a",
           "sn-bac-f6",
-          "sn-bac-stidd"
+          "sn-bac-stidd",
+          "sn-bac-t1",
+          "sn-bac-t2"
+        ],
+        "CM": [
+          "cm-bac-c",
+          "cm-bac-e",
+          "cm-bac-ti",
+          "cm-bac-f1",
+          "cm-bac-f2",
+          "cm-bac-f3",
+          "cm-bac-f5",
+          "cm-bac-f6",
+          "cm-bac-gce-sciences",
+          "cm-bac-gce-technical"
+        ],
+        "CI": [
+          "ci-bac-c",
+          "ci-bac-e",
+          "ci-bac-f1",
+          "ci-bac-f2",
+          "ci-bac-f3"
         ]
       },
       "etablissements": []
@@ -1549,7 +2004,28 @@
           "sn-bac-s5",
           "sn-bac-s1a",
           "sn-bac-f6",
-          "sn-bac-stidd"
+          "sn-bac-stidd",
+          "sn-bac-t1",
+          "sn-bac-t2"
+        ],
+        "CM": [
+          "cm-bac-c",
+          "cm-bac-e",
+          "cm-bac-ti",
+          "cm-bac-f1",
+          "cm-bac-f2",
+          "cm-bac-f3",
+          "cm-bac-f5",
+          "cm-bac-f6",
+          "cm-bac-gce-sciences",
+          "cm-bac-gce-technical"
+        ],
+        "CI": [
+          "ci-bac-c",
+          "ci-bac-e",
+          "ci-bac-f1",
+          "ci-bac-f2",
+          "ci-bac-f3"
         ]
       },
       "etablissements": [
@@ -1616,7 +2092,28 @@
           "sn-bac-s5",
           "sn-bac-s1a",
           "sn-bac-f6",
-          "sn-bac-stidd"
+          "sn-bac-stidd",
+          "sn-bac-t1",
+          "sn-bac-t2"
+        ],
+        "CM": [
+          "cm-bac-c",
+          "cm-bac-e",
+          "cm-bac-ti",
+          "cm-bac-f1",
+          "cm-bac-f2",
+          "cm-bac-f3",
+          "cm-bac-f5",
+          "cm-bac-f6",
+          "cm-bac-gce-sciences",
+          "cm-bac-gce-technical"
+        ],
+        "CI": [
+          "ci-bac-c",
+          "ci-bac-e",
+          "ci-bac-f1",
+          "ci-bac-f2",
+          "ci-bac-f3"
         ]
       },
       "etablissements": [
@@ -1669,7 +2166,28 @@
           "sn-bac-s5",
           "sn-bac-s1a",
           "sn-bac-f6",
-          "sn-bac-stidd"
+          "sn-bac-stidd",
+          "sn-bac-t1",
+          "sn-bac-t2"
+        ],
+        "CM": [
+          "cm-bac-c",
+          "cm-bac-e",
+          "cm-bac-ti",
+          "cm-bac-f1",
+          "cm-bac-f2",
+          "cm-bac-f3",
+          "cm-bac-f5",
+          "cm-bac-f6",
+          "cm-bac-gce-sciences",
+          "cm-bac-gce-technical"
+        ],
+        "CI": [
+          "ci-bac-c",
+          "ci-bac-e",
+          "ci-bac-f1",
+          "ci-bac-f2",
+          "ci-bac-f3"
         ]
       },
       "etablissements": [
@@ -1741,7 +2259,28 @@
           "sn-bac-s5",
           "sn-bac-s1a",
           "sn-bac-f6",
-          "sn-bac-stidd"
+          "sn-bac-stidd",
+          "sn-bac-t1",
+          "sn-bac-t2"
+        ],
+        "CM": [
+          "cm-bac-c",
+          "cm-bac-e",
+          "cm-bac-ti",
+          "cm-bac-f1",
+          "cm-bac-f2",
+          "cm-bac-f3",
+          "cm-bac-f5",
+          "cm-bac-f6",
+          "cm-bac-gce-sciences",
+          "cm-bac-gce-technical"
+        ],
+        "CI": [
+          "ci-bac-c",
+          "ci-bac-e",
+          "ci-bac-f1",
+          "ci-bac-f2",
+          "ci-bac-f3"
         ]
       },
       "etablissements": [
@@ -1806,7 +2345,28 @@
           "sn-bac-s5",
           "sn-bac-s1a",
           "sn-bac-f6",
-          "sn-bac-stidd"
+          "sn-bac-stidd",
+          "sn-bac-t1",
+          "sn-bac-t2"
+        ],
+        "CM": [
+          "cm-bac-c",
+          "cm-bac-e",
+          "cm-bac-ti",
+          "cm-bac-f1",
+          "cm-bac-f2",
+          "cm-bac-f3",
+          "cm-bac-f5",
+          "cm-bac-f6",
+          "cm-bac-gce-sciences",
+          "cm-bac-gce-technical"
+        ],
+        "CI": [
+          "ci-bac-c",
+          "ci-bac-e",
+          "ci-bac-f1",
+          "ci-bac-f2",
+          "ci-bac-f3"
         ]
       },
       "etablissements": [
@@ -1897,7 +2457,28 @@
           "sn-bac-s5",
           "sn-bac-s1a",
           "sn-bac-f6",
-          "sn-bac-stidd"
+          "sn-bac-stidd",
+          "sn-bac-t1",
+          "sn-bac-t2"
+        ],
+        "CM": [
+          "cm-bac-c",
+          "cm-bac-e",
+          "cm-bac-ti",
+          "cm-bac-f1",
+          "cm-bac-f2",
+          "cm-bac-f3",
+          "cm-bac-f5",
+          "cm-bac-f6",
+          "cm-bac-gce-sciences",
+          "cm-bac-gce-technical"
+        ],
+        "CI": [
+          "ci-bac-c",
+          "ci-bac-e",
+          "ci-bac-f1",
+          "ci-bac-f2",
+          "ci-bac-f3"
         ]
       },
       "etablissements": [
@@ -1970,7 +2551,28 @@
           "sn-bac-s5",
           "sn-bac-s1a",
           "sn-bac-f6",
-          "sn-bac-stidd"
+          "sn-bac-stidd",
+          "sn-bac-t1",
+          "sn-bac-t2"
+        ],
+        "CM": [
+          "cm-bac-c",
+          "cm-bac-e",
+          "cm-bac-ti",
+          "cm-bac-f1",
+          "cm-bac-f2",
+          "cm-bac-f3",
+          "cm-bac-f5",
+          "cm-bac-f6",
+          "cm-bac-gce-sciences",
+          "cm-bac-gce-technical"
+        ],
+        "CI": [
+          "ci-bac-c",
+          "ci-bac-e",
+          "ci-bac-f1",
+          "ci-bac-f2",
+          "ci-bac-f3"
         ]
       },
       "etablissements": []
@@ -2013,7 +2615,22 @@
           "sn-bac-s1",
           "sn-bac-s3",
           "sn-bac-s1a",
-          "sn-bac-stidd"
+          "sn-bac-stidd",
+          "sn-bac-t1",
+          "sn-bac-t2"
+        ],
+        "CM": [
+          "cm-bac-c",
+          "cm-bac-e",
+          "cm-bac-ti",
+          "cm-bac-f4",
+          "cm-bac-gce-sciences",
+          "cm-bac-gce-technical"
+        ],
+        "CI": [
+          "ci-bac-c",
+          "ci-bac-e",
+          "ci-bac-f4"
         ]
       },
       "etablissements": []
@@ -2056,7 +2673,22 @@
           "sn-bac-s1",
           "sn-bac-s3",
           "sn-bac-s1a",
-          "sn-bac-stidd"
+          "sn-bac-stidd",
+          "sn-bac-t1",
+          "sn-bac-t2"
+        ],
+        "CM": [
+          "cm-bac-c",
+          "cm-bac-e",
+          "cm-bac-ti",
+          "cm-bac-f4",
+          "cm-bac-gce-sciences",
+          "cm-bac-gce-technical"
+        ],
+        "CI": [
+          "ci-bac-c",
+          "ci-bac-e",
+          "ci-bac-f4"
         ]
       },
       "etablissements": [
@@ -2104,7 +2736,22 @@
           "sn-bac-s1",
           "sn-bac-s3",
           "sn-bac-s1a",
-          "sn-bac-stidd"
+          "sn-bac-stidd",
+          "sn-bac-t1",
+          "sn-bac-t2"
+        ],
+        "CM": [
+          "cm-bac-c",
+          "cm-bac-e",
+          "cm-bac-ti",
+          "cm-bac-f4",
+          "cm-bac-gce-sciences",
+          "cm-bac-gce-technical"
+        ],
+        "CI": [
+          "ci-bac-c",
+          "ci-bac-e",
+          "ci-bac-f4"
         ]
       },
       "etablissements": [
@@ -2164,7 +2811,28 @@
           "sn-bac-s1",
           "sn-bac-s3",
           "sn-bac-s1a",
-          "sn-bac-stidd"
+          "sn-bac-stidd",
+          "sn-bac-t1",
+          "sn-bac-t2"
+        ],
+        "CM": [
+          "cm-bac-c",
+          "cm-bac-e",
+          "cm-bac-ti",
+          "cm-bac-f4",
+          "cm-bac-af1",
+          "cm-bac-af2",
+          "cm-bac-af3",
+          "cm-bac-gce-sciences",
+          "cm-bac-gce-technical"
+        ],
+        "CI": [
+          "ci-bac-c",
+          "ci-bac-e",
+          "ci-bac-f4",
+          "ci-bac-h1",
+          "ci-bac-h2",
+          "ci-bac-h3"
         ]
       },
       "etablissements": [
@@ -2214,7 +2882,22 @@
           "sn-bac-s1",
           "sn-bac-s3",
           "sn-bac-s1a",
-          "sn-bac-stidd"
+          "sn-bac-stidd",
+          "sn-bac-t1",
+          "sn-bac-t2"
+        ],
+        "CM": [
+          "cm-bac-c",
+          "cm-bac-e",
+          "cm-bac-ti",
+          "cm-bac-f4",
+          "cm-bac-gce-sciences",
+          "cm-bac-gce-technical"
+        ],
+        "CI": [
+          "ci-bac-c",
+          "ci-bac-e",
+          "ci-bac-f4"
         ]
       },
       "etablissements": []
@@ -2255,7 +2938,22 @@
           "sn-bac-s1",
           "sn-bac-s3",
           "sn-bac-s1a",
-          "sn-bac-stidd"
+          "sn-bac-stidd",
+          "sn-bac-t1",
+          "sn-bac-t2"
+        ],
+        "CM": [
+          "cm-bac-c",
+          "cm-bac-e",
+          "cm-bac-ti",
+          "cm-bac-f4",
+          "cm-bac-gce-sciences",
+          "cm-bac-gce-technical"
+        ],
+        "CI": [
+          "ci-bac-c",
+          "ci-bac-e",
+          "ci-bac-f4"
         ]
       },
       "etablissements": []
@@ -2322,7 +3020,33 @@
           "sn-bac-s3",
           "sn-bac-s1a",
           "sn-bac-f6",
-          "sn-bac-stidd"
+          "sn-bac-stidd",
+          "sn-bac-t1",
+          "sn-bac-t2"
+        ],
+        "CM": [
+          "cm-bac-c",
+          "cm-bac-d",
+          "cm-bac-e",
+          "cm-bac-ti",
+          "cm-bac-f1",
+          "cm-bac-f3",
+          "cm-bac-f4",
+          "cm-bac-f5",
+          "cm-bac-f6",
+          "cm-bac-f7",
+          "cm-bac-f8",
+          "cm-bac-gce-sciences",
+          "cm-bac-gce-technical"
+        ],
+        "CI": [
+          "ci-bac-c",
+          "ci-bac-d",
+          "ci-bac-e",
+          "ci-bac-f1",
+          "ci-bac-f3",
+          "ci-bac-f4",
+          "ci-bac-f7"
         ]
       },
       "etablissements": []
@@ -2378,7 +3102,33 @@
           "sn-bac-s3",
           "sn-bac-s1a",
           "sn-bac-f6",
-          "sn-bac-stidd"
+          "sn-bac-stidd",
+          "sn-bac-t1",
+          "sn-bac-t2"
+        ],
+        "CM": [
+          "cm-bac-c",
+          "cm-bac-d",
+          "cm-bac-e",
+          "cm-bac-ti",
+          "cm-bac-f1",
+          "cm-bac-f3",
+          "cm-bac-f4",
+          "cm-bac-f5",
+          "cm-bac-f6",
+          "cm-bac-f7",
+          "cm-bac-f8",
+          "cm-bac-gce-sciences",
+          "cm-bac-gce-technical"
+        ],
+        "CI": [
+          "ci-bac-c",
+          "ci-bac-d",
+          "ci-bac-e",
+          "ci-bac-f1",
+          "ci-bac-f3",
+          "ci-bac-f4",
+          "ci-bac-f7"
         ]
       },
       "etablissements": []
@@ -2433,7 +3183,33 @@
           "sn-bac-s3",
           "sn-bac-s1a",
           "sn-bac-f6",
-          "sn-bac-stidd"
+          "sn-bac-stidd",
+          "sn-bac-t1",
+          "sn-bac-t2"
+        ],
+        "CM": [
+          "cm-bac-c",
+          "cm-bac-d",
+          "cm-bac-e",
+          "cm-bac-ti",
+          "cm-bac-f1",
+          "cm-bac-f3",
+          "cm-bac-f4",
+          "cm-bac-f5",
+          "cm-bac-f6",
+          "cm-bac-f7",
+          "cm-bac-f8",
+          "cm-bac-gce-sciences",
+          "cm-bac-gce-technical"
+        ],
+        "CI": [
+          "ci-bac-c",
+          "ci-bac-d",
+          "ci-bac-e",
+          "ci-bac-f1",
+          "ci-bac-f3",
+          "ci-bac-f4",
+          "ci-bac-f7"
         ]
       },
       "etablissements": []
@@ -2488,7 +3264,33 @@
           "sn-bac-s3",
           "sn-bac-s1a",
           "sn-bac-f6",
-          "sn-bac-stidd"
+          "sn-bac-stidd",
+          "sn-bac-t1",
+          "sn-bac-t2"
+        ],
+        "CM": [
+          "cm-bac-c",
+          "cm-bac-d",
+          "cm-bac-e",
+          "cm-bac-ti",
+          "cm-bac-f1",
+          "cm-bac-f3",
+          "cm-bac-f4",
+          "cm-bac-f5",
+          "cm-bac-f6",
+          "cm-bac-f7",
+          "cm-bac-f8",
+          "cm-bac-gce-sciences",
+          "cm-bac-gce-technical"
+        ],
+        "CI": [
+          "ci-bac-c",
+          "ci-bac-d",
+          "ci-bac-e",
+          "ci-bac-f1",
+          "ci-bac-f3",
+          "ci-bac-f4",
+          "ci-bac-f7"
         ]
       },
       "etablissements": [
@@ -2550,6 +3352,19 @@
           "sn-bac-s5",
           "sn-bac-s1a",
           "sn-bac-s2a"
+        ],
+        "CM": [
+          "cm-bac-c",
+          "cm-bac-d",
+          "cm-bac-f6",
+          "cm-bac-f7",
+          "cm-bac-f8",
+          "cm-bac-gce-sciences"
+        ],
+        "CI": [
+          "ci-bac-c",
+          "ci-bac-d",
+          "ci-bac-f7"
         ]
       },
       "etablissements": []
@@ -2598,6 +3413,19 @@
           "sn-bac-s5",
           "sn-bac-s1a",
           "sn-bac-s2a"
+        ],
+        "CM": [
+          "cm-bac-c",
+          "cm-bac-d",
+          "cm-bac-f6",
+          "cm-bac-f7",
+          "cm-bac-f8",
+          "cm-bac-gce-sciences"
+        ],
+        "CI": [
+          "ci-bac-c",
+          "ci-bac-d",
+          "ci-bac-f7"
         ]
       },
       "etablissements": []
@@ -2642,6 +3470,19 @@
           "sn-bac-s5",
           "sn-bac-s1a",
           "sn-bac-s2a"
+        ],
+        "CM": [
+          "cm-bac-c",
+          "cm-bac-d",
+          "cm-bac-f6",
+          "cm-bac-f7",
+          "cm-bac-f8",
+          "cm-bac-gce-sciences"
+        ],
+        "CI": [
+          "ci-bac-c",
+          "ci-bac-d",
+          "ci-bac-f7"
         ]
       },
       "etablissements": [
@@ -2688,6 +3529,19 @@
           "sn-bac-s5",
           "sn-bac-s1a",
           "sn-bac-s2a"
+        ],
+        "CM": [
+          "cm-bac-c",
+          "cm-bac-d",
+          "cm-bac-f6",
+          "cm-bac-f7",
+          "cm-bac-f8",
+          "cm-bac-gce-sciences"
+        ],
+        "CI": [
+          "ci-bac-c",
+          "ci-bac-d",
+          "ci-bac-f7"
         ]
       },
       "etablissements": []
@@ -2732,6 +3586,19 @@
           "sn-bac-s5",
           "sn-bac-s1a",
           "sn-bac-s2a"
+        ],
+        "CM": [
+          "cm-bac-c",
+          "cm-bac-d",
+          "cm-bac-f6",
+          "cm-bac-f7",
+          "cm-bac-f8",
+          "cm-bac-gce-sciences"
+        ],
+        "CI": [
+          "ci-bac-c",
+          "ci-bac-d",
+          "ci-bac-f7"
         ]
       },
       "etablissements": []
@@ -2778,6 +3645,19 @@
           "sn-bac-s5",
           "sn-bac-s1a",
           "sn-bac-s2a"
+        ],
+        "CM": [
+          "cm-bac-c",
+          "cm-bac-d",
+          "cm-bac-f6",
+          "cm-bac-f7",
+          "cm-bac-f8",
+          "cm-bac-gce-sciences"
+        ],
+        "CI": [
+          "ci-bac-c",
+          "ci-bac-d",
+          "ci-bac-f7"
         ]
       },
       "etablissements": []
@@ -2830,6 +3710,22 @@
           "sn-bac-s1a",
           "sn-bac-s2a",
           "sn-bac-f6"
+        ],
+        "CM": [
+          "cm-bac-c",
+          "cm-bac-d",
+          "cm-bac-e",
+          "cm-bac-ti",
+          "cm-bac-f6",
+          "cm-bac-f7",
+          "cm-bac-f8",
+          "cm-bac-gce-sciences"
+        ],
+        "CI": [
+          "ci-bac-c",
+          "ci-bac-d",
+          "ci-bac-e",
+          "ci-bac-f7"
         ]
       },
       "etablissements": []
@@ -2880,6 +3776,22 @@
           "sn-bac-s1a",
           "sn-bac-s2a",
           "sn-bac-f6"
+        ],
+        "CM": [
+          "cm-bac-c",
+          "cm-bac-d",
+          "cm-bac-e",
+          "cm-bac-ti",
+          "cm-bac-f6",
+          "cm-bac-f7",
+          "cm-bac-f8",
+          "cm-bac-gce-sciences"
+        ],
+        "CI": [
+          "ci-bac-c",
+          "ci-bac-d",
+          "ci-bac-e",
+          "ci-bac-f7"
         ]
       },
       "etablissements": []
@@ -2931,6 +3843,22 @@
           "sn-bac-s1a",
           "sn-bac-s2a",
           "sn-bac-f6"
+        ],
+        "CM": [
+          "cm-bac-c",
+          "cm-bac-d",
+          "cm-bac-e",
+          "cm-bac-ti",
+          "cm-bac-f6",
+          "cm-bac-f7",
+          "cm-bac-f8",
+          "cm-bac-gce-sciences"
+        ],
+        "CI": [
+          "ci-bac-c",
+          "ci-bac-d",
+          "ci-bac-e",
+          "ci-bac-f7"
         ]
       },
       "etablissements": [
@@ -2991,6 +3919,22 @@
           "sn-bac-s1a",
           "sn-bac-s2a",
           "sn-bac-f6"
+        ],
+        "CM": [
+          "cm-bac-c",
+          "cm-bac-d",
+          "cm-bac-e",
+          "cm-bac-ti",
+          "cm-bac-f6",
+          "cm-bac-f7",
+          "cm-bac-f8",
+          "cm-bac-gce-sciences"
+        ],
+        "CI": [
+          "ci-bac-c",
+          "ci-bac-d",
+          "ci-bac-e",
+          "ci-bac-f7"
         ]
       },
       "etablissements": []
@@ -3038,6 +3982,22 @@
           "sn-bac-s1a",
           "sn-bac-s2a",
           "sn-bac-f6"
+        ],
+        "CM": [
+          "cm-bac-c",
+          "cm-bac-d",
+          "cm-bac-e",
+          "cm-bac-ti",
+          "cm-bac-f6",
+          "cm-bac-f7",
+          "cm-bac-f8",
+          "cm-bac-gce-sciences"
+        ],
+        "CI": [
+          "ci-bac-c",
+          "ci-bac-d",
+          "ci-bac-e",
+          "ci-bac-f7"
         ]
       },
       "etablissements": []
@@ -3080,6 +4040,20 @@
           "sn-bac-s1",
           "sn-bac-s1a",
           "sn-bac-steg"
+        ],
+        "CM": [
+          "cm-bac-c",
+          "cm-bac-ti",
+          "cm-bac-cg",
+          "cm-bac-fig",
+          "cm-bac-ses",
+          "cm-bac-gce-sciences",
+          "cm-bac-gce-commercial"
+        ],
+        "CI": [
+          "ci-bac-c",
+          "ci-bac-b",
+          "ci-bac-g2"
         ]
       },
       "etablissements": []
@@ -3118,6 +4092,14 @@
         ],
         "SN": [
           "sn-bac-steg"
+        ],
+        "CM": [
+          "cm-bac-acc",
+          "cm-bac-ses",
+          "cm-bac-gce-commercial"
+        ],
+        "CI": [
+          "ci-bac-b"
         ]
       },
       "etablissements": []
@@ -3179,6 +4161,33 @@
           "sn-bac-s2",
           "sn-bac-s1a",
           "sn-bac-steg"
+        ],
+        "CM": [
+          "cm-bac-a",
+          "cm-bac-sh",
+          "cm-bac-c",
+          "cm-bac-d",
+          "cm-bac-ti",
+          "cm-bac-f6",
+          "cm-bac-f7",
+          "cm-bac-f8",
+          "cm-bac-aca",
+          "cm-bac-acc",
+          "cm-bac-cg",
+          "cm-bac-fig",
+          "cm-bac-ses",
+          "cm-bac-gce-sciences",
+          "cm-bac-gce-arts",
+          "cm-bac-gce-commercial"
+        ],
+        "CI": [
+          "ci-bac-a1",
+          "ci-bac-c",
+          "ci-bac-d",
+          "ci-bac-b",
+          "ci-bac-f7",
+          "ci-bac-g1",
+          "ci-bac-g2"
         ]
       },
       "etablissements": []
@@ -3240,6 +4249,33 @@
           "sn-bac-s2",
           "sn-bac-s1a",
           "sn-bac-steg"
+        ],
+        "CM": [
+          "cm-bac-a",
+          "cm-bac-sh",
+          "cm-bac-c",
+          "cm-bac-d",
+          "cm-bac-ti",
+          "cm-bac-f6",
+          "cm-bac-f7",
+          "cm-bac-f8",
+          "cm-bac-aca",
+          "cm-bac-acc",
+          "cm-bac-cg",
+          "cm-bac-fig",
+          "cm-bac-ses",
+          "cm-bac-gce-sciences",
+          "cm-bac-gce-arts",
+          "cm-bac-gce-commercial"
+        ],
+        "CI": [
+          "ci-bac-a1",
+          "ci-bac-c",
+          "ci-bac-d",
+          "ci-bac-b",
+          "ci-bac-f7",
+          "ci-bac-g1",
+          "ci-bac-g2"
         ]
       },
       "etablissements": [
@@ -3310,6 +4346,33 @@
           "sn-bac-s2",
           "sn-bac-s1a",
           "sn-bac-steg"
+        ],
+        "CM": [
+          "cm-bac-a",
+          "cm-bac-sh",
+          "cm-bac-c",
+          "cm-bac-d",
+          "cm-bac-ti",
+          "cm-bac-f6",
+          "cm-bac-f7",
+          "cm-bac-f8",
+          "cm-bac-aca",
+          "cm-bac-acc",
+          "cm-bac-cg",
+          "cm-bac-fig",
+          "cm-bac-ses",
+          "cm-bac-gce-sciences",
+          "cm-bac-gce-arts",
+          "cm-bac-gce-commercial"
+        ],
+        "CI": [
+          "ci-bac-a1",
+          "ci-bac-c",
+          "ci-bac-d",
+          "ci-bac-b",
+          "ci-bac-f7",
+          "ci-bac-g1",
+          "ci-bac-g2"
         ]
       },
       "etablissements": [
@@ -3420,6 +4483,20 @@
           "sn-bac-s1",
           "sn-bac-s1a",
           "sn-bac-steg"
+        ],
+        "CM": [
+          "cm-bac-c",
+          "cm-bac-ti",
+          "cm-bac-cg",
+          "cm-bac-fig",
+          "cm-bac-ses",
+          "cm-bac-gce-sciences",
+          "cm-bac-gce-commercial"
+        ],
+        "CI": [
+          "ci-bac-c",
+          "ci-bac-b",
+          "ci-bac-g2"
         ]
       },
       "etablissements": [
@@ -3503,6 +4580,33 @@
           "sn-bac-s2",
           "sn-bac-s1a",
           "sn-bac-steg"
+        ],
+        "CM": [
+          "cm-bac-a",
+          "cm-bac-sh",
+          "cm-bac-c",
+          "cm-bac-d",
+          "cm-bac-ti",
+          "cm-bac-f6",
+          "cm-bac-f7",
+          "cm-bac-f8",
+          "cm-bac-aca",
+          "cm-bac-acc",
+          "cm-bac-cg",
+          "cm-bac-fig",
+          "cm-bac-ses",
+          "cm-bac-gce-sciences",
+          "cm-bac-gce-arts",
+          "cm-bac-gce-commercial"
+        ],
+        "CI": [
+          "ci-bac-a1",
+          "ci-bac-c",
+          "ci-bac-d",
+          "ci-bac-b",
+          "ci-bac-f7",
+          "ci-bac-g1",
+          "ci-bac-g2"
         ]
       },
       "etablissements": [
@@ -3563,6 +4667,20 @@
           "sn-bac-s1",
           "sn-bac-s1a",
           "sn-bac-steg"
+        ],
+        "CM": [
+          "cm-bac-c",
+          "cm-bac-f1",
+          "cm-bac-acc",
+          "cm-bac-ses",
+          "cm-bac-gce-sciences",
+          "cm-bac-gce-commercial",
+          "cm-bac-gce-technical"
+        ],
+        "CI": [
+          "ci-bac-c",
+          "ci-bac-b",
+          "ci-bac-f1"
         ]
       },
       "etablissements": [
@@ -3625,6 +4743,14 @@
         ],
         "SN": [
           "sn-bac-steg"
+        ],
+        "CM": [
+          "cm-bac-acc",
+          "cm-bac-ses",
+          "cm-bac-gce-commercial"
+        ],
+        "CI": [
+          "ci-bac-b"
         ]
       },
       "etablissements": [
@@ -3695,6 +4821,20 @@
           "sn-bac-s1",
           "sn-bac-s1a",
           "sn-bac-steg"
+        ],
+        "CM": [
+          "cm-bac-c",
+          "cm-bac-ti",
+          "cm-bac-cg",
+          "cm-bac-fig",
+          "cm-bac-ses",
+          "cm-bac-gce-sciences",
+          "cm-bac-gce-commercial"
+        ],
+        "CI": [
+          "ci-bac-c",
+          "ci-bac-b",
+          "ci-bac-g2"
         ]
       },
       "etablissements": [
@@ -3783,6 +4923,14 @@
         ],
         "SN": [
           "sn-bac-steg"
+        ],
+        "CM": [
+          "cm-bac-acc",
+          "cm-bac-ses",
+          "cm-bac-gce-commercial"
+        ],
+        "CI": [
+          "ci-bac-b"
         ]
       },
       "etablissements": [
@@ -3891,6 +5039,33 @@
           "sn-bac-s2",
           "sn-bac-s1a",
           "sn-bac-steg"
+        ],
+        "CM": [
+          "cm-bac-a",
+          "cm-bac-sh",
+          "cm-bac-c",
+          "cm-bac-d",
+          "cm-bac-ti",
+          "cm-bac-f6",
+          "cm-bac-f7",
+          "cm-bac-f8",
+          "cm-bac-aca",
+          "cm-bac-acc",
+          "cm-bac-cg",
+          "cm-bac-fig",
+          "cm-bac-ses",
+          "cm-bac-gce-sciences",
+          "cm-bac-gce-arts",
+          "cm-bac-gce-commercial"
+        ],
+        "CI": [
+          "ci-bac-a1",
+          "ci-bac-c",
+          "ci-bac-d",
+          "ci-bac-b",
+          "ci-bac-f7",
+          "ci-bac-g1",
+          "ci-bac-g2"
         ]
       },
       "etablissements": [
@@ -3981,6 +5156,33 @@
           "sn-bac-s2",
           "sn-bac-s1a",
           "sn-bac-steg"
+        ],
+        "CM": [
+          "cm-bac-a",
+          "cm-bac-sh",
+          "cm-bac-c",
+          "cm-bac-d",
+          "cm-bac-ti",
+          "cm-bac-f6",
+          "cm-bac-f7",
+          "cm-bac-f8",
+          "cm-bac-aca",
+          "cm-bac-acc",
+          "cm-bac-cg",
+          "cm-bac-fig",
+          "cm-bac-ses",
+          "cm-bac-gce-sciences",
+          "cm-bac-gce-arts",
+          "cm-bac-gce-commercial"
+        ],
+        "CI": [
+          "ci-bac-a1",
+          "ci-bac-c",
+          "ci-bac-d",
+          "ci-bac-b",
+          "ci-bac-f7",
+          "ci-bac-g1",
+          "ci-bac-g2"
         ]
       },
       "etablissements": [
@@ -4052,6 +5254,20 @@
           "sn-bac-s1",
           "sn-bac-s1a",
           "sn-bac-steg"
+        ],
+        "CM": [
+          "cm-bac-c",
+          "cm-bac-f1",
+          "cm-bac-acc",
+          "cm-bac-ses",
+          "cm-bac-gce-sciences",
+          "cm-bac-gce-commercial",
+          "cm-bac-gce-technical"
+        ],
+        "CI": [
+          "ci-bac-c",
+          "ci-bac-b",
+          "ci-bac-f1"
         ]
       },
       "etablissements": [
@@ -4132,6 +5348,33 @@
           "sn-bac-s2",
           "sn-bac-s1a",
           "sn-bac-steg"
+        ],
+        "CM": [
+          "cm-bac-a",
+          "cm-bac-sh",
+          "cm-bac-c",
+          "cm-bac-d",
+          "cm-bac-ti",
+          "cm-bac-f6",
+          "cm-bac-f7",
+          "cm-bac-f8",
+          "cm-bac-aca",
+          "cm-bac-acc",
+          "cm-bac-cg",
+          "cm-bac-fig",
+          "cm-bac-ses",
+          "cm-bac-gce-sciences",
+          "cm-bac-gce-arts",
+          "cm-bac-gce-commercial"
+        ],
+        "CI": [
+          "ci-bac-a1",
+          "ci-bac-c",
+          "ci-bac-d",
+          "ci-bac-b",
+          "ci-bac-f7",
+          "ci-bac-g1",
+          "ci-bac-g2"
         ]
       },
       "etablissements": []
@@ -4172,6 +5415,19 @@
           "sn-bac-l2",
           "sn-bac-la",
           "sn-bac-steg"
+        ],
+        "CM": [
+          "cm-bac-a",
+          "cm-bac-abi",
+          "cm-bac-sh",
+          "cm-bac-ses",
+          "cm-bac-gce-arts",
+          "cm-bac-gce-commercial"
+        ],
+        "CI": [
+          "ci-bac-a1",
+          "ci-bac-a2",
+          "ci-bac-b"
         ]
       },
       "etablissements": [
@@ -4229,6 +5485,19 @@
           "sn-bac-l2",
           "sn-bac-la",
           "sn-bac-steg"
+        ],
+        "CM": [
+          "cm-bac-a",
+          "cm-bac-abi",
+          "cm-bac-sh",
+          "cm-bac-ses",
+          "cm-bac-gce-arts",
+          "cm-bac-gce-commercial"
+        ],
+        "CI": [
+          "ci-bac-a1",
+          "ci-bac-a2",
+          "ci-bac-b"
         ]
       },
       "etablissements": []
@@ -4270,6 +5539,19 @@
           "sn-bac-l2",
           "sn-bac-la",
           "sn-bac-steg"
+        ],
+        "CM": [
+          "cm-bac-a",
+          "cm-bac-abi",
+          "cm-bac-sh",
+          "cm-bac-ses",
+          "cm-bac-gce-arts",
+          "cm-bac-gce-commercial"
+        ],
+        "CI": [
+          "ci-bac-a1",
+          "ci-bac-a2",
+          "ci-bac-b"
         ]
       },
       "etablissements": [
@@ -4324,6 +5606,21 @@
           "sn-bac-l2",
           "sn-bac-la",
           "sn-bac-steg"
+        ],
+        "CM": [
+          "cm-bac-a",
+          "cm-bac-abi",
+          "cm-bac-sh",
+          "cm-bac-aca",
+          "cm-bac-ses",
+          "cm-bac-gce-arts",
+          "cm-bac-gce-commercial"
+        ],
+        "CI": [
+          "ci-bac-a1",
+          "ci-bac-a2",
+          "ci-bac-b",
+          "ci-bac-g1"
         ]
       },
       "etablissements": []
@@ -4368,6 +5665,21 @@
           "sn-bac-l2",
           "sn-bac-la",
           "sn-bac-steg"
+        ],
+        "CM": [
+          "cm-bac-a",
+          "cm-bac-abi",
+          "cm-bac-sh",
+          "cm-bac-aca",
+          "cm-bac-ses",
+          "cm-bac-gce-arts",
+          "cm-bac-gce-commercial"
+        ],
+        "CI": [
+          "ci-bac-a1",
+          "ci-bac-a2",
+          "ci-bac-b",
+          "ci-bac-g1"
         ]
       },
       "etablissements": []
@@ -4407,6 +5719,19 @@
           "sn-bac-l2",
           "sn-bac-la",
           "sn-bac-steg"
+        ],
+        "CM": [
+          "cm-bac-a",
+          "cm-bac-abi",
+          "cm-bac-sh",
+          "cm-bac-ses",
+          "cm-bac-gce-arts",
+          "cm-bac-gce-commercial"
+        ],
+        "CI": [
+          "ci-bac-a1",
+          "ci-bac-a2",
+          "ci-bac-b"
         ]
       },
       "etablissements": []
@@ -4444,6 +5769,16 @@
           "sn-bac-l1p",
           "sn-bac-l2",
           "sn-bac-la"
+        ],
+        "CM": [
+          "cm-bac-a",
+          "cm-bac-abi",
+          "cm-bac-sh",
+          "cm-bac-gce-arts"
+        ],
+        "CI": [
+          "ci-bac-a1",
+          "ci-bac-a2"
         ]
       },
       "etablissements": []
@@ -4481,6 +5816,16 @@
           "sn-bac-l1p",
           "sn-bac-l2",
           "sn-bac-la"
+        ],
+        "CM": [
+          "cm-bac-a",
+          "cm-bac-abi",
+          "cm-bac-sh",
+          "cm-bac-gce-arts"
+        ],
+        "CI": [
+          "ci-bac-a1",
+          "ci-bac-a2"
         ]
       },
       "etablissements": [
@@ -4523,6 +5868,16 @@
           "sn-bac-l1p",
           "sn-bac-l2",
           "sn-bac-la"
+        ],
+        "CM": [
+          "cm-bac-a",
+          "cm-bac-abi",
+          "cm-bac-sh",
+          "cm-bac-gce-arts"
+        ],
+        "CI": [
+          "ci-bac-a1",
+          "ci-bac-a2"
         ]
       },
       "etablissements": []
@@ -4563,6 +5918,19 @@
           "sn-bac-l2",
           "sn-bac-la",
           "sn-bac-steg"
+        ],
+        "CM": [
+          "cm-bac-a",
+          "cm-bac-abi",
+          "cm-bac-sh",
+          "cm-bac-ses",
+          "cm-bac-gce-arts",
+          "cm-bac-gce-commercial"
+        ],
+        "CI": [
+          "ci-bac-a1",
+          "ci-bac-a2",
+          "ci-bac-b"
         ]
       },
       "etablissements": []
@@ -4603,6 +5971,19 @@
           "sn-bac-l2",
           "sn-bac-la",
           "sn-bac-steg"
+        ],
+        "CM": [
+          "cm-bac-a",
+          "cm-bac-abi",
+          "cm-bac-sh",
+          "cm-bac-ses",
+          "cm-bac-gce-arts",
+          "cm-bac-gce-commercial"
+        ],
+        "CI": [
+          "ci-bac-a1",
+          "ci-bac-a2",
+          "ci-bac-b"
         ]
       },
       "etablissements": [
@@ -4655,6 +6036,19 @@
           "sn-bac-l2",
           "sn-bac-la",
           "sn-bac-steg"
+        ],
+        "CM": [
+          "cm-bac-a",
+          "cm-bac-abi",
+          "cm-bac-sh",
+          "cm-bac-ses",
+          "cm-bac-gce-arts",
+          "cm-bac-gce-commercial"
+        ],
+        "CI": [
+          "ci-bac-a1",
+          "ci-bac-a2",
+          "ci-bac-b"
         ]
       },
       "etablissements": []
@@ -4694,6 +6088,19 @@
           "sn-bac-l2",
           "sn-bac-la",
           "sn-bac-steg"
+        ],
+        "CM": [
+          "cm-bac-a",
+          "cm-bac-abi",
+          "cm-bac-sh",
+          "cm-bac-ses",
+          "cm-bac-gce-arts",
+          "cm-bac-gce-commercial"
+        ],
+        "CI": [
+          "ci-bac-a1",
+          "ci-bac-a2",
+          "ci-bac-b"
         ]
       },
       "etablissements": []
@@ -4737,6 +6144,23 @@
           "sn-bac-l2",
           "sn-bac-la",
           "sn-bac-s2"
+        ],
+        "CM": [
+          "cm-bac-a",
+          "cm-bac-abi",
+          "cm-bac-sh",
+          "cm-bac-d",
+          "cm-bac-f6",
+          "cm-bac-f7",
+          "cm-bac-f8",
+          "cm-bac-gce-sciences",
+          "cm-bac-gce-arts"
+        ],
+        "CI": [
+          "ci-bac-a1",
+          "ci-bac-a2",
+          "ci-bac-d",
+          "ci-bac-f7"
         ]
       },
       "etablissements": []
@@ -4784,6 +6208,23 @@
           "sn-bac-l2",
           "sn-bac-la",
           "sn-bac-s2"
+        ],
+        "CM": [
+          "cm-bac-a",
+          "cm-bac-abi",
+          "cm-bac-sh",
+          "cm-bac-d",
+          "cm-bac-f6",
+          "cm-bac-f7",
+          "cm-bac-f8",
+          "cm-bac-gce-sciences",
+          "cm-bac-gce-arts"
+        ],
+        "CI": [
+          "ci-bac-a1",
+          "ci-bac-a2",
+          "ci-bac-d",
+          "ci-bac-f7"
         ]
       },
       "etablissements": [
@@ -4850,6 +6291,21 @@
           "sn-bac-l2",
           "sn-bac-la",
           "sn-bac-steg"
+        ],
+        "CM": [
+          "cm-bac-a",
+          "cm-bac-abi",
+          "cm-bac-sh",
+          "cm-bac-aca",
+          "cm-bac-ses",
+          "cm-bac-gce-arts",
+          "cm-bac-gce-commercial"
+        ],
+        "CI": [
+          "ci-bac-a1",
+          "ci-bac-a2",
+          "ci-bac-b",
+          "ci-bac-g1"
         ]
       },
       "etablissements": []
@@ -4895,6 +6351,27 @@
           "sn-bac-l2",
           "sn-bac-la",
           "sn-bac-steg"
+        ],
+        "CM": [
+          "cm-bac-a",
+          "cm-bac-abi",
+          "cm-bac-sh",
+          "cm-bac-af1",
+          "cm-bac-af2",
+          "cm-bac-af3",
+          "cm-bac-aca",
+          "cm-bac-ses",
+          "cm-bac-gce-arts",
+          "cm-bac-gce-commercial"
+        ],
+        "CI": [
+          "ci-bac-a1",
+          "ci-bac-a2",
+          "ci-bac-b",
+          "ci-bac-g1",
+          "ci-bac-h1",
+          "ci-bac-h2",
+          "ci-bac-h3"
         ]
       },
       "etablissements": [
@@ -4943,6 +6420,22 @@
           "sn-bac-l1p",
           "sn-bac-l2",
           "sn-bac-la"
+        ],
+        "CM": [
+          "cm-bac-a",
+          "cm-bac-abi",
+          "cm-bac-sh",
+          "cm-bac-af1",
+          "cm-bac-af2",
+          "cm-bac-af3",
+          "cm-bac-gce-arts"
+        ],
+        "CI": [
+          "ci-bac-a1",
+          "ci-bac-a2",
+          "ci-bac-h1",
+          "ci-bac-h2",
+          "ci-bac-h3"
         ]
       },
       "etablissements": []
@@ -4980,6 +6473,22 @@
           "sn-bac-l1p",
           "sn-bac-l2",
           "sn-bac-la"
+        ],
+        "CM": [
+          "cm-bac-a",
+          "cm-bac-abi",
+          "cm-bac-sh",
+          "cm-bac-af1",
+          "cm-bac-af2",
+          "cm-bac-af3",
+          "cm-bac-gce-arts"
+        ],
+        "CI": [
+          "ci-bac-a1",
+          "ci-bac-a2",
+          "ci-bac-h1",
+          "ci-bac-h2",
+          "ci-bac-h3"
         ]
       },
       "etablissements": [
@@ -5024,6 +6533,22 @@
           "sn-bac-l1p",
           "sn-bac-l2",
           "sn-bac-la"
+        ],
+        "CM": [
+          "cm-bac-a",
+          "cm-bac-abi",
+          "cm-bac-sh",
+          "cm-bac-af1",
+          "cm-bac-af2",
+          "cm-bac-af3",
+          "cm-bac-gce-arts"
+        ],
+        "CI": [
+          "ci-bac-a1",
+          "ci-bac-a2",
+          "ci-bac-h1",
+          "ci-bac-h2",
+          "ci-bac-h3"
         ]
       },
       "etablissements": []
@@ -5058,6 +6583,22 @@
           "sn-bac-l1p",
           "sn-bac-l2",
           "sn-bac-la"
+        ],
+        "CM": [
+          "cm-bac-a",
+          "cm-bac-abi",
+          "cm-bac-sh",
+          "cm-bac-af1",
+          "cm-bac-af2",
+          "cm-bac-af3",
+          "cm-bac-gce-arts"
+        ],
+        "CI": [
+          "ci-bac-a1",
+          "ci-bac-a2",
+          "ci-bac-h1",
+          "ci-bac-h2",
+          "ci-bac-h3"
         ]
       },
       "etablissements": []
@@ -5106,6 +6647,20 @@
           "sn-bac-s1",
           "sn-bac-s1a",
           "sn-bac-steg"
+        ],
+        "CM": [
+          "cm-bac-c",
+          "cm-bac-f1",
+          "cm-bac-acc",
+          "cm-bac-ses",
+          "cm-bac-gce-sciences",
+          "cm-bac-gce-commercial",
+          "cm-bac-gce-technical"
+        ],
+        "CI": [
+          "ci-bac-c",
+          "ci-bac-b",
+          "ci-bac-f1"
         ]
       },
       "etablissements": []
@@ -5148,6 +6703,20 @@
           "sn-bac-l2",
           "sn-bac-la",
           "sn-bac-steg"
+        ],
+        "CM": [
+          "cm-bac-a",
+          "cm-bac-abi",
+          "cm-bac-sh",
+          "cm-bac-acc",
+          "cm-bac-ses",
+          "cm-bac-gce-arts",
+          "cm-bac-gce-commercial"
+        ],
+        "CI": [
+          "ci-bac-a1",
+          "ci-bac-a2",
+          "ci-bac-b"
         ]
       },
       "etablissements": []
@@ -5191,6 +6760,20 @@
           "sn-bac-l2",
           "sn-bac-la",
           "sn-bac-steg"
+        ],
+        "CM": [
+          "cm-bac-a",
+          "cm-bac-abi",
+          "cm-bac-sh",
+          "cm-bac-acc",
+          "cm-bac-ses",
+          "cm-bac-gce-arts",
+          "cm-bac-gce-commercial"
+        ],
+        "CI": [
+          "ci-bac-a1",
+          "ci-bac-a2",
+          "ci-bac-b"
         ]
       },
       "etablissements": [
@@ -5259,7 +6842,35 @@
           "sn-bac-s3",
           "sn-bac-s1a",
           "sn-bac-stidd",
-          "sn-bac-steg"
+          "sn-bac-steg",
+          "sn-bac-t1",
+          "sn-bac-t2"
+        ],
+        "CM": [
+          "cm-bac-c",
+          "cm-bac-d",
+          "cm-bac-e",
+          "cm-bac-ti",
+          "cm-bac-f2",
+          "cm-bac-f3",
+          "cm-bac-f5",
+          "cm-bac-f6",
+          "cm-bac-f7",
+          "cm-bac-f8",
+          "cm-bac-cg",
+          "cm-bac-fig",
+          "cm-bac-gce-sciences",
+          "cm-bac-gce-commercial",
+          "cm-bac-gce-technical"
+        ],
+        "CI": [
+          "ci-bac-c",
+          "ci-bac-d",
+          "ci-bac-e",
+          "ci-bac-f2",
+          "ci-bac-f3",
+          "ci-bac-f7",
+          "ci-bac-g2"
         ]
       },
       "etablissements": []
@@ -5319,7 +6930,28 @@
           "sn-bac-s5",
           "sn-bac-s1a",
           "sn-bac-f6",
-          "sn-bac-stidd"
+          "sn-bac-stidd",
+          "sn-bac-t1",
+          "sn-bac-t2"
+        ],
+        "CM": [
+          "cm-bac-c",
+          "cm-bac-e",
+          "cm-bac-ti",
+          "cm-bac-f1",
+          "cm-bac-f2",
+          "cm-bac-f3",
+          "cm-bac-f5",
+          "cm-bac-f6",
+          "cm-bac-gce-sciences",
+          "cm-bac-gce-technical"
+        ],
+        "CI": [
+          "ci-bac-c",
+          "ci-bac-e",
+          "ci-bac-f1",
+          "ci-bac-f2",
+          "ci-bac-f3"
         ]
       },
       "etablissements": []
@@ -5379,7 +7011,28 @@
           "sn-bac-s5",
           "sn-bac-s1a",
           "sn-bac-f6",
-          "sn-bac-stidd"
+          "sn-bac-stidd",
+          "sn-bac-t1",
+          "sn-bac-t2"
+        ],
+        "CM": [
+          "cm-bac-c",
+          "cm-bac-e",
+          "cm-bac-ti",
+          "cm-bac-f1",
+          "cm-bac-f2",
+          "cm-bac-f3",
+          "cm-bac-f5",
+          "cm-bac-f6",
+          "cm-bac-gce-sciences",
+          "cm-bac-gce-technical"
+        ],
+        "CI": [
+          "ci-bac-c",
+          "ci-bac-e",
+          "ci-bac-f1",
+          "ci-bac-f2",
+          "ci-bac-f3"
         ]
       },
       "etablissements": []

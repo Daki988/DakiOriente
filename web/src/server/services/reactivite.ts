@@ -19,15 +19,15 @@ export type ReactivitePublique = { jours: number; rapide: boolean } | null;
 // Première réponse de chaque candidature envoyée depuis `depuis` (null : pas encore de réponse).
 const PREMIERES = (depuis: Date, eid?: string) => sql`
   with apps as (
-    select a.id, a.number, a.establishment_id, a.student_id, a.submitted_at, a.status
+    select a.id, a.number, a.establishment_id, a.student_id, a.transmise_le as submitted_at, a.status
     from applications a
-    where a.submitted_at is not null and a.submitted_at >= ${depuis.toISOString()} ${eid ? sql`and a.establishment_id = ${eid}` : sql``}
+    where a.transmise_le is not null and a.transmise_le >= ${depuis.toISOString()} ${eid ? sql`and a.establishment_id = ${eid}` : sql``}
   )
   select apps.*, least(
     (select min(e.created_at) from application_events e
       where e.application_id = apps.id and e.created_at > apps.submitted_at
         and e.author_id is distinct from apps.student_id and e.author_id is not null
-        and e.status not in ('brouillon', 'soumise', 'paiement_confirme')),
+        and e.status not in ('brouillon', 'verification_navigoal', 'paiement_requis', 'soumise', 'paiement_confirme')),
     (select min(m.created_at) from messages m join conversations c on c.id = m.conversation_id
       where c.context_kind = 'application' and c.context_id = apps.id
         and m.created_at > apps.submitted_at and m.author_id <> apps.student_id and not m.internal)

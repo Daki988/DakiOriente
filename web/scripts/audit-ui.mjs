@@ -159,8 +159,19 @@ await parcours("etudiant", DESKTOP, [
     await p.goto(BASE + "/espace/conseiller/", { waitUntil: "networkidle" });
     await p.getByLabel("Sujet").selectOption({ index: 1 });
     await p.getByLabel("Précisions").fill(`Audit ${RUN} : choisir entre deux écoles`);
-    await p.getByRole("button", { name: "Demander un rendez-vous" }).click();
-    await p.getByText(/demande (a été )?envoyée|enregistrée|bien reçue|en attente/i).first().waitFor();
+    // Décembre 2026 : séance payante sans pack Médium ou Premium (moyen de paiement, puis page de paiement).
+    const payant = p.getByRole("button", { name: /Réserver et payer/ });
+    if (await payant.count()) {
+      await p.getByLabel(/Moyen de paiement/).selectOption("carte");
+      await payant.click();
+      await Promise.race([
+        p.waitForURL((u) => /paiement/.test(u.pathname + u.search) || u.hostname !== new URL(BASE).hostname, { timeout: 20000 }),
+        p.getByText(/Réservation enregistrée/).first().waitFor({ timeout: 20000 }),
+      ]);
+    } else {
+      await p.getByRole("button", { name: "Demander un rendez-vous" }).click();
+      await p.getByText(/demande (a été )?envoyée|enregistrée|bien reçue|en attente/i).first().waitFor();
+    }
   }],
   ["notifications", async (p) => { await p.goto(BASE + "/notifications/", { waitUntil: "networkidle" }); await p.locator("main").waitFor(); }],
 ]);

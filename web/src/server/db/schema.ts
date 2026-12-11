@@ -231,11 +231,15 @@ export const documents = pgTable("documents", {
   size: integer("size").notNull(),
   storageKey: text("storage_key").notNull(),
   status: text("status").notNull().default("depose"), // depose, valide, refuse
+  // Pièce retournée par l'équipe Navigoal (non conforme) : motif visible de l'élève et de ses parents
+  motifRetour: text("motif_retour"),
+  retourneLe: timestamp("retourne_le", { withTimezone: true }),
+  retournePar: text("retourne_par").references(() => users.id, { onDelete: "set null" }),
   createdAt: createdAt(),
 }, (t) => [index("documents_owner_idx").on(t.ownerId)]);
 
 // ---------------------------------------------------------------- Candidatures
-export const applicationStatusEnum = pgEnum("application_status", ["brouillon", "soumise", "paiement_confirme", "en_verification", "complet", "en_traitement", "piece_demandee", "acceptee", "refusee", "liste_attente", "desistee"]);
+export const applicationStatusEnum = pgEnum("application_status", ["brouillon", "verification_navigoal", "paiement_requis", "soumise", "paiement_confirme", "en_verification", "complet", "en_traitement", "piece_demandee", "acceptee", "refusee", "liste_attente", "desistee"]);
 export const applications = pgTable("applications", {
   id: id(),
   number: text("number").notNull().unique(), // 2026-00125
@@ -251,6 +255,9 @@ export const applications = pgTable("applications", {
   requestedDocuments: jsonb("requested_documents").$type<string[]>().notNull().default([]),
   decisionNote: text("decision_note"),
   submittedAt: timestamp("submitted_at", { withTimezone: true }),
+  // Transmission à l'école (décembre 2026) : après vérification par l'équipe Navigoal et frais de traitement réglés.
+  // Tant qu'elle est vide, l'école ne voit pas la candidature.
+  transmiseLe: timestamp("transmise_le", { withTimezone: true }),
   decidedAt: timestamp("decided_at", { withTimezone: true }),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
@@ -265,8 +272,25 @@ export const applicationEvents = pgTable("application_events", {
   createdAt: createdAt(),
 });
 
+// ---------------------------------------------------------------- Accompagnement des élèves (décembre 2026)
+// Frais de traitement du dossier ou pack (Normal, Médium, Premium), valable 12 mois à compter du paiement.
+export const accompagnements = pgTable("accompagnements", {
+  id: id(),
+  eleveId: text("eleve_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  payeurId: text("payeur_id").references(() => users.id, { onDelete: "set null" }),
+  formule: text("formule").notNull(), // traitement, normal, medium, premium
+  montant: integer("montant").notNull(), // montant réellement dû (déduction faite d'une formule déjà réglée)
+  prix: integer("prix").notNull(), // prix catalogue de la formule au moment de la commande
+  devise: text("devise").notNull().default("XAF"),
+  statut: text("statut").notNull().default("en_attente"), // en_attente, actif, annule
+  paymentReference: text("payment_reference"),
+  activeLe: timestamp("active_le", { withTimezone: true }),
+  expireLe: timestamp("expire_le", { withTimezone: true }),
+  createdAt: createdAt(),
+}, (t) => [index("accompagnements_eleve_idx").on(t.eleveId)]);
+
 // ---------------------------------------------------------------- Paiements (candidatures + Navilease, séquestre)
-export const paymentKindEnum = pgEnum("payment_kind", ["frais_candidature", "reservation", "caution", "loyer", "service"]);
+export const paymentKindEnum = pgEnum("payment_kind", ["frais_candidature", "reservation", "caution", "loyer", "service", "accompagnement", "rdv_conseiller"]);
 export const paymentStatusEnum = pgEnum("payment_status", ["initie", "en_attente", "reussi", "echoue", "rembourse", "annule"]);
 export const escrowStatusEnum = pgEnum("escrow_status", ["aucun", "bloque", "libere", "rembourse", "litige"]);
 export const payments = pgTable("payments", {
@@ -423,7 +447,7 @@ export const notifications = pgTable("notifications", {
   createdAt: createdAt(),
 }, (t) => [index("notifications_user_idx").on(t.userId, t.readAt)]);
 
-export const appointmentStatusEnum = pgEnum("appointment_status", ["demande", "confirme", "termine", "annule"]);
+export const appointmentStatusEnum = pgEnum("appointment_status", ["paiement_requis", "demande", "confirme", "termine", "annule"]);
 export const appointments = pgTable("appointments", {
   id: id(),
   studentId: text("student_id").notNull().references(() => users.id, { onDelete: "cascade" }),
@@ -434,6 +458,10 @@ export const appointments = pgTable("appointments", {
   channel: text("channel").notNull().default("visio"), // visio, telephone, whatsapp, presentiel
   // Rendez-vous en présentiel : copie du lieu choisi au moment de la demande (les réglages peuvent changer ensuite)
   lieu: jsonb("lieu").$type<{ id: string; nom: string; adresse: string; ville: string; horaires: string; consignes: string }>(),
+  // Rendez-vous payant (décembre 2026) : prix figé à la demande ; « inclus » si couvert par un pack Médium ou Premium
+  prix: integer("prix"),
+  devise: text("devise"),
+  inclusPack: text("inclus_pack"),
   status: appointmentStatusEnum("status").notNull().default("demande"),
   notes: text("notes"),
   createdAt: createdAt(),

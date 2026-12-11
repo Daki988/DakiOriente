@@ -99,11 +99,17 @@ const prog = (formations ?? []).find((p) => !deja.has(p.id)) ?? formations?.[0];
 if (prog) await action("etudiant", "détail d'une formation", () => amina.get(`/formations-offres/${prog.id}`));
 const cand = prog && await action("etudiant", "commencer une candidature", () => amina.post("/candidatures", { programId: prog.id }));
 let paiementCandidature = null;
+const equipe = client("admin"); // l'équipe Navigoal vérifie les dossiers et confirme les paiements simulés
+await connecter(equipe, "admin@demo.navigoal.net");
 if (cand?.id) {
   const docs = [d1, d2, d3, d4, d5].filter(Boolean).map((d) => d.id);
   await action("etudiant", "compléter le dossier", () => amina.patch(`/candidatures/${cand.id}`, { motivation: "Je veux étudier la gestion au Maroc et revenir créer mon entreprise à Libreville.", documentIds: docs }));
-  const env = await action("etudiant", "envoyer la candidature (+ frais)", () => amina.post(`/candidatures/${cand.id}/envoyer`, { moyen: "especes" }));
-  paiementCandidature = env?.payment?.reference ?? env?.paiement?.reference ?? null;
+  await action("etudiant", "envoyer la candidature (vérification Navigoal)", () => amina.post(`/candidatures/${cand.id}/envoyer`));
+  // Décembre 2026 : l'équipe vérifie le dossier, puis les frais de traitement sont réglés avant la transmission à l'école.
+  await action("admin", "dossier conforme", () => equipe.post(`/admin/candidatures/${cand.id}/conforme`));
+  await action("etudiant", "offre d'accompagnement", () => amina.get("/accompagnement"));
+  const cmd = await action("etudiant", "payer les frais de traitement", () => amina.post("/accompagnement/commande", { formule: "traitement", moyen: "carte" }), [200, 201]);
+  paiementCandidature = cmd?.reference ?? null;
   await action("etudiant", "détail de la candidature", () => amina.get(`/candidatures/${cand.id}`));
   await action("etudiant", "bordereau PDF", () => amina.get(`/candidatures/${cand.id}/bordereau.pdf`));
   await action("etudiant", "contacter l'école", () => amina.post("/conversations", { candidature: cand.id, texte: "Bonjour, quand aurai-je une réponse ?" }));
@@ -112,12 +118,14 @@ const paiements = await action("etudiant", "mes paiements", () => amina.get("/pa
 const ref = paiementCandidature ?? (paiements ?? []).map((p) => p.payment ?? p.p ?? p).find((p) => p.status === "en_attente")?.reference;
 if (ref) {
   await action("etudiant", "statut du paiement", () => amina.get(`/paiements/${ref}`));
-  await action("etudiant", "payer (bac à sable)", () => amina.post(`/paiements/${ref}/simulation`, { succes: true }));
+  await action("admin", "confirmer le paiement (bac à sable)", () => equipe.post(`/paiements/${ref}/simulation`, { succes: true }));
   await action("etudiant", "reçu PDF", () => amina.get(`/paiements/${ref}/recu.pdf`));
 }
 await action("etudiant", "notifications", () => amina.get("/notifications"));
 await action("etudiant", "tout marquer comme lu", () => amina.post("/notifications/lues"));
-const rdv = await action("etudiant", "demander un rendez-vous conseiller", () => amina.post("/rendez-vous", { topic: "Choix entre gestion et informatique", channel: "whatsapp", preferredAt: new Date(Date.now() + 3 * 864e5).toISOString() }));
+await action("etudiant", "tarif du rendez-vous conseiller", () => amina.get("/conseiller/tarif"));
+const rdv = await action("etudiant", "demander un rendez-vous conseiller (payant)", () => amina.post("/rendez-vous", { topic: "Choix entre gestion et informatique", channel: "whatsapp", moyen: "carte", preferredAt: new Date(Date.now() + 3 * 864e5).toISOString() }));
+if (rdv?.reference) await action("admin", "confirmer le paiement du rendez-vous (bac à sable)", () => equipe.post(`/paiements/${rdv.reference}/simulation`, { succes: true }));
 await action("etudiant", "mes rendez-vous", () => amina.get("/rendez-vous"));
 const alerte = await action("etudiant", "créer une alerte logement", () => amina.post("/logements/alertes", { ville: "Casablanca", budgetMax: 4000 }));
 await action("etudiant", "mes alertes", () => amina.get("/logements/alertes"));
@@ -174,7 +182,7 @@ if (enfant) {
 if (invit?.devCode) await action("parent", "lier un enfant avec un code (code d'un autre tuteur : refus attendu si contact différent)", () => parent.post("/parent/enfants", { code: invit.devCode, consentement: true }), [200, 201, 400, 403]);
 await action("parent", "paiements de la famille", () => parent.get("/paiements"));
 await action("parent", "réservations", () => parent.get("/reservations"));
-await action("parent", "demander un rendez-vous", () => parent.post("/rendez-vous", { topic: "Coût des études au Maroc", channel: "telephone" }));
+await action("parent", "demander un rendez-vous", () => parent.post("/rendez-vous", { topic: "Coût des études au Maroc", channel: "telephone", moyen: "carte" }));
 await action("parent", "candidature refusée pour un parent", () => parent.post("/candidatures", { programId: prog?.id ?? "x" }), 403);
 
 // ------------------------------------------------------------ Conseiller
