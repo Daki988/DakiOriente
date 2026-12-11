@@ -147,7 +147,8 @@ export const establishments = pgTable("establishments", {
   featuredUntil: timestamp("featured_until", { withTimezone: true }),
   homeUntil: timestamp("home_until", { withTimezone: true }),
   // Mode accompagné : l'équipe Navigoal répond aux candidats et traite les dossiers au nom de l'école.
-  assisted: boolean("assisted").notNull().default(false),
+  // Activé par défaut depuis le 11/12/2026 (toutes les écoles, et les nouvelles) ; désactivable école par école dans /admin/accompagnement.
+  assisted: boolean("assisted").notNull().default(true),
   // Dossier de candidature propre à l'école : pièces ajoutées et fiche de candidature PDF à télécharger, remplir et renvoyer.
   dossier: jsonb("dossier").$type<DossierEcole>().notNull().default({}),
   createdAt: createdAt(),
