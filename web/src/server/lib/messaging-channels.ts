@@ -78,7 +78,8 @@ export async function verifierEmail(): Promise<EtatEmail> {
   return etatEmail();
 }
 
-export async function sendEmail(o: Out) {
+/** Envoie un e-mail. Renvoie true s'il est parti (ou, hors production, mis en file de test), false sinon. */
+export async function sendEmail(o: Out): Promise<boolean> {
   const from = process.env.MAIL_FROM || "Navigoal <contact@navigoal.net>";
   const t = await smtp();
   if (t) {
@@ -90,22 +91,28 @@ export async function sendEmail(o: Out) {
       });
       etat.envoyes += 1;
       etat.etat = "ok";
+      return true;
     } catch (e) {
       echec(e);
       console.error("E-mail non envoyé", o.to, (e as Error).message);
+      return false;
     }
-    return;
   }
   etat.etat = "non configuré";
   outbox.push(o);
   if (process.env.NODE_ENV !== "test") console.log(`[e-mail] ${o.to} · ${o.subject} · ${o.text}`);
+  return process.env.NODE_ENV !== "production";
 }
 
-export async function sendSms(o: Out) {
+/** Envoie un SMS par le relais configuré. Renvoie true s'il est parti (ou, hors production, mis en file de test). */
+export async function sendSms(o: Out): Promise<boolean> {
   if (process.env.SMS_WEBHOOK_URL) {
-    await fetch(process.env.SMS_WEBHOOK_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ to: o.to, text: o.text }) });
-    return;
+    try {
+      const r = await fetch(process.env.SMS_WEBHOOK_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ to: o.to, text: o.text }), signal: AbortSignal.timeout(15000) });
+      return r.ok;
+    } catch (e) { console.error("SMS non envoyé", o.to, (e as Error).message); return false; }
   }
   outbox.push(o);
   if (process.env.NODE_ENV !== "test") console.log(`[sms] ${o.to} · ${o.text}`);
+  return process.env.NODE_ENV !== "production";
 }

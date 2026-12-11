@@ -111,10 +111,11 @@ export function Signup() {
           establishmentId: f.establishmentId || undefined, company: f.company || undefined,
           guardianEmail: minor && f.guardianVia === "email" ? f.guardianEmail.trim() : "", guardianPhone: minor && f.guardianVia === "phone" ? composePhone(f.guardianCountry, f.guardianPhone) : "",
         };
-        const r = await api<{ devCode?: string }>("/auth/inscription", { body });
+        const r = await api<{ devCode?: string; codeEnvoye?: boolean }>("/auth/inscription", { body });
         try { if (r.devCode) sessionStorage.setItem(DEV_CODE_KEY, r.devCode); } catch { /* stockage indisponible */ }
         const cible = via === "email" ? f.email.trim() : phone;
-        router.replace(`/verification/?cible=${encodeURIComponent(cible)}&objet=${via === "email" ? "verify_email" : "verify_phone"}`);
+        // Code non parti (panne d'e-mail, SMS non disponible) : le compte existe, la page le dit et ouvre l'espace.
+        router.replace(`/verification/?cible=${encodeURIComponent(cible)}&objet=${via === "email" ? "verify_email" : "verify_phone"}${r.codeEnvoye === false ? "&indisponible=1" : ""}`);
         router.refresh();
       } catch (err) {
         if (err instanceof ApiError && err.fields) setFieldErr(Object.fromEntries(err.fields.map((x) => [x.path, x.message])));

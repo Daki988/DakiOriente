@@ -101,7 +101,7 @@ export async function register(raw: RegisterInput) {
     else if (inv.invitePhone) void sendSms({ to: inv.invitePhone, text }).catch(() => {});
   }
   const otp = email ? await requestOtp(email, "verify_email") : await requestOtp(phone!, "verify_phone");
-  return Object.assign(user, { devCode: otp.devCode });
+  return Object.assign(user, { devCode: otp.devCode, codeEnvoye: otp.envoye });
 }
 
 export async function findByIdentifier(identifier: string) {
@@ -155,9 +155,9 @@ export async function requestOtp(target: string, purpose: Purpose) {
   const code = otpCode();
   await db.insert(schema.otpCodes).values({ target: t, purpose, codeHash: sha256(`${t}:${code}`), expiresAt: new Date(Date.now() + OTP_TTL) });
   const text = `Votre code Navigoal : ${code} (valable 10 minutes). Ne le communiquez à personne.`;
-  if (t.includes("@")) await sendEmail({ to: t, subject: "Votre code Navigoal", titre: "Votre code de vérification", code, text: "Voici votre code Navigoal, valable 10 minutes. Ne le communiquez à personne, même à un conseiller Navigoal." });
-  else await sendSms({ to: t, text });
-  return { target: t, devCode: process.env.NODE_ENV !== "production" || process.env.OTP_DEBUG === "1" ? code : undefined };
+  // envoye = false : le code n'a pas pu partir (panne d'e-mail, pas de relais SMS) ; l'inscription le dit à l'élève.
+  const envoye = t.includes("@") ? await sendEmail({ to: t, subject: "Votre code Navigoal", titre: "Votre code de vérification", code, text: "Voici votre code Navigoal, valable 10 minutes. Ne le communiquez à personne, même à un conseiller Navigoal." }) : await sendSms({ to: t, text });
+  return { target: t, envoye, devCode: process.env.NODE_ENV !== "production" || process.env.OTP_DEBUG === "1" ? code : undefined };
 }
 
 export async function verifyOtp(target: string, purpose: Purpose, code: string) {

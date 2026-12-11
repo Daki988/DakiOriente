@@ -1,7 +1,7 @@
 "use client";
 import Link from "@/components/ui/Link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, KeyRound, MailCheck, Smartphone } from "lucide-react";
+import { ArrowLeft, CheckCircle2, KeyRound, MailCheck, Smartphone } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/app/kit";
 import { Field, FormError, PasswordInput } from "@/components/app/form";
@@ -47,6 +47,8 @@ export function Verification() {
   const [wait, setWait] = useCountdown(45);
   const [dev, setDev] = useState<string | null>(null);
   const [done, setDone] = useState(false);
+  // Le code n'a pas pu partir (à l'inscription ou au renvoi) : le compte est créé, l'élève continue sans attendre.
+  const [indispo, setIndispo] = useState(p.get("indisponible") === "1");
   const a = useAction();
   useEffect(() => { try { setDev(sessionStorage.getItem(DEV_CODE_KEY)); sessionStorage.removeItem(DEV_CODE_KEY); } catch { /* stockage indisponible */ } }, []);
   const next = useCallback(async () => {
@@ -56,11 +58,19 @@ export function Verification() {
   const submit = (e?: React.FormEvent) => { e?.preventDefault(); a.run(async () => { await api("/auth/code/verifier", { body: { cible, objet, code } }); setDone(true); setTimeout(next, 900); }); };
   useEffect(() => { if (code.length === 6 && !a.pending && !done) submit(); // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [code]);
-  const resend = () => a.run(async () => { const r = await api<{ devCode?: string }>("/auth/code", { body: { cible, objet } }); setDev(r.devCode ?? null); setWait(45); setCode(""); });
+  const resend = () => a.run(async () => { const r = await api<{ devCode?: string; envoye?: boolean }>("/auth/code", { body: { cible, objet } }); setDev(r.devCode ?? null); setWait(45); setCode(""); if (r.envoye === false) setIndispo(true); });
   const I = objet === "verify_email" ? MailCheck : Smartphone;
   if (!cible) return (
     <div className="card mx-auto flex w-full max-w-[480px] flex-col items-center gap-4 rounded-3xl p-6 text-center sm:p-8">
       <b>Lien de vérification incomplet.</b><Link href="/connexion" className="btn-primary">Se connecter</Link>
+    </div>
+  );
+  if (indispo) return (
+    <div className="card mx-auto flex w-full max-w-[480px] flex-col items-center gap-5 rounded-3xl p-5 text-center sm:p-8">
+      <span className="flex h-16 w-16 items-center justify-center rounded-3xl bg-[#e8f8ef] text-[#0b7a3d]"><CheckCircle2 size={30} /></span>
+      <div><h1 className="text-2xl font-extrabold">Ton compte est créé</h1>
+        <p className="mt-2 text-sm text-ink-soft">L&apos;envoi du code de vérification à <b className="break-all text-ink">{cible}</b> est momentanément indisponible. Tu peux déjà utiliser Navigoal : tu vérifieras {objet === "verify_email" ? "ton adresse" : "ton numéro"} plus tard, depuis le bandeau de ton espace.</p></div>
+      <Button onClick={next} className="min-h-[48px] w-full">Accéder à mon espace</Button>
     </div>
   );
   return (
@@ -73,7 +83,7 @@ export function Verification() {
       <Button loading={a.pending} disabled={code.length < 6 || done} className="min-h-[48px] w-full">Valider</Button>
       <div className="flex flex-col gap-1 text-sm">
         {wait > 0 ? <span className="py-2 text-ink-mute">Renvoyer le code dans {wait} s</span> : <button type="button" onClick={resend} className="min-h-[40px] font-bold text-brand-600">Renvoyer le code</button>}
-        <button type="button" onClick={next} className="min-h-[40px] text-ink-mute underline">Plus tard, accéder à mon espace</button>
+        <button type="button" onClick={next} className="btn-ghost mt-1 min-h-[44px] px-4 text-sm">Je n&apos;ai pas reçu de code : accéder à mon espace</button>
       </div>
     </form>
   );

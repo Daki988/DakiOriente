@@ -109,14 +109,15 @@ async function startSession(u: User, req: Request) {
 // ---------------------------------------------------------------- Authentification
 route("POST", "/auth/inscription", "Authentification", "Créer un compte (élève, étudiant, parent, établissement, bailleur)", "public", async ({ req, body }) => {
   // Anti-abus : chaque inscription peut envoyer un e-mail ou un SMS (parent invité, code de vérification).
-  await limiter(`inscription:${ipClient(req.headers)}`, Number(process.env.LIMITE_INSCRIPTIONS) || 5, 3600, "Trop d'inscriptions depuis cette connexion. Réessayez dans une heure.");
+  // 30 par heure et par adresse : au Gabon, une classe entière, un wifi de lycée ou un réseau mobile partagent souvent la même adresse.
+  await limiter(`inscription:${ipClient(req.headers)}`, Number(process.env.LIMITE_INSCRIPTIONS) || 30, 3600, "Trop d'inscriptions depuis cette connexion. Réessayez dans une heure.");
   const b = await body();
   // Champ piège rempli : envoi automatique (robot). Refus sans détail.
   if (b && typeof b.siteWeb === "string" && b.siteWeb.trim()) throw new AppError("Inscription impossible pour le moment.", 400, "refus");
   if (b && typeof b === "object") delete b.siteWeb;
   const u = await accounts.register(b);
   await campaign.recordAcquisition(u.id, await acquisition());
-  return json({ ...(await startSession(u, req)), devCode: u.devCode }, 201);
+  return json({ ...(await startSession(u, req)), devCode: u.devCode, codeEnvoye: u.codeEnvoye }, 201);
 });
 route("POST", "/auth/connexion", "Authentification", "Connexion par e-mail ou téléphone + mot de passe", "public", async ({ req, body }) => {
   const b = await body();
@@ -136,7 +137,7 @@ route("POST", "/auth/code", "Authentification", "Recevoir un code OTP (connexion
   // Délai entre deux codes : même réponse que pour une adresse inconnue (on ne révèle pas qu'un compte existe).
   try {
     const r = await accounts.requestOtp(u.email && cible.includes("@") ? u.email : u.phone ?? cible, purpose);
-    return { ok: true, devCode: r.devCode };
+    return { ok: true, envoye: r.envoye, devCode: r.devCode };
   } catch (e) {
     if (e instanceof AppError && ["trop_tot", "trop_de_codes"].includes(e.code)) return { ok: true };
     throw e;
