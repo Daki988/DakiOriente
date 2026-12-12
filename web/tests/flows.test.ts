@@ -199,6 +199,39 @@ describe("candidature", () => {
   });
 });
 
+describe("calendrier des candidatures", () => {
+  it("dates propres à l'école : vœu refusé hors des dates, autre école et élève sans droit, retour au calendrier par défaut", async () => {
+    const cal = await import("@/server/services/calendrier-candidatures");
+    const [p] = await db.select().from(schema.programs).where(and(eq(schema.programs.establishmentId, "ma-esa-casa"), eq(schema.programs.homologated, true))).limit(1);
+    const eleve = await accounts.register({ role: "etudiant", firstName: "Lina", lastName: "Obame", email: "lina.cal@test.local", password: "Motdepasse1", birthYear: year - 19, country: "GA", acceptTerms: true });
+    const d = new Date();
+    const etat = await cal.etatEcole("ma-esa-casa", d);
+    expect(etat.personnalise).toBe(false);
+    const R = etat.rentree;
+    // L'école fixe des dates qui ne commencent que dans un mois.
+    const iso = (x: Date) => x.toISOString().slice(0, 10);
+    const ouv = iso(new Date(d.getTime() + 30 * 864e5)), clo = `${R}-08-31`;
+    await expect(cal.enregistrerDates(school, "ma-esa-casa", { rentree: R, ouverture: clo, cloture: ouv })).rejects.toThrow(/clôture/);
+    await expect(cal.enregistrerDates(school, "ma-esa-casa", { rentree: R - 1, defaut: true })).rejects.toThrow(/modifiables/);
+    await expect(cal.enregistrerDates(school, "ma-uir", { rentree: R, ouverture: ouv, cloture: clo })).rejects.toThrow();
+    await expect(cal.enregistrerDates(eleve, "ma-esa-casa", { rentree: R, ouverture: ouv, cloture: clo })).rejects.toThrow();
+    await expect(cal.enregistrerRegle(school, { ouverture: { mois: 1, jour: 1 }, cloture: { mois: 6, jour: 30 } })).rejects.toThrow();
+    const r = await cal.enregistrerDates(school, "ma-esa-casa", { rentree: R, ouverture: ouv, cloture: clo });
+    expect(r.etat).toMatchObject({ rentree: R, ouverture: ouv, cloture: clo, personnalise: true, ouvert: false });
+    await expect(apps.createDraft(eleve, p.id)).rejects.toMatchObject({ code: "candidatures_fermees" });
+    // L'équipe Navigoal (mode accompagné) remet le calendrier par défaut : le vœu est accepté.
+    await cal.enregistrerDates(adminU, "ma-esa-casa", { rentree: R, defaut: true });
+    expect((await cal.etatEcole("ma-esa-casa")).personnalise).toBe(false);
+    const a = await apps.createDraft(eleve, p.id);
+    expect(a.status).toBe("brouillon");
+    const liste = await apps.listForStudent(eleve.id);
+    expect(liste[0].cal).toMatchObject({ rentree: R, ouvert: true });
+    // Règle par défaut réglée par l'admin, contrôlée.
+    await expect(cal.enregistrerRegle(adminU, { ouverture: { mois: 2, jour: 30 }, cloture: { mois: 7, jour: 31 } })).rejects.toThrow();
+    await cal.enregistrerRegle(adminU, { ouverture: { mois: 10, jour: 1 }, cloture: { mois: 7, jour: 31 } });
+  });
+});
+
 describe("Navilease", () => {
   let hid = "", bid = "";
   it("annonce : brouillon → modération → publication, adresse masquée", async () => {

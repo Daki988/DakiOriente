@@ -10,6 +10,7 @@ import { Alert, Button, Empty, Loading, PageHeader, Panel, useToast } from "@/co
 import { Check as Checkbox, FileDrop, FormError, Textarea, docLabel, type Doc } from "@/components/app/form";
 import { api, apiUrl } from "@/lib/api";
 import { useAction, useApi } from "@/hooks/useApi";
+import { dateLongue } from "@/lib/calendrier";
 import { RelectureNavi } from "./RelectureNavi";
 import { auPays, destinationById, etabById, niveauLabel, serieById, type Label } from "@/lib/data";
 import { useUser } from "@/components/app/Session";
@@ -55,6 +56,7 @@ export function NewApplication() {
   const me = useApi<Me>("/moi");
   const docs = useApi<Doc[]>("/documents");
   const guardians = useApi<Guardian>("/moi/tuteurs");
+  const cal = useApi<{ rentree: number; ouverture: string; cloture: string; ouvert: boolean }>(d.data ? `/etablissements/${d.data.establishment.id}/calendrier` : null);
   const [step, setStep] = useState(params.get("etape") === "confirmation" ? 3 : 0);
   const [motivation, setMotivation] = useState("");
   const [selected, setSelected] = useState<string[]>([]);
@@ -170,6 +172,7 @@ export function NewApplication() {
             <Panel title="Conditions d'admission" icon={CheckCircle2}>
               <Cond ok={serieOk} t="Série du bac" s={p.admission.series?.length ? `Séries admises : ${p.admission.series.map((x) => serieById[x]?.code ?? x).slice(0, 10).join(", ")}${serie ? ` · ta série : ${serieById[serie]?.code ?? serie}` : " · renseigne ta série dans ton profil"}` : "Toutes séries acceptées"} />
               {p.admission.noteMin != null && <Cond ok t="Moyenne minimale" s={`Moyenne exigée : ${p.admission.noteMin}/20, vérifiée sur tes relevés de notes.`} />}
+              {status === "brouillon" && cal.data && <Cond ok={cal.data.ouvert} t={cal.data.ouvert ? `Candidatures ouvertes jusqu'au ${dateLongue(cal.data.cloture)}` : "Candidatures fermées"} s={cal.data.ouvert ? `Rentrée de septembre ${cal.data.rentree} : envoie ton dossier avant la clôture.` : `Ouverture le ${dateLongue(cal.data.ouverture)} pour la rentrée ${cal.data.rentree}. Tu pourras envoyer ton dossier à partir de cette date.`} />}
               <Cond ok t={`Venir étudier ${auPays(etab?.pays ?? "MA")}`} s={user.country && user.country !== (etab?.pays ?? "MA") ? `Depuis ton pays : ${visaDestination(etab?.pays ?? "MA", user.country)}.` : "Candidatures ouvertes aux étudiants de tous les pays."} />
               {(p.admission.concours || p.admission.entretien) && <Alert tone="warn">Admission {p.admission.concours ? "sur concours" : "avec entretien"}{p.admission.prerequis ? ` : ${p.admission.prerequis}` : " (épreuves organisées par l'établissement, souvent à distance pour l'international)."}</Alert>}
               {minor && !consent && <Alert tone="error" title="Consentement parental requis" action={<Link href="/espace/profil#parent" className="btn-sun py-2.5">Inviter mon parent</Link>}>Tu peux préparer ton dossier, mais l&apos;envoi nécessite l&apos;accord de ton parent ou tuteur.</Alert>}

@@ -149,6 +149,9 @@ export const establishments = pgTable("establishments", {
   // Mode accompagné : l'équipe Navigoal répond aux candidats et traite les dossiers au nom de l'école.
   // Activé par défaut depuis le 11/12/2026 (toutes les écoles, et les nouvelles) ; désactivable école par école dans /admin/accompagnement.
   assisted: boolean("assisted").notNull().default(true),
+  // Calendrier des candidatures propre à l'école, par rentrée (décembre 2026) : { "2027": { ouverture, cloture } }.
+  // Sans entrée pour une rentrée, le calendrier par défaut (année universitaire marocaine) s'applique.
+  calendrier: jsonb("calendrier").$type<Record<string, { ouverture: string; cloture: string }>>().notNull().default({}),
   // Dossier de candidature propre à l'école : pièces ajoutées et fiche de candidature PDF à télécharger, remplir et renvoyer.
   dossier: jsonb("dossier").$type<DossierEcole>().notNull().default({}),
   createdAt: createdAt(),

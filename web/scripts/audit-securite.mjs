@@ -165,7 +165,7 @@ await controle("privilèges", "rappels de paiement : interdits à une école", (
 // ------------------------------------------------------------ IDOR : école intruse sur l'école démo
 if (uidIntrus) {
   for (const [m, u, b] of [["GET", `/ecole/${eid}/tableau-de-bord`], ["GET", `/ecole/${eid}/candidatures`], ["GET", `/ecole/${eid}/candidatures?format=csv`], ["GET", `/ecole/${eid}/candidatures-filtrees`], ["GET", `/ecole/${eid}/formations`], ["GET", `/ecole/${eid}/campagnes`], ["GET", `/ecole/${eid}/offre`], ["GET", `/ecole/${eid}/premium`], ["GET", `/ecole/${eid}/prospections`],
-    ["PATCH", `/ecole/${eid}`, { description: "piraté" }], ["POST", `/ecole/${eid}/formations`, { name: "Formation pirate" }], ["POST", `/ecole/${eid}/campagnes`, { name: "x" }], ["POST", `/ecole/${eid}/vivier`, {}], ["POST", `/ecole/${eid}/prospections`, { titre: "x" }]])
+    ["PATCH", `/ecole/${eid}`, { description: "piraté" }], ["POST", `/ecole/${eid}/formations`, { name: "Formation pirate" }], ["POST", `/ecole/${eid}/campagnes`, { name: "x" }], ["POST", `/ecole/${eid}/vivier`, {}], ["POST", `/ecole/${eid}/prospections`, { titre: "x" }], ["GET", `/ecole/${eid}/calendrier`], ["PUT", `/ecole/${eid}/calendrier`, { rentree: an + 1, defaut: true }]])
     await controle("IDOR école", `${m} ${u.replace(eid, ":autre")}`, () => ecoleIntrus.call(m, u, b ?? (m === "GET" ? undefined : {})), REFUS);
   for (const id of candA.slice(0, 2)) {
     await controle("IDOR école", "lire une candidature adressée à une autre école", () => ecoleIntrus.get(`/candidatures/${id}`));
@@ -376,6 +376,15 @@ for (const p of ["/connexion/?suite=https://evil.example.com", "/connexion/?suit
   await controle("navi", "avis sur une réponse d'un autre compte : ignoré", () => parent.post("/navi/avis", { trace: "00000000-0000-4000-8000-000000000000", avis: "utile" }), [200, 400], (r) => r.status !== 200 || r.data?.enregistre === false);
   await controle("navi", "avis : valeur piégée refusée", () => parent.post("/navi/avis", { trace: "<script>", avis: "utile" }), [400]);
 }
+
+// ------------------------------------------------------------ Calendrier des candidatures (décembre 2026)
+await controle("calendrier", "un élève ne fixe pas les dates d'une école", () => amina.put(`/ecole/${eid}/calendrier`, { rentree: an + 1, defaut: true }));
+await controle("calendrier", "un élève ne modifie pas le calendrier par défaut", () => amina.put("/admin/calendrier-candidatures", { ouverture: { mois: 1, jour: 1 }, cloture: { mois: 2, jour: 1 } }));
+await controle("calendrier", "une école ne modifie pas le calendrier par défaut", () => ecole.put("/admin/calendrier-candidatures", { ouverture: { mois: 1, jour: 1 }, cloture: { mois: 2, jour: 1 } }));
+await controle("calendrier", "une école ne lit pas la vue d'ensemble admin", () => ecole.get("/admin/calendrier-candidatures"));
+await controle("calendrier", "dates piégées refusées", () => ecole.put(`/ecole/${eid}/calendrier`, { rentree: an + 1, ouverture: "<script>", cloture: "2099-99-99" }), [400, 422]);
+await controle("calendrier", "rentrée hors limites refusée", () => ecole.put(`/ecole/${eid}/calendrier`, { rentree: 1999, defaut: true }), [400, 422]);
+await controle("calendrier", "dates publiques lisibles sans compte", () => client("visiteur").get(`/etablissements/${eid}/calendrier`), [200], (r) => (typeof r.data?.ouvert === "boolean" && !!r.data?.cloture) || "réponse inattendue");
 
 // ------------------------------------------------------------ Vérification des dossiers, packs, partenaires (décembre 2026)
 {

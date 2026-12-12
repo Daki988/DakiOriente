@@ -204,6 +204,13 @@
       "when": 1797010512109,
       "tag": "0028_accompagnement_eleves",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1797061389181,
+      "tag": "0029_calendrier_candidatures",
+      "breakpoints": true
     }
   ]
 }

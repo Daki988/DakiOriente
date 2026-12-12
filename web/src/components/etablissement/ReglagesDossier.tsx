@@ -7,12 +7,13 @@ import { Check, FormError } from "@/components/app/form";
 import { api } from "@/lib/api";
 import { useAction, useApi } from "@/hooks/useApi";
 import { useEcole } from "./EcoleContext";
+import { CalendrierEcole } from "./CalendrierEcole";
 
 type Piece = { cle?: string; libelle: string; obligatoire: boolean };
 type Reglages = { types: string[]; pieces: Piece[]; fiche: { nom: string; taille: number | null; maj: string; source: string | null; url: string; ecole: boolean } | null; catalogue: [string, string][]; inscription: string[]; formations: number; listesDifferentes: boolean };
 
 export function ReglagesDossier() {
-  const { eid, etab } = useEcole();
+  const { eid, etab, isAdmin } = useEcole();
   const toast = useToast();
   const r = useApi<Reglages>(`/ecole/${eid}/dossier`);
   const [types, setTypes] = useState<string[]>([]);
@@ -32,9 +33,10 @@ export function ReglagesDossier() {
 
   return (
     <>
-      <PageHeader title="Dossier de candidature" sub={`${etab?.nom ?? ""} · les pièces que vous demandez aux candidats et votre fiche de candidature`} />
+      <PageHeader title="Dossier de candidature" sub={`${etab?.nom ?? ""} · vos dates de candidature, les pièces demandées aux candidats et votre fiche de candidature`} />
       <div className="grid items-start gap-6 lg:grid-cols-[1fr_380px]">
         <div className="flex flex-col gap-6">
+          <div id="calendrier" className="scroll-mt-24"><CalendrierEcole eid={eid} admin={isAdmin} /></div>
           <Panel title="Pièces demandées" icon={FolderCog}>
             <p className="text-[13px] text-ink-mute">Format accepté pour les candidats : PDF, JPG ou PNG, 8 Mo maximum par pièce. Les pièces déjà déposées sur Navigoal sont réutilisées d&apos;une candidature à l&apos;autre.</p>
             <div className="grid gap-2 sm:grid-cols-2">

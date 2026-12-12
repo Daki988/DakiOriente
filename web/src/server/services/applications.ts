@@ -38,6 +38,8 @@ export async function createDraft(student: User, programId: string) {
   if (!p) throw notFound("Formation");
   const existing = await db.select().from(schema.applications).where(and(eq(schema.applications.studentId, student.id), eq(schema.applications.programId, programId), sql`${schema.applications.status} not in ('refusee','desistee')`)).limit(1);
   if (existing[0]) return existing[0];
+  // Calendrier des candidatures de l'école (dates propres, sinon année universitaire marocaine).
+  await (await import("./calendrier-candidatures")).verifierOuvert(p.establishmentId);
   // Liste de vœux : 10 formations au plus par année scolaire (réglable dans /admin/packs).
   await (await import("./accompagnement")).verifierQuota(student.id);
   const number = await nextNumber("", 5);
@@ -84,6 +86,8 @@ export async function submitApplication(student: User, id: string) {
   const a = await ownApplication(student, id);
   if (a.status !== "brouillon" && a.status !== "piece_demandee") throw new AppError("Candidature déjà envoyée.");
   await assertConsentIfMinor(student);
+  // Premier envoi : seulement pendant les dates de candidature de l'école (un dossier déjà envoyé peut être complété).
+  if (a.status === "brouillon") await (await import("./calendrier-candidatures")).verifierOuvert(a.establishmentId);
   const missing = await missingDocuments(a);
   if (missing.length) { const { manquantes } = await piecesDeCandidature(a); throw new AppError(`Pièces manquantes : ${manquantes.map((m) => m.libelle).join(", ")}.`, 400, "pieces_manquantes"); }
   const [p] = await db.select().from(schema.programs).where(eq(schema.programs.id, a.programId));
@@ -263,10 +267,14 @@ export async function getApplication(viewer: User, id: string) {
 }
 
 export async function listForStudent(studentId: string) {
-  return db.select({ a: schema.applications, p: schema.programs, e: schema.establishments }).from(schema.applications)
+  const rows = await db.select({ a: schema.applications, p: schema.programs, e: schema.establishments }).from(schema.applications)
     .innerJoin(schema.programs, eq(schema.programs.id, schema.applications.programId))
     .innerJoin(schema.establishments, eq(schema.establishments.id, schema.applications.establishmentId))
     .where(eq(schema.applications.studentId, studentId)).orderBy(desc(schema.applications.updatedAt));
+  // Vœux en préparation : dates de candidature de l'école (« À envoyer avant le … »).
+  const { etatsEcoles } = await import("./calendrier-candidatures");
+  const cal = await etatsEcoles(rows.filter((r) => r.a.status === "brouillon").map((r) => r.e.id));
+  return rows.map((r) => ({ ...r, cal: r.a.status === "brouillon" ? cal[r.e.id] ?? null : null }));
 }
 
 export async function listForEstablishment(user: User, establishmentId: string, f: { status?: Status; programId?: string; q?: string; pays?: string } = {}) {

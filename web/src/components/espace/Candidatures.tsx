@@ -12,6 +12,7 @@ import { api } from "@/lib/api";
 import { etabById } from "@/lib/data";
 import { AppProgress } from "./AppProgress";
 import type { AppRow } from "./types";
+import { dateLongue } from "@/lib/calendrier";
 
 type Tab = "toutes" | "en_cours" | "acceptees" | "refusees";
 const groupOf = (s: string): Exclude<Tab, "toutes"> => (s === "acceptee" ? "acceptees" : s === "refusee" || s === "desistee" ? "refusees" : "en_cours");
@@ -84,7 +85,8 @@ export function Candidatures() {
                 </div>
                 <div className="flex items-center justify-between gap-2 lg:w-[150px] lg:flex-col lg:items-start">
                   <StatusBadge status={r.a.status} />
-                  <span className="text-xs text-ink-mute">{r.a.submittedAt ? `envoyée le ${dateFr(r.a.submittedAt)}` : `modifiée le ${dateFr(r.a.updatedAt)}`}</span>
+                  {r.cal ? <span className={`text-xs font-semibold ${r.cal.ouvert ? "text-[#a55a00]" : "text-ink-mute"}`}>{r.cal.ouvert ? `À envoyer avant le ${dateLongue(r.cal.cloture)}` : `Envoi possible à partir du ${dateLongue(r.cal.ouverture)}`}</span>
+                    : <span className="text-xs text-ink-mute">{r.a.submittedAt ? `envoyée le ${dateFr(r.a.submittedAt)}` : `modifiée le ${dateFr(r.a.updatedAt)}`}</span>}
                 </div>
                 <div className="min-w-0 flex-1"><AppProgress status={r.a.status} transmise={!!(r.a as { transmiseLe?: string | null }).transmiseLe} compact /></div>
                 <Link href={href} className="btn-ghost min-h-[42px] shrink-0 px-4 py-2 text-[13px]">{r.a.status === "brouillon" ? "Reprendre" : "Voir le détail"}</Link>

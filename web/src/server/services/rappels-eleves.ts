@@ -2,6 +2,8 @@
 // se termine (J-7 et J-2). Lancés chaque jour avec les rappels d'offres (scripts/rappels-offres.mts) ; chaque rappel
 // n'est envoyé qu'une fois grâce à une clé de la table « counters ».
 import { and, eq, gt, inArray, lte } from "drizzle-orm";
+import { etatEcole } from "./calendrier-candidatures";
+import { finJour } from "@/lib/calendrier";
 import { db, schema } from "../db";
 import { DOC_LABEL } from "./documents";
 import { guardiansOf } from "./guardians";
@@ -45,7 +47,9 @@ export async function rappelsEleves(maintenant = new Date()) {
       await prevenir(a.studentId, prenom, { kind: "rappel_piece", title: `${ecole} attend une pièce pour ta candidature`, body: `Pour « ${titre} », ${ecole} a demandé : ${pieces}. Dépose-la pour que ton dossier avance.`, link: lien }, `${ecole} attend une pièce pour la candidature de {prenom}`);
       envoyes++;
     } else {
-      const fin = campagneFin && campagneFin > maintenant ? campagneFin : finPour(a.programId);
+      // Fin de la campagne de l'école, sinon clôture de son calendrier des candidatures (dates propres ou par défaut).
+      let fin = campagneFin && campagneFin > maintenant ? campagneFin : finPour(a.programId);
+      if (!fin) { const c = await etatEcole(a.establishmentId, maintenant); if (c.ouvert) fin = finJour(c.cloture); }
       if (!fin) continue;
       const jours = Math.ceil((fin.getTime() - maintenant.getTime()) / JOUR);
       const palier = jours <= 2 ? "J2" : jours <= 7 ? "J7" : null;

@@ -42,6 +42,7 @@ import { applicationPdf, admissionPdf, orientationPdf } from "../services/pdf";
 import { moyensDisponibles } from "../payments/providers";
 import * as reglagesPaiement from "../services/reglages-paiement";
 import * as lieuxRdv from "../services/lieux-rendez-vous";
+import * as calendrier from "../services/calendrier-candidatures";
 import * as accomp from "../services/accompagnement";
 import * as partenaires from "../services/partenaires";
 import { verifierStripe } from "../payments/webhooks";
@@ -255,6 +256,7 @@ route("GET", "/recommandations", "Orientation", "Recommandations métiers, forma
 route("GET", "/recherche", "Catalogue", "Recherche globale (métiers, formations, établissements, articles, logements)", "public", async ({ query }) => globalSearch(query.get("q") ?? ""));
 route("GET", "/etablissements", "Catalogue", "Établissements labellisés (filtres ville, label, q)", "public", async ({ query }) => etab.searchEstablishments({ pays: query.get("pays") ?? undefined, ville: query.get("ville") ?? undefined, label: query.get("label") ?? undefined, text: query.get("q") ?? undefined }));
 route("GET", "/etablissements/:id", "Catalogue", "Fiche établissement", "public", async ({ params }) => etab.getEstablishment(params.id));
+route("GET", "/etablissements/:id/calendrier", "Catalogue", "Dates de candidature de l'établissement (rentrée, ouverture, clôture, ouvert)", "public", async ({ params }) => { await etab.getEstablishment(params.id); return calendrier.etatEcole(params.id); });
 route("GET", "/etablissements/:id/formations", "Catalogue", "Formations publiées d'un établissement", "public", async ({ params }) => etab.listPrograms(params.id));
 route("GET", "/etablissements/:id/dossier", "Catalogue", "Dossier de candidature : pièces à joindre et fiche de l'école (?programme=)", "public", async ({ params, query }) => dossier.dossierPublic(params.id, query.get("programme")));
 route("GET", "/etablissements/:id/fiche-candidature.pdf", "Catalogue", "Fiche de candidature mise en ligne par l'école (PDF)", "public", async ({ params }) => { const f = await dossier.lireFiche(params.id); return file(f.data, "application/pdf", f.nom, false); });
@@ -481,6 +483,8 @@ route("GET", "/accompagnement", "Accompagnement", "Formules, prix, couverture en
 });
 route("POST", "/accompagnement/commande", "Accompagnement", "Régler les frais de dossier de l'année scolaire (moyen, telephone, eleve) ; les packs se discutent avec un conseiller", ["eleve", "etudiant", "parent"], async ({ me, body }) => { const b = await body(); return json(await accomp.commander(me, String(b.eleve || me.id), b), 201); });
 route("GET", "/conseiller/tarif", "Conseiller", "Prix d'un rendez-vous avec un conseiller pour ce compte (sans frais avec un pack Médium ou Premium)", ["eleve", "etudiant", "parent"], async ({ me }) => counsel.tarifRdv(me));
+route("GET", "/admin/calendrier-candidatures", "Back-office", "Calendrier des candidatures : règle par défaut et dates de chaque école", ["admin"], async () => calendrier.vueAdmin());
+route("PUT", "/admin/calendrier-candidatures", "Back-office", "Modifier le calendrier par défaut des candidatures (jour et mois d'ouverture et de clôture)", ["admin"], async ({ me, body }) => calendrier.enregistrerRegle(me, await body()));
 route("GET", "/admin/accompagnement/tarifs", "Back-office", "Frais de dossier, nombre de vœux par année scolaire et prix du rendez-vous conseiller", ["admin"], async () => accomp.tarifs());
 route("PUT", "/admin/accompagnement/tarifs", "Back-office", "Modifier les tarifs de l'accompagnement", ["admin"], async ({ me, body }) => accomp.enregistrerTarifs(me, await body()));
 route("GET", "/admin/accompagnement/souscriptions", "Back-office", "Packs et frais de traitement souscrits (?statut=)", ["admin"], async ({ me, query }) => accomp.listeAdmin(me, { statut: query.get("statut") ?? undefined }));
@@ -577,6 +581,8 @@ route("POST", "/admin/etablissements/:id/collaborateurs", "Accès écoles", "Ajo
 
 // ---------------------------------------------------------------- Premium (établissements)
 const liste = (v: string | null) => (v ? v.split(",").filter(Boolean) : undefined);
+route("GET", "/ecole/:eid/calendrier", "Établissement", "Calendrier des candidatures de l'école (rentrée en cours et suivante)", ["etablissement", "admin"], async ({ me, params }) => calendrier.reglagesEcole(me, params.eid));
+route("PUT", "/ecole/:eid/calendrier", "Établissement", "Fixer les dates de candidature d'une rentrée, ou revenir au calendrier par défaut", ["etablissement", "admin"], async ({ me, params, body }) => calendrier.enregistrerDates(me, params.eid, await body()));
 route("GET", "/ecole/:eid/dossier", "Établissement", "Réglages du dossier de candidature (pièces, fiche)", ["etablissement", "admin"], async ({ me, params }) => dossier.reglagesDossier(me, params.eid));
 route("PUT", "/ecole/:eid/dossier", "Établissement", "Enregistrer les pièces demandées (et les appliquer aux formations)", ["etablissement", "admin"], async ({ me, params, body }) => dossier.enregistrerReglages(me, params.eid, await body()));
 route("POST", "/ecole/:eid/dossier/fiche", "Établissement", "Mettre en ligne la fiche de candidature (multipart : fichier PDF)", ["etablissement", "admin"], async ({ me, params, req }) => { tailleMax(req); const f = (await req.formData()).get("fichier"); if (!(f instanceof File)) throw new AppError("Fichier manquant."); return dossier.deposerFiche(me, params.eid, { name: f.name, bytes: new Uint8Array(await f.arrayBuffer()) }); });

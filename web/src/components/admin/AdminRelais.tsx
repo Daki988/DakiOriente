@@ -1,13 +1,14 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- logos déjà optimisés */
 import Link from "@/components/ui/Link";
-import { AlarmClock, Building2, CheckCircle2, Crown, FileCheck2, Gavel, Inbox, KeyRound, LifeBuoy, MessagesSquare, PenSquare, Search, Send, StickyNote, Timer, Undo2, X, XCircle } from "lucide-react";
+import { AlarmClock, Building2, CalendarDays, CheckCircle2, Crown, FileCheck2, Gavel, Inbox, KeyRound, LifeBuoy, MessagesSquare, PenSquare, Search, Send, StickyNote, Timer, Undo2, X, XCircle } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Alert, Button, Chip, Empty, Kpi, Loading, Panel, StatusBadge, Table, dateFr, since, useToast } from "@/components/app/kit";
 import { DOC_TYPES, Field, FormError, Input, Select, Textarea } from "@/components/app/form";
 import { useAction, useApi } from "@/hooks/useApi";
 import { api } from "@/lib/api";
 import { CorpsMessage, LancerAppel } from "@/components/espace/Conversation";
+import { dateLongue } from "@/lib/calendrier";
 import { AdminHeader, Flag, LoadError, PAYS_OPTS, Pager, Toggle, qs, useDebounced } from "./shared";
 
 // ---------------------------------------------------------------- Toutes les candidatures
@@ -222,6 +223,7 @@ type Acc = { ecoles: { id: string; nom: string; sigle: string; logo: string | nu
 export function AdminAccompagnement() {
   const toast = useToast();
   const r = useApi<Acc>("/admin/accompagnement");
+  const cal = useApi<VueCalendrier>("/admin/calendrier-candidatures");
   const [q, setQ] = useState("");
   // Lien d'une notification « Dossier à vérifier » : /admin/candidatures/?q=<numéro>
   useEffect(() => { const v = new URLSearchParams(window.location.search).get("q"); if (v) setQ(v); }, []);
@@ -238,10 +240,12 @@ export function AdminAccompagnement() {
             <ul className="-mr-2 max-h-[70vh] divide-y divide-[#eef1f8] overflow-y-auto pr-2">
               {r.data.ecoles.filter((e) => !q || `${e.sigle} ${e.nom} ${e.ville}`.toLowerCase().includes(q.toLowerCase())).map((e) => {
                 const p = premium(e);
+                const c = cal.data?.ecoles[e.id];
                 return (
                   <li key={e.id} className="flex flex-wrap items-center gap-3 py-3">
                     {e.logo ? <img src={e.logo} alt="" className="h-9 w-9 rounded-lg border border-slate-100 object-contain" /> : <Building2 size={20} className="text-ink-mute" />}
-                    <span className="min-w-0 flex-1"><b className="text-sm">{e.sigle}</b> <span className="text-xs text-ink-mute">· {e.ville}</span><span className="block text-xs text-ink-mute">{e.attente} dossier{e.attente > 1 ? "s" : ""} en cours · {e.membres ? `${e.membres} compte${e.membres > 1 ? "s" : ""}` : "aucun compte actif"}</span></span>
+                    <span className="min-w-0 flex-1"><b className="text-sm">{e.sigle}</b> <span className="text-xs text-ink-mute">· {e.ville}</span><span className="block text-xs text-ink-mute">{e.attente} dossier{e.attente > 1 ? "s" : ""} en cours · {e.membres ? `${e.membres} compte${e.membres > 1 ? "s" : ""}` : "aucun compte actif"}</span>
+                      {c && <Link href={`/etablissement/dossier/?eid=${e.id}#calendrier`} className={`mt-0.5 flex items-center gap-1 text-xs font-semibold ${c.ouvert ? "text-[#0b7a3d]" : "text-[#a55a00]"}`} title="Modifier les dates de candidature de l'école"><CalendarDays size={12} />{c.ouvert ? `Candidatures jusqu'au ${dateLongue(c.cloture)}` : `Fermées · ouverture le ${dateLongue(c.ouverture)}`}{c.personnalise ? " (dates de l'école)" : ""}</Link>}</span>
                     <span className="flex items-center gap-2">
                       <Link href="/admin/offres" className={`chip gap-1 px-2.5 py-1.5 ${p ? "bg-gradient-to-br from-[#ffd34a] to-[#f9a806] text-ink" : "bg-[#eef1f8] text-ink-mute"}`} title={p?.premiumUntil ? `Premium jusqu'au ${dateFr(p.premiumUntil)}` : "Gérer dans Offres et abonnements"}><Crown size={12} />{p ? "Premium" : "Gratuit"}</Link>
                       <Chip tone={e.assisted ? "blue" : "grey"}>{e.assisted ? "Accompagné" : "Autonome"}</Chip>
@@ -253,6 +257,7 @@ export function AdminAccompagnement() {
             </ul>
           </Panel>
           <div className="flex flex-col gap-5">
+            <CalendrierDefaut vue={cal.data} onSaved={cal.reload} />
             <Panel title="Bailleurs Navilease" icon={KeyRound}>
               {!r.data.bailleurs.length ? <p className="text-sm text-ink-mute">Aucun bailleur.</p> : (
                 <ul className="divide-y divide-[#eef1f8]">{r.data.bailleurs.map((b) => (
@@ -268,6 +273,40 @@ export function AdminAccompagnement() {
         </div>
       )}
     </div>
+  );
+}
+
+// ---------------------------------------------------------------- Calendrier des candidatures par défaut
+type JM = { mois: number; jour: number };
+type VueCalendrier = { regle: { ouverture: JM; cloture: JM }; defaut: { rentree: number; ouverture: string; cloture: string; ouvert: boolean }; ecoles: Record<string, { ouverture: string; cloture: string; ouvert: boolean; personnalise: boolean }> };
+const MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
+
+function CalendrierDefaut({ vue, onSaved }: { vue?: VueCalendrier; onSaved: () => void }) {
+  const toast = useToast();
+  const a = useAction();
+  const [regle, setRegle] = useState<{ ouverture: JM; cloture: JM } | null>(null);
+  useEffect(() => { if (vue) setRegle(vue.regle); }, [vue]);
+  if (!vue || !regle) return <Panel title="Calendrier des candidatures" icon={CalendarDays}><Loading /></Panel>;
+  const choix = (k: "ouverture" | "cloture", label: string) => (
+    <div className="flex flex-col gap-1">
+      <span className="text-[13px] font-semibold">{label}</span>
+      <div className="flex gap-2">
+        <Select aria-label={`${label} : jour`} value={String(regle[k].jour)} onChange={(e) => setRegle({ ...regle, [k]: { ...regle[k], jour: Number(e.target.value) } })} className="w-20" options={Array.from({ length: 31 }, (_, i): [string, string] => [String(i + 1), String(i + 1)])} />
+        <Select aria-label={`${label} : mois`} value={String(regle[k].mois)} onChange={(e) => setRegle({ ...regle, [k]: { ...regle[k], mois: Number(e.target.value) } })} className="flex-1" options={MOIS.map((m, i): [string, string] => [String(i + 1), m])} />
+      </div>
+    </div>
+  );
+  const enregistrer = () => a.run(async () => { await api("/admin/calendrier-candidatures", { method: "PUT", body: regle }); onSaved(); toast("Calendrier par défaut enregistré"); });
+  const d = vue.defaut;
+  return (
+    <Panel title="Calendrier des candidatures" icon={CalendarDays}>
+      <p className="text-[13px] text-ink-mute">Par défaut, calé sur l&apos;année universitaire marocaine : il s&apos;applique à toute école qui n&apos;a pas fixé ses propres dates. Pour une école, cliquez sur ses dates dans la liste (l&apos;école peut aussi les fixer elle-même dans « Dossier de candidature »).</p>
+      {choix("ouverture", "Ouverture (l'année précédant la rentrée)")}
+      {choix("cloture", "Clôture (l'année de la rentrée, incluse)")}
+      <p className="rounded-2xl bg-[#f6f8fe] p-3 text-[13px]">Rentrée {d.rentree} : du {dateLongue(d.ouverture)} au {dateLongue(d.cloture)} · <b className={d.ouvert ? "text-[#0b7a3d]" : "text-[#a55a00]"}>{d.ouvert ? "ouvertes" : "fermées"}</b></p>
+      <FormError error={a.error} />
+      <Button onClick={enregistrer} loading={a.pending} className="self-start">Enregistrer</Button>
+    </Panel>
   );
 }
 
