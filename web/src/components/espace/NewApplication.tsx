@@ -82,7 +82,11 @@ export function NewApplication() {
   // Pièces exigées par l'école (formation, fiche de candidature, pièces propres à l'école, pièces demandées en complément).
   const required = useMemo(() => d.data?.pieces ?? [], [d.data]);
   const correspond = (pc: PieceRequise, x: Doc) => x.type === pc.type && (pc.scope ? x.scope === pc.scope : true);
-  const chosenDocs = (docs.data ?? []).filter((x) => selected.includes(x.id));
+  // Une pièce retournée par l'équipe Navigoal ne compte plus (comme côté serveur) : l'élève doit la remplacer.
+  const utilisable = (x: Doc) => x.status !== "refuse";
+  const chosenDocs = (docs.data ?? []).filter((x) => selected.includes(x.id) && utilisable(x));
+  /** Pièces envoyées avec le dossier : sans les pièces retournées, remplacées par les nouvelles. */
+  const idsEnvoyes = () => selected.filter((id) => !(docs.data ?? []).some((x) => x.id === id && !utilisable(x)));
   const missing = required.filter((pc) => pc.obligatoire && !chosenDocs.some((x) => correspond(pc, x)));
   const nbOblig = required.filter((pc) => pc.obligatoire).length;
   const serie = me.data?.profile?.serie;
@@ -92,14 +96,14 @@ export function NewApplication() {
   const consent = (guardians.data ?? []).some((g) => g.link.consentAt);
   const needCampus = (p?.campuses.length ?? 0) > 1;
 
-  const persist = () => save.run(async () => { await api(`/candidatures/${appId}`, { method: "PATCH", body: { motivation, documentIds: selected, campus: campus || null } }); return true; });
+  const persist = () => save.run(async () => { await api(`/candidatures/${appId}`, { method: "PATCH", body: { motivation, documentIds: idsEnvoyes(), campus: campus || null } }); return true; });
   const go = async (n: number) => {
     if (n > step && step === 0 && needCampus && !campus) { save.setError("Choisis ton campus pour continuer."); return; }
     if (editable && !(await persist())) return;
     setStep(n); window.scrollTo({ top: 0, behavior: "smooth" });
   };
   const send = () => submit.run(async () => {
-    await api(`/candidatures/${appId}`, { method: "PATCH", body: { motivation, documentIds: selected, campus: campus || null } });
+    await api(`/candidatures/${appId}`, { method: "PATCH", body: { motivation, documentIds: idsEnvoyes(), campus: campus || null } });
     const r = await api<{ paiementRequis?: boolean }>(`/candidatures/${appId}/envoyer`, { body: {} });
     toast(r.paiementRequis ? "Vœu enregistré : il reste les frais de dossier." : "Dossier envoyé en vérification !");
     await d.reload(); setStep(3); window.scrollTo({ top: 0, behavior: "smooth" });
@@ -199,20 +203,24 @@ export function NewApplication() {
                 <ul className="flex flex-col gap-2">
                   {required.map((pc) => {
                     const mine = (docs.data ?? []).filter((x) => correspond(pc, x));
-                    const chosen = mine.find((x) => selected.includes(x.id));
+                    const chosen = mine.find((x) => selected.includes(x.id) && utilisable(x));
+                    const retournee = !chosen ? mine.find((x) => selected.includes(x.id) && !utilisable(x)) : undefined;
+                    const autres = mine.filter(utilisable);
                     return (
                       <li key={pc.code} className="rounded-2xl border border-[#eef1f8] p-3">
                         <div className="flex items-center gap-3">
                           <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md ${chosen ? "bg-brand-600 text-white" : "border-2 border-[#dbe3f7]"}`} aria-hidden>{chosen && <Check size={14} strokeWidth={3} />}</span>
-                          <span className="min-w-0 flex-1 text-sm font-semibold">{pc.libelle}{!pc.obligatoire && <span className="ml-1.5 text-xs font-normal text-ink-mute">(facultatif)</span>}{pc.ecole && <span className="chip ml-1.5 bg-sun-100 px-2 py-0.5 text-[11px] text-[#a55a00]">propre à {e.sigle}</span>}{chosen && <span className="block truncate text-xs font-normal text-ink-mute">{chosen.fileName}</span>}</span>
-                          {chosen ? <span className="chip bg-[#e8f8ef] text-[#0b7a3d]"><Check size={12} />Ajouté</span>
-                            : <button type="button" onClick={() => setOpen(open === pc.code ? null : pc.code)} className="btn-ghost min-h-[36px] px-3 py-1.5 text-[13px]"><Upload size={14} />{pc.type === "fiche_candidature" ? "Téléverser remplie" : "Ajouter"}</button>}
+                          <span className="min-w-0 flex-1 text-sm font-semibold">{pc.libelle}{!pc.obligatoire && <span className="ml-1.5 text-xs font-normal text-ink-mute">(facultatif)</span>}{pc.ecole && <span className="chip ml-1.5 bg-sun-100 px-2 py-0.5 text-[11px] text-[#a55a00]">propre à {e.sigle}</span>}{chosen && <span className="block truncate text-xs font-normal text-ink-mute">{chosen.fileName}</span>}{retournee && <span className="mt-0.5 block text-xs font-semibold text-[#b8213f]">Retournée{retournee.motifRetour ? ` : ${retournee.motifRetour}` : ""} — dépose un nouveau fichier.</span>}</span>
+                          {chosen ? <span className="flex shrink-0 flex-col items-end gap-1"><span className="chip bg-[#e8f8ef] text-[#0b7a3d]"><Check size={12} />Ajouté</span>{editable && <button type="button" onClick={() => setOpen(open === pc.code ? null : pc.code)} className="text-[12px] font-bold text-brand-600">{open === pc.code ? "Fermer" : "Changer"}</button>}</span>
+                            : <button type="button" onClick={() => setOpen(open === pc.code ? null : pc.code)} className="btn-ghost min-h-[36px] px-3 py-1.5 text-[13px]"><Upload size={14} />{retournee ? "Remplacer" : pc.type === "fiche_candidature" ? "Téléverser remplie" : "Ajouter"}</button>}
                         </div>
                         {(open === pc.code || (!chosen && mine.length > 0)) && (
                           <div className="mt-3 flex flex-col gap-2 border-t border-[#eef1f8] pt-3">
-                            {mine.map((x) => <label key={x.id} className="flex min-h-[36px] cursor-pointer items-center gap-2.5 text-[13px]"><input type="checkbox" className="h-4 w-4 accent-brand-600" checked={selected.includes(x.id)} onChange={(ev) => setSelected((sel) => ev.target.checked ? [...sel, x.id] : sel.filter((y) => y !== x.id))} /><span className="truncate">{x.fileName}</span><span className="shrink-0 text-ink-mute">· {new Date(x.createdAt).toLocaleDateString("fr-FR")}</span></label>)}
-                            {!chosen && mine.length > 0 && open !== pc.code && <button type="button" onClick={() => setOpen(pc.code)} className="self-start text-[13px] font-bold text-brand-600">+ Déposer un nouveau fichier</button>}
-                            {!chosen && (open === pc.code || mine.length === 0) && <FileDrop type={pc.type} scope={pc.scope} libelle={pc.ecole ? pc.libelle : undefined} pages={pc.type === "fiche_candidature" || pc.ecole} compact onUploaded={(doc) => { docs.setData([doc, ...(docs.data ?? [])]); setSelected((sel) => [...sel, doc.id]); setOpen(null); toast("Document ajouté"); }} />}
+                            {mine.map((x) => utilisable(x)
+                              ? <label key={x.id} className="flex min-h-[36px] cursor-pointer items-center gap-2.5 text-[13px]"><input type="checkbox" className="h-4 w-4 accent-brand-600" checked={selected.includes(x.id)} onChange={(ev) => setSelected((sel) => ev.target.checked ? [...sel, x.id] : sel.filter((y) => y !== x.id))} /><span className="truncate">{x.fileName}</span><span className="shrink-0 text-ink-mute">· {new Date(x.createdAt).toLocaleDateString("fr-FR")}</span></label>
+                              : <span key={x.id} className="flex min-h-[36px] items-center gap-2.5 text-[13px] text-ink-mute line-through decoration-[#b8213f]/60"><AlertCircle size={15} className="shrink-0 text-[#b8213f] no-underline" /><span className="truncate">{x.fileName}</span><span className="shrink-0 no-underline">· retournée</span></span>)}
+                            {autres.length > 0 && open !== pc.code && !chosen && <button type="button" onClick={() => setOpen(pc.code)} className="self-start text-[13px] font-bold text-brand-600">+ Déposer un nouveau fichier</button>}
+                            {(open === pc.code || (!chosen && autres.length === 0)) && <FileDrop type={pc.type} scope={pc.scope} libelle={pc.ecole ? pc.libelle : undefined} pages={pc.type === "fiche_candidature" || pc.ecole} compact onUploaded={(doc) => { docs.setData([doc, ...(docs.data ?? [])]); setSelected((sel) => [...sel.filter((id) => !mine.some((m) => m.id === id)), doc.id]); setOpen(null); toast(chosen || retournee ? "Pièce remplacée" : "Document ajouté"); }} />}
                           </div>
                         )}
                       </li>

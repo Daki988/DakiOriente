@@ -54,7 +54,7 @@ export const DOC_TYPES: [string, string][] = [
 ];
 export const docLabel = (t: string) => DOC_TYPES.find(([k]) => k === t)?.[1] ?? ({ kyc_identite: "Pièce d'identité (bailleur)", kyc_propriete: "Titre de propriété ou mandat" } as Record<string, string>)[t] ?? t;
 
-export type Doc = { id: string; type: string; fileName: string; size: number; mime: string; status: string; createdAt: string; label: string | null; scope?: string | null };
+export type Doc = { id: string; type: string; fileName: string; size: number; mime: string; status: string; createdAt: string; label: string | null; scope?: string | null; motifRetour?: string | null };
 
 /** Photo de téléphone réduite (1 600 px, JPEG) avant envoi : plusieurs pages tiennent dans la limite de 8 Mo. */
 async function reduire(f: File): Promise<Blob> {
