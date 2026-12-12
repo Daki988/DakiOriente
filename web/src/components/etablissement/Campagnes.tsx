@@ -1,7 +1,7 @@
 "use client";
 import { motion } from "framer-motion";
 import { CalendarDays, CalendarRange, GraduationCap, Megaphone, PartyPopper, Pencil, Plus, Trophy, Users, Wallet } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Alert, Button, Chip, Dialog, Empty, Loading, PageHeader, Panel, dateFr, useToast, type Tone } from "@/components/app/kit";
 import { Check, Field, FormError, Input, Select, Textarea } from "@/components/app/form";
 import { useAction, useApi } from "@/hooks/useApi";
@@ -112,6 +112,14 @@ function CampaignForm({ c, eid, programs, onCancel, onSaved }: { c: Campaign | n
     programIds: c?.programIds ?? [], seats: c?.seats != null ? String(c.seats) : "", conditions: c?.conditions ?? "", requiredDocuments: c?.requiredDocuments ?? [], published: c?.published ?? false,
   });
   const [errs, setErrs] = useState<Record<string, string>>({});
+  // Nouvelle campagne : préremplie pour l'année scolaire à venir, aux dates du calendrier des candidatures de l'école.
+  useEffect(() => {
+    if (c) return;
+    api<{ etat: { rentree: number; ouverture: string; cloture: string } }>(`/ecole/${eid}/calendrier`).then(({ etat }) => {
+      const auj = new Date().toISOString().slice(0, 10);
+      setF((x) => ({ ...x, title: x.title || `Admissions ${etat.rentree}-${etat.rentree + 1}`, startsAt: x.startsAt || (etat.ouverture > auj ? etat.ouverture : auj), endsAt: x.endsAt || etat.cloture }));
+    }).catch(() => { /* sans calendrier : champs vides */ });
+  }, [c, eid]);
   const act = useAction();
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => { setF((x) => ({ ...x, [k]: v })); setErrs((e) => ({ ...e, [k]: "" })); };
 

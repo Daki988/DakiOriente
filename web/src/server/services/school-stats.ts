@@ -87,14 +87,17 @@ export async function completude(establishmentId: string) {
   const ref = etabById[establishmentId];
   const [c] = (await db.execute(sql`select
       (select count(*) from programs where establishment_id = ${establishmentId} and active)::int formations,
-      (select count(*) from programs where establishment_id = ${establishmentId} and active and tuition_min is not null)::int avec_frais`)).rows as { formations: number; avec_frais: number }[];
-  // La campagne n'est plus exigée (décembre 2026) : le calendrier des candidatures (dates de l'école ou par défaut) suffit.
+      (select count(*) from programs where establishment_id = ${establishmentId} and active and tuition_min is not null)::int avec_frais,
+      (select count(*) from campaigns where establishment_id = ${establishmentId} and published and ends_at > now())::int campagnes`)).rows as { formations: number; avec_frais: number; campagnes: number }[];
+  // Campagne publiée pour l'année scolaire à venir (rentrée du calendrier des candidatures, ex. 2027-2028).
+  const { rentree } = await (await import("./calendrier-candidatures")).etatEcole(establishmentId);
   const criteres: { cle: string; libelle: string; ok: boolean; lien: string }[] = [
     { cle: "presentation", libelle: "Présentation de l'école", ok: !!(e?.description && e.description.length > 80), lien: "/etablissement/fiche/" },
     { cle: "contact", libelle: "E-mail et téléphone de contact", ok: !!(e?.email && e?.phone), lien: "/etablissement/fiche/" },
     { cle: "photos", libelle: "Photos du campus", ok: (e?.photos?.length ?? 0) > 0 || (ref?.photos?.length ?? 0) > 0, lien: "/etablissement/fiche/" },
     { cle: "formations", libelle: "Formations ouvertes aux candidatures", ok: c.formations > 0, lien: "/etablissement/formations/" },
     { cle: "frais", libelle: "Frais de scolarité de chaque formation", ok: c.formations > 0 && c.avec_frais === c.formations, lien: "/etablissement/formations/" },
+    { cle: "campagne", libelle: `Campagne de candidature ${rentree}-${rentree + 1}`, ok: c.campagnes > 0, lien: "/etablissement/campagnes/" },
     { cle: "dossier", libelle: "Pièces du dossier de candidature", ok: !!(e?.dossier?.pieces?.length || e?.dossier?.fiche), lien: "/etablissement/dossier/" },
   ];
   const score = Math.round((criteres.filter((x) => x.ok).length / criteres.length) * 100);
