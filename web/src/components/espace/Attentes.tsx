@@ -73,7 +73,7 @@ export function MesAttentes() {
         </div>
         <p className="text-sm text-ink-mute">Les écoles reconnues peuvent t&apos;inviter à candidater. Ton nom et tes coordonnées restent cachés tant que tu n&apos;acceptes pas une invitation. Tu peux arrêter à tout moment.</p>
         {f.visibleToSchools && f.mineur && !f.parentConsent && <Alert tone="warn" title="Accord de ton parent nécessaire">{f.parents ? "Tu as moins de 18 ans : ton parent a reçu une demande de confirmation dans son espace." : "Tu as moins de 18 ans : invite d'abord un parent depuis ton profil, il devra confirmer."}</Alert>}
-        {f.visibleToSchools && (!f.mineur || f.parentConsent) && <p className="flex items-center gap-1.5 text-sm font-bold text-[#0b7a3d]"><ShieldCheck size={15} />Tu es visible des établissements Premium.</p>}
+        {f.visibleToSchools && (!f.mineur || f.parentConsent) && <p className="flex items-center gap-1.5 text-sm font-bold text-[#0b7a3d]"><ShieldCheck size={15} />Tu es visible des établissements.</p>}
         {f.invitationsNonLues > 0 && <Link href="/espace/invitations" className="btn-ghost self-start text-[13px]"><MailOpen size={15} />{f.invitationsNonLues} invitation{f.invitationsNonLues > 1 ? "s" : ""} à lire</Link>}
       </section>
       <FormError error={a.error} />
