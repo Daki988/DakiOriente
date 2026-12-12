@@ -8,6 +8,7 @@ import { api } from "@/lib/api";
 import { useAction, useApi } from "@/hooks/useApi";
 import { VILLES_ETUDES, competences, pays, series } from "@/lib/data";
 import { PAYS_OPTIONS } from "@/lib/pays-origine";
+import { convertirDe, devisePays, formatMontant, symbole } from "@/lib/devises";
 import { profileCompletion } from "./completion";
 import { SuiviNavi } from "./SuiviNavi";
 import { ChoixLycee } from "@/components/shared/ChoixLycee";
@@ -36,6 +37,9 @@ export function Profile() {
     setF({ firstName: d.firstName, lastName: d.lastName, birthYear: d.birthYear ? String(d.birthYear) : "", country: d.country ?? "", city: d.city ?? "", level: p?.level ?? "", serie: p?.serie ?? "", currentSchool: p?.currentSchool ?? "", diploma: p?.diploma ?? "", goals: p?.goals ?? "", budgetAnnuel: p?.preferences.budgetAnnuel ? String(p.preferences.budgetAnnuel) : "", logementBudget: p?.preferences.logement?.budget ? String(p.preferences.logement.budget) : "", logementType: p?.preferences.logement?.type ?? "" });
     setSkills(p?.skills ?? []); setPrefVilles(p?.preferences.villes ?? []); setColoc(!!p?.preferences.logement?.colocation);
   }, [me.data]);
+  // Budget logement dans la devise du pays de l'élève (F CFA pour le Gabon), équivalent en dirhams affiché dessous.
+  const deviseLogement = devisePays(f.country) ?? "MAD";
+  const enMad = f.logementBudget ? convertirDe(Number(f.logementBudget), deviseLogement, "MAD") : null;
   const set = (k: string) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setF((x) => ({ ...x, [k]: e.target.value }));
   const completion = profileCompletion({ country: f.country, city: f.city, birthYear: f.birthYear, profile: { level: f.level, serie: f.serie, currentSchool: f.currentSchool, skills, preferences: { villes: prefVilles } } });
   // Séries détaillées pour les pays d'origine décrits dans le référentiel ; saisie libre pour les autres pays
@@ -51,7 +55,7 @@ export function Profile() {
       await api("/moi", { method: "PATCH", body: {
         firstName: f.firstName, lastName: f.lastName, birthYear: f.birthYear ? Number(f.birthYear) : undefined, country: f.country || undefined, city: f.city || undefined,
         level: f.level || undefined, serie: f.serie || undefined, currentSchool: f.currentSchool || undefined, diploma: f.diploma || undefined, goals: f.goals || undefined, skills,
-        preferences: { villes: prefVilles, logement: { budget: f.logementBudget ? Number(f.logementBudget) : undefined, type: f.logementType || undefined, colocation: coloc } },
+        preferences: { villes: prefVilles, logement: { budget: f.logementBudget ? Number(f.logementBudget) : undefined, devise: deviseLogement, type: f.logementType || undefined, colocation: coloc } },
       } });
       toast("Profil enregistré");
       me.reload();
@@ -96,7 +100,7 @@ export function Profile() {
           <Panel title="Préférences d'études et de logement" icon={KeyRound}>
             <Field label="Villes d'études envisagées (Maroc)">{() => <div className="flex flex-wrap gap-2">{VILLES_ETUDES.map((v) => { const on = prefVilles.includes(v); return <button type="button" key={v} onClick={() => setPrefVilles((s) => on ? s.filter((x) => x !== v) : [...s, v])} className={`chip px-3 py-1.5 ${on ? "bg-brand-600 text-white" : "bg-brand-50 text-brand-700"}`}>{v}</button>; })}</div>}</Field>
             <div className="grid gap-4 sm:grid-cols-3">
-              <Field label="Budget logement / mois">{(i) => <Input id={i} type="number" value={f.logementBudget ?? ""} onChange={set("logementBudget")} />}</Field>
+              <Field label={`Budget logement / mois (${symbole(deviseLogement)})`} hint={enMad ? `≈ ${formatMontant(enMad, "MAD")} par mois au Maroc` : undefined}>{(i) => <Input id={i} type="number" inputMode="numeric" value={f.logementBudget ?? ""} onChange={set("logementBudget")} placeholder={deviseLogement === "MAD" ? "Ex. 2500" : "Ex. 150000"} />}</Field>
               <Field label="Type de logement">{(i) => <Select id={i} value={f.logementType ?? ""} onChange={set("logementType")} placeholder="Indifférent" options={[["studio", "Studio"], ["chambre", "Chambre"], ["colocation", "Colocation"], ["residence", "Résidence"]]} />}</Field>
             </div>
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={coloc} onChange={(e) => setColoc(e.target.checked)} className="h-4 w-4 accent-brand-600" />J&apos;accepte la colocation</label>

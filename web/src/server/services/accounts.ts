@@ -235,7 +235,7 @@ export const profileSchema = z.object({
   goals: z.string().max(2000).optional(),
   preferences: z.object({
     pays: z.array(z.string()).optional(), villes: z.array(z.string()).optional(), budgetAnnuel: z.number().optional(), devise: z.string().optional(),
-    logement: z.object({ budget: z.number().optional(), type: z.string().optional(), colocation: z.boolean().optional() }).optional(),
+    logement: z.object({ budget: z.number().optional(), devise: z.string().max(3).optional(), type: z.string().optional(), colocation: z.boolean().optional() }).optional(),
   }).optional(),
 });
 

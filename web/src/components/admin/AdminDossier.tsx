@@ -14,7 +14,7 @@ import { AdminHeader, Flag, LoadError, ROLE_LABEL, ROLE_TONE } from "./shared";
 type Dossier = {
   incomplet: { partie: string; erreur: string }[];
   compte: { id: string; prenom: string; nom: string; email: string | null; telephone: string | null; role: string; statut: string; pays: string | null; ville: string | null; anneeNaissance: number | null; emailVerifie: boolean; telephoneVerifie: boolean; inscritLe: string; derniereConnexion: string | null; acquisition: Record<string, string> | null };
-  profil: null | { niveau: string | null; serie: string | null; etablissementActuel: string | null; diplome: string | null; domaine: string | null; interets: string[]; competences: string[]; projet: string | null; preferences: { pays?: string[]; villes?: string[]; budgetAnnuel?: number; devise?: string }; moyenne: number | null; mention: string | null; anneeBac: number | null; moyenneVerifiee: boolean; metiersVises: string[]; rentree: number | null; financement: Record<string, boolean>; visibleEcoles: boolean; riasec: { top: string[] } | null };
+  profil: null | { niveau: string | null; serie: string | null; etablissementActuel: string | null; diplome: string | null; domaine: string | null; interets: string[]; competences: string[]; projet: string | null; preferences: { pays?: string[]; villes?: string[]; budgetAnnuel?: number; devise?: string; logement?: { budget?: number; devise?: string; type?: string; colocation?: boolean } }; moyenne: number | null; mention: string | null; anneeBac: number | null; moyenneVerifiee: boolean; metiersVises: string[]; rentree: number | null; financement: Record<string, boolean>; visibleEcoles: boolean; riasec: { top: string[] } | null };
   tests: { top: string[]; le: string }[];
   liens: { id: string; sens: "enfant" | "parent"; relation: string; statut: string; consentement: string | null; personne: { id: string; prenom: string; nom: string; role: string } | null; invite: string | null }[];
   candidatures: { id: string; numero: string; statut: string; campus: string | null; soumise: string | null; decidee: string | null; creee: string; pieces: string[]; demandees: string[]; etablissementId: string; etablissement: string; sigle: string; ville: string; programme: string }[];
@@ -159,6 +159,7 @@ export function AdminDossier({ id }: { id: string }) {
               <Ligne k="Rentrée souhaitée" v={p.rentree} />
               <Ligne k="Villes souhaitées" v={p.preferences.villes?.join(", ")} />
               <Ligne k="Budget annuel" v={p.preferences.budgetAnnuel && `${p.preferences.budgetAnnuel.toLocaleString("fr-FR")} ${p.preferences.devise ?? "MAD"}`} />
+              <Ligne k="Budget logement / mois" v={p.preferences.logement?.budget && `${p.preferences.logement.budget.toLocaleString("fr-FR")} ${p.preferences.logement.devise === "XAF" || p.preferences.logement.devise === "XOF" ? "F CFA" : p.preferences.logement.devise ?? "(devise non précisée)"}`} />
               <Ligne k="Financement" v={Object.entries(p.financement ?? {}).filter(([, v]) => v).map(([k]) => FIN[k] ?? k).join(" · ")} />
               <Ligne k="Visible des écoles" v={p.visibleEcoles ? "Oui (vivier Premium)" : "Non"} />
             </dl>
