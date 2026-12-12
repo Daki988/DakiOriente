@@ -50,7 +50,7 @@ export function BlocCompletude({ c, link }: { c: CompletudeDash; link: (p: strin
           {!x.ok && <Link href={link(x.lien)} className="shrink-0 text-xs font-bold text-brand-600 hover:underline">Compléter</Link>}
         </li>
       ))}</ul>
-      <p className="mt-3 text-xs text-ink-mute">Une fiche complète (frais, photos, campagne ouverte, pièces du dossier) reçoit davantage de candidatures.</p>
+      <p className="mt-3 text-xs text-ink-mute">Une fiche complète (présentation, contact, photos, frais, pièces du dossier) reçoit davantage de candidatures.</p>
     </Panel>
   );
 }

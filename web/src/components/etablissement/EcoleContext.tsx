@@ -9,6 +9,7 @@ import { Input, Select } from "@/components/app/form";
 import { useUser } from "@/components/app/Session";
 import { useApi } from "@/hooks/useApi";
 import { ETAB_STATUS, type Etab, type Membership } from "./shared";
+import { setEcoleAdmin } from "@/lib/ecole-admin";
 
 type Ctx = {
   eid: string; etab: Etab; role: string | null; isAdmin: boolean;
@@ -38,6 +39,12 @@ export function EcoleProvider({ children }: { children: ReactNode }) {
   const [override, setOverride] = useState<Etab | null>(null);
 
   useEffect(() => { try { setPicked(localStorage.getItem(STORE)); } catch { /* stockage indisponible */ } }, []);
+  // Menu de l'école dans la barre latérale de l'administrateur (AppShell).
+  const adminSigle = isAdmin && adminEtab.data ? adminEtab.data.sigle || adminEtab.data.nom : null;
+  useEffect(() => { setEcoleAdmin(isAdmin && qEid && adminSigle ? { eid: qEid, sigle: adminSigle } : null); }, [isAdmin, qEid, adminSigle]);
+  useEffect(() => () => setEcoleAdmin(null), []);
+  const toutes = useApi<Etab[]>(isAdmin && qEid ? "/etablissements" : null);
+  const router = useRouter();
 
   const list = mine.data ?? [];
   const current: Membership | null = isAdmin
@@ -62,10 +69,11 @@ export function EcoleProvider({ children }: { children: ReactNode }) {
         <div className="mb-5 flex flex-col gap-3 rounded-2xl border border-[#e3dbff] bg-[#f8f6ff] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex min-w-0 items-center gap-2.5 text-sm">
             <Building2 size={18} className="shrink-0 text-[#6a3df0]" />
-            <span className="truncate">{isAdmin ? <>Vue administrateur · <b>{value.etab.nom}</b></> : <>Établissement géré : <b>{value.etab.sigle}</b></>}</span>
+            <span className="min-w-0">{isAdmin ? <><span className="block truncate">Vous gérez <b>{value.etab.nom}</b> pour le compte de l&apos;école</span><span className="block text-xs text-ink-mute">Mode accompagné : l&apos;école est prévenue de vos actions et peut reprendre la main.</span></> : <>Établissement géré : <b>{value.etab.sigle}</b></>}</span>
           </div>
           {isAdmin ? (
-            <Link href={pathname} className="text-sm font-bold text-[#6a3df0] hover:underline">Changer d&apos;établissement</Link>
+            toutes.data?.length ? <Select aria-label="Gérer une autre école" value={value.eid} onChange={(e) => router.push(`${pathname}?eid=${encodeURIComponent(e.target.value)}`)} options={[...toutes.data].sort((x, y) => (x.sigle || x.nom).localeCompare(y.sigle || y.nom, "fr")).map((x) => [x.id, `${x.sigle || x.nom} · ${x.ville}`])} className="py-2 sm:w-72" />
+              : <Link href={pathname} className="text-sm font-bold text-[#6a3df0] hover:underline">Changer d&apos;établissement</Link>
           ) : (
             <Select aria-label="Choisir l'établissement" value={value.eid} onChange={(e) => choose(e.target.value)} options={list.map((m) => [m.e.id, `${m.e.sigle} · ${m.e.ville}`])} className="py-2 sm:w-72" />
           )}

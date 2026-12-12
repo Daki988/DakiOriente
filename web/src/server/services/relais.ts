@@ -188,9 +188,13 @@ export async function listAssisted(admin: User) {
     attente: sql<number>`(select count(*) from applications a where a.establishment_id = ${schema.establishments.id} and a.status in ('soumise','paiement_confirme','en_verification','complet','en_traitement'))::int`,
     membres: sql<number>`(select count(*) from establishment_members m join users u on u.id = m.user_id where m.establishment_id = ${schema.establishments.id} and u.status = 'actif')::int` })
     .from(schema.establishments).orderBy(desc(schema.establishments.assisted), schema.establishments.sigle);
+  // Ce qui manque à chaque fiche (la première année, l'équipe tient la plupart des écoles en mode accompagné).
+  const { completude } = await import("./school-stats");
+  const avecFiche: (typeof ecoles[number] & { completude: Awaited<ReturnType<typeof completude>> })[] = [];
+  for (let i = 0; i < ecoles.length; i += 8) avecFiche.push(...await Promise.all(ecoles.slice(i, i + 8).map(async (e) => ({ ...e, completude: await completude(e.id) }))));
   const bailleurs = await db.select({ id: schema.users.id, firstName: schema.users.firstName, lastName: schema.users.lastName, city: schema.users.city, assisted: schema.landlords.assisted, company: schema.landlords.company,
     annonces: sql<number>`(select count(*) from housings h where h.landlord_id = ${schema.users.id} and h.status = 'publie')::int`,
     demandes: sql<number>`(select count(*) from bookings b where b.landlord_id = ${schema.users.id} and b.status = 'demande')::int` })
     .from(schema.landlords).innerJoin(schema.users, eq(schema.users.id, schema.landlords.userId)).where(ne(schema.users.status, "suspendu")).orderBy(desc(schema.landlords.assisted));
-  return { ecoles, bailleurs };
+  return { ecoles: avecFiche, bailleurs };
 }

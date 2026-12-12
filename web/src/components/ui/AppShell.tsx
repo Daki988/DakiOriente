@@ -5,13 +5,14 @@ import { AnimatePresence, motion } from "framer-motion";
 import {
   BarChart3, MapPin, Bell, Eye, BookOpen, Crown, Briefcase, Building2, Calculator, ChevronDown, Compass, FileCheck2, FileText, Folder, GraduationCap, Headset, House, KeyRound, LayoutDashboard, LogOut,
   Inbox, LifeBuoy, MailOpen, MailWarning, Megaphone, Menu, MessageCircle, MessagesSquare, ScrollText, Search, Send, Settings2, ShieldCheck, Sparkles, UserRound, Users, UsersRound, Wallet, X, Globe2, Bot, AlarmClock, CalendarClock, Presentation, type LucideIcon,
-  MessageSquareQuote, HandCoins, Landmark, BellRing, Gem, Handshake } from "lucide-react";
+  MessageSquareQuote, HandCoins, Landmark, BellRing, Gem, Handshake, ArrowLeft } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Brand, BrandMark } from "./Brand";
 import { SessionProvider } from "@/components/app/Session";
 import { DeviseProfil } from "@/components/ui/Devise";
 import { Avatar, ToastProvider } from "@/components/app/kit";
 import { api } from "@/lib/api";
+import { useEcoleAdmin } from "@/lib/ecole-admin";
 import type { ClientUser } from "@/server/session-ui";
 
 type Item = { href: string; Icon: LucideIcon; t: string; m?: string; badge?: "notif" | "msg"; group?: string };
@@ -54,8 +55,15 @@ const ROOTS = ["/espace", "/parent", "/etablissement", "/bailleur", "/admin", "/
 export function AppShell({ user, children }: { user: ClientUser | null; children: ReactNode }) {
   const path = usePathname();
   const router = useRouter();
-  const menu = user ? MENUS[user.role] : null;
+  // Administrateur qui gère une école (mode accompagné) : menu de l'école, liens gardant ?eid=.
+  const ecoleAdmin = useEcoleAdmin();
+  const gereEcole = user?.role === "admin" && !!ecoleAdmin && path.startsWith("/etablissement");
+  const menu = user ? (gereEcole ? { ...MENUS.etablissement, label: `Gestion · ${ecoleAdmin!.sigle}`, tint: "bg-ink text-white", items: [
+    { href: "/admin/accompagnement", Icon: ArrowLeft, t: "Retour au back-office" },
+    ...MENUS.etablissement.items.filter((i) => i.href.startsWith("/etablissement")).map((i) => ({ ...i, group: i.group ?? "Pour l'école" })),
+  ] } : MENUS[user.role]) : null;
   const items = menu?.items ?? GUEST;
+  const suffixe = (href: string) => (gereEcole && href.startsWith("/etablissement") ? `${href}${href.includes("?") ? "&" : "?"}eid=${encodeURIComponent(ecoleAdmin!.eid)}` : href);
   const tabs = menu ? menu.tabs.map((h) => items.find((i) => i.href === h)!).filter(Boolean) : GUEST.slice(0, 4);
   const [counts, setCounts] = useState({ notif: 0, msg: 0 });
   const [open, setOpen] = useState(false);
@@ -93,7 +101,7 @@ export function AppShell({ user, children }: { user: ClientUser | null; children
           return (
             <div key={href}>
               {head && <span className="mb-1 mt-3 block px-3.5 text-[11px] font-extrabold uppercase tracking-wider text-ink-mute">{head}</span>}
-              <Link href={href} onClick={onPick} aria-current={on ? "page" : undefined} className={`relative flex min-h-[42px] items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition ${on ? "text-brand-600" : "text-ink-soft hover:bg-[#f6f8fe]"}`}>
+              <Link href={suffixe(href)} onClick={onPick} aria-current={on ? "page" : undefined} className={`relative flex min-h-[42px] items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition ${on ? "text-brand-600" : "text-ink-soft hover:bg-[#f6f8fe]"}`}>
                 {on && <motion.span layoutId="side-pill" className="absolute inset-0 rounded-xl bg-brand-50" transition={{ type: "spring", stiffness: 400, damping: 32 }} />}
                 <Icon size={18} className="relative shrink-0" /><span className="relative truncate">{t}</span>
                 {n > 0 && <span className="relative ml-auto rounded-full bg-sun-400 px-2 text-xs font-bold text-ink">{n}</span>}
@@ -187,7 +195,7 @@ export function AppShell({ user, children }: { user: ClientUser | null; children
             const on = active(href);
             const n = badge ? counts[badge] : 0;
             return (
-              <Link key={href} href={href} aria-current={on ? "page" : undefined} className={`relative flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] font-bold ${on ? "text-brand-600" : "text-ink-mute"}`}>
+              <Link key={href} href={suffixe(href)} aria-current={on ? "page" : undefined} className={`relative flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] font-bold ${on ? "text-brand-600" : "text-ink-mute"}`}>
                 {on && <motion.span layoutId="mob-pill" className="absolute -top-1.5 h-1 w-8 rounded-full bg-brand-600" />}
                 <span className="relative"><Icon size={21} />{n > 0 && <span className="absolute -right-2.5 -top-1.5 min-w-[18px] rounded-full bg-sun-400 px-1 text-center text-[10px] leading-[18px] text-ink">{n}</span>}</span>
                 <span className="max-w-full truncate px-0.5">{m ?? t}</span>

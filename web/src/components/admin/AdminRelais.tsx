@@ -218,12 +218,13 @@ function DossierRelais({ ctx, onDone }: { ctx: Extract<Ctx, { type: "application
 }
 
 // ---------------------------------------------------------------- Mode accompagné et Premium
-type Acc = { ecoles: { id: string; nom: string; sigle: string; logo: string | null; ville: string; assisted: boolean; attente: number; membres: number; plan: string; premiumUntil: string | null }[]; bailleurs: { id: string; firstName: string; lastName: string; city: string | null; assisted: boolean; company: string | null; annonces: number; demandes: number }[] };
+type Acc = { ecoles: { id: string; nom: string; sigle: string; logo: string | null; ville: string; assisted: boolean; attente: number; membres: number; plan: string; premiumUntil: string | null; completude: { score: number; criteres: { cle: string; libelle: string; ok: boolean; lien: string }[] } }[]; bailleurs: { id: string; firstName: string; lastName: string; city: string | null; assisted: boolean; company: string | null; annonces: number; demandes: number }[] };
 
 export function AdminAccompagnement() {
   const toast = useToast();
   const r = useApi<Acc>("/admin/accompagnement");
   const cal = useApi<VueCalendrier>("/admin/calendrier-candidatures");
+  const [vue, setVue] = useState<"toutes" | "a_completer" | "accompagnees">("toutes");
   const [q, setQ] = useState("");
   // Lien d'une notification « Dossier à vérifier » : /admin/candidatures/?q=<numéro>
   useEffect(() => { const v = new URLSearchParams(window.location.search).get("q"); if (v) setQ(v); }, []);
@@ -232,29 +233,56 @@ export function AdminAccompagnement() {
   const premium = (e: Acc["ecoles"][number]) => (e.plan === "premium" && (!e.premiumUntil || new Date(e.premiumUntil) > new Date()) ? e : null);
   return (
     <div className="min-w-0">
-      <AdminHeader title="Mode accompagné" sub="Navigoal répond aux candidats et locataires à la place des comptes qui prennent la plateforme en main. Interrupteur manuel, sans bascule automatique." />
+      <AdminHeader title="Mode accompagné" sub="Navigoal tient la fiche, les formations, le calendrier et les dossiers des écoles qui ne prennent pas encore la plateforme en main. « Gérer l'école » ouvre son espace avec son menu ; chaque pièce manquante mène directement à la page à compléter." />
       <FormError error={a.error} />
       {r.error ? <LoadError error={r.error} reload={r.reload} /> : !r.data ? <Loading /> : (
         <div className="grid items-start gap-5 xl:grid-cols-[1.4fr_1fr]">
           <Panel title="Établissements" icon={Building2} action={<Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filtrer…" className="w-44 py-2" aria-label="Filtrer" />}>
-            <ul className="-mr-2 max-h-[70vh] divide-y divide-[#eef1f8] overflow-y-auto pr-2">
-              {r.data.ecoles.filter((e) => !q || `${e.sigle} ${e.nom} ${e.ville}`.toLowerCase().includes(q.toLowerCase())).map((e) => {
-                const p = premium(e);
-                const c = cal.data?.ecoles[e.id];
-                return (
-                  <li key={e.id} className="flex flex-wrap items-center gap-3 py-3">
-                    {e.logo ? <img src={e.logo} alt="" className="h-9 w-9 rounded-lg border border-slate-100 object-contain" /> : <Building2 size={20} className="text-ink-mute" />}
-                    <span className="min-w-0 flex-1"><b className="text-sm">{e.sigle}</b> <span className="text-xs text-ink-mute">· {e.ville}</span><span className="block text-xs text-ink-mute">{e.attente} dossier{e.attente > 1 ? "s" : ""} en cours · {e.membres ? `${e.membres} compte${e.membres > 1 ? "s" : ""}` : "aucun compte actif"}</span>
-                      {c && <Link href={`/etablissement/dossier/?eid=${e.id}#calendrier`} className={`mt-0.5 flex items-center gap-1 text-xs font-semibold ${c.ouvert ? "text-[#0b7a3d]" : "text-[#a55a00]"}`} title="Modifier les dates de candidature de l'école"><CalendarDays size={12} />{c.ouvert ? `Candidatures jusqu'au ${dateLongue(c.cloture)}` : `Fermées · ouverture le ${dateLongue(c.ouverture)}`}{c.personnalise ? " (dates de l'école)" : ""}</Link>}</span>
-                    <span className="flex items-center gap-2">
-                      <Link href="/admin/offres" className={`chip gap-1 px-2.5 py-1.5 ${p ? "bg-gradient-to-br from-[#ffd34a] to-[#f9a806] text-ink" : "bg-[#eef1f8] text-ink-mute"}`} title={p?.premiumUntil ? `Premium jusqu'au ${dateFr(p.premiumUntil)}` : "Gérer dans Offres et abonnements"}><Crown size={12} />{p ? "Premium" : "Gratuit"}</Link>
-                      <Chip tone={e.assisted ? "blue" : "grey"}>{e.assisted ? "Accompagné" : "Autonome"}</Chip>
-                      <Toggle on={e.assisted} label={`Mode accompagné ${e.sigle}`} onChange={(v) => basculer(`/admin/etablissements/${e.id}/accompagnement`, v, v ? `${e.sigle} : mode accompagné activé` : `${e.sigle} : dossiers rendus à l'école`)} />
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
+            {(() => {
+              const tous = r.data.ecoles;
+              const nb = { toutes: tous.length, a_completer: tous.filter((e) => e.completude.score < 100).length, accompagnees: tous.filter((e) => e.assisted).length };
+              const liste = tous.filter((e) => (vue === "toutes" || (vue === "a_completer" ? e.completude.score < 100 : e.assisted)) && (!q || `${e.sigle} ${e.nom} ${e.ville}`.toLowerCase().includes(q.toLowerCase())))
+                .sort((x, y) => (vue === "a_completer" ? x.completude.score - y.completude.score : 0));
+              return (<>
+                <div className="flex flex-wrap gap-2" role="tablist" aria-label="Vue des établissements">
+                  {([["toutes", "Toutes"], ["a_completer", "Fiches à compléter"], ["accompagnees", "En mode accompagné"]] as const).map(([k, l]) => (
+                    <button key={k} type="button" role="tab" aria-selected={vue === k} onClick={() => setVue(k)} className={`chip px-3 py-1.5 text-[13px] ${vue === k ? "bg-ink text-white" : "bg-[#eef1f8] text-ink-soft"}`}>{l} · {nb[k]}</button>
+                  ))}
+                </div>
+                <ul className="-mr-2 max-h-[70vh] divide-y divide-[#eef1f8] overflow-y-auto pr-2">
+                  {liste.map((e) => {
+                    const p = premium(e);
+                    const c = cal.data?.ecoles[e.id];
+                    const manque = e.completude.criteres.filter((x) => !x.ok);
+                    const eid = `eid=${encodeURIComponent(e.id)}`;
+                    return (
+                      <li key={e.id} className="flex flex-col gap-2 py-3">
+                        <div className="flex flex-wrap items-center gap-3">
+                          {e.logo ? <img src={e.logo} alt="" className="h-9 w-9 rounded-lg border border-slate-100 object-contain" /> : <Building2 size={20} className="text-ink-mute" />}
+                          <span className="min-w-[220px] flex-1"><b className="text-sm">{e.sigle}</b> <span className="text-xs text-ink-mute">· {e.ville}</span><span className="block text-xs text-ink-mute">{e.attente} dossier{e.attente > 1 ? "s" : ""} en cours · {e.membres ? `${e.membres} compte${e.membres > 1 ? "s" : ""}` : "aucun compte actif"}</span>
+                            {c && <Link href={`/etablissement/dossier/?${eid}#calendrier`} className={`mt-0.5 flex items-center gap-1 text-xs font-semibold ${c.ouvert ? "text-[#0b7a3d]" : "text-[#a55a00]"}`} title="Modifier les dates de candidature de l'école"><CalendarDays size={12} />{c.ouvert ? `Candidatures jusqu'au ${dateLongue(c.cloture)}` : `Fermées · ouverture le ${dateLongue(c.ouverture)}`}{c.personnalise ? " (dates de l'école)" : ""}</Link>}</span>
+                          <span className="flex flex-wrap items-center gap-2">
+                            <Link href={`/etablissement/?${eid}`} className="btn-primary min-h-[36px] px-3 py-1.5 text-[13px]"><PenSquare size={14} />Gérer l&apos;école</Link>
+                            <Link href="/admin/offres" className={`chip gap-1 px-2.5 py-1.5 ${p ? "bg-gradient-to-br from-[#ffd34a] to-[#f9a806] text-ink" : "bg-[#eef1f8] text-ink-mute"}`} title={p?.premiumUntil ? `Premium jusqu'au ${dateFr(p.premiumUntil)}` : "Gérer dans Offres et abonnements"}><Crown size={12} />{p ? "Premium" : "Gratuit"}</Link>
+                            <Chip tone={e.assisted ? "blue" : "grey"}>{e.assisted ? "Accompagné" : "Autonome"}</Chip>
+                            <Toggle on={e.assisted} label={`Mode accompagné ${e.sigle}`} onChange={(v) => basculer(`/admin/etablissements/${e.id}/accompagnement`, v, v ? `${e.sigle} : mode accompagné activé` : `${e.sigle} : dossiers rendus à l'école`)} />
+                          </span>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2 pl-12">
+                          <span className="flex items-center gap-2 text-xs font-bold" title="Complétude de la fiche">
+                            <span className="h-1.5 w-20 overflow-hidden rounded-full bg-[#eef1f8]"><span className={`block h-full rounded-full ${e.completude.score === 100 ? "bg-[#0b7a3d]" : e.completude.score >= 60 ? "bg-[#f9a806]" : "bg-[#b8213f]"}`} style={{ width: `${e.completude.score}%` }} /></span>
+                            Fiche {e.completude.score} %
+                          </span>
+                          {manque.length ? manque.map((x) => <Link key={x.cle} href={`${x.lien}?${eid}`} className="chip bg-[#fff4e0] px-2 py-1 text-[11px] font-semibold text-[#a55a00] hover:underline" title="Compléter pour l'école">+ {x.libelle}</Link>)
+                            : <span className="text-xs font-semibold text-[#0b7a3d]">Fiche complète</span>}
+                        </div>
+                      </li>
+                    );
+                  })}
+                  {!liste.length && <li className="py-6 text-center text-sm text-ink-mute">Aucun établissement dans cette vue.</li>}
+                </ul>
+              </>);
+            })()}
           </Panel>
           <div className="flex flex-col gap-5">
             <CalendrierDefaut vue={cal.data} onSaved={cal.reload} />
