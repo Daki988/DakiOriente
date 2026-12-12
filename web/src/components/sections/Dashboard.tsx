@@ -112,11 +112,13 @@ export function Dashboard() {
           </div>
         </div>
         <div className="flex flex-col gap-4">
+          {/* Bloc masqué tant qu'aucune campagne n'est ouverte. */}
+          {!!camps.data?.length && (<>
           <div className="card flex flex-col gap-3 p-5"><h2 className="text-lg font-extrabold">Échéances</h2>
             {(camps.data ?? []).slice(0, 4).map((c) => { const d = new Date(c.endsAt); return (
               <Link key={c.id} href={`/etablissements/${c.establishmentId}/`} className="flex items-center gap-3"><span className="flex w-12 flex-col items-center rounded-xl bg-brand-50 py-1.5"><b className="text-lg">{d.getDate()}</b><span className="text-[10px] font-bold uppercase">{d.toLocaleDateString("fr-FR", { month: "short" })}</span></span><span><b className="block text-[13px]">{c.title}</b><span className="text-xs text-ink-mute">{etabById[c.establishmentId]?.sigle} · clôture le {dateFr(c.endsAt)}</span></span></Link>); })}
-            {camps.data && !camps.data.length && <p className="text-sm text-ink-mute">Aucune campagne en cours pour l&apos;instant.</p>}
           </div>
+          </>)}
           <div className="card flex flex-col gap-3 bg-gradient-to-br from-white to-[#fff7dd] p-5"><div className="flex items-center gap-2.5"><span className="flex h-[38px] w-[38px] items-center justify-center rounded-[10px] bg-sun-400"><KeyRound size={18} /></span><b>Mon logement</b></div>
             {books.data?.length ? books.data.slice(0, 2).map((b) => <Link key={b.b.id} href={`/navilease/reservations/${b.b.id}`} className="flex items-center justify-between gap-2 rounded-xl bg-white p-3 text-[13px]"><span><b className="block">{b.h.title}</b><span className="text-ink-mute">{b.h.ville} · {b.b.number}</span></span><StatusBadge status={b.b.status} /></Link>)
               : <p className="text-[13px] text-ink-mute">{admitted ? `Admis·e à ${admitted.e.sigle} ? Trouve un logement vérifié à proximité.` : "Des logements vérifiés près de ton école, avec paiement protégé."}</p>}

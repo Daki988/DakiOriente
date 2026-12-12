@@ -193,11 +193,13 @@ export function Dashboard() {
         </div>
 
         <div className="flex flex-col gap-4">
+          {/* Bloc masqué tant qu'aucune campagne n'est ouverte. */}
+          {!!camps.data?.length && (<>
           <section className="card flex flex-col gap-3 p-4 sm:p-5"><h2 className="text-lg font-extrabold">Échéances des campagnes</h2>
             {(camps.data ?? []).slice(0, 4).map((c) => { const d = new Date(c.endsAt); return (
               <Link key={c.id} href={`/etablissements/${c.establishmentId}/`} className="flex items-center gap-3"><span className="flex w-12 shrink-0 flex-col items-center rounded-xl bg-brand-50 py-1.5"><b className="text-lg leading-tight">{d.getDate()}</b><span className="text-[10px] font-bold uppercase">{d.toLocaleDateString("fr-FR", { month: "short" })}</span></span><span className="min-w-0"><b className="block truncate text-[13px]">{c.title}</b><span className="text-xs text-ink-mute">{etabById[c.establishmentId]?.sigle} · clôture le {dateFr(c.endsAt)}</span></span></Link>); })}
-            {camps.data && !camps.data.length && <p className="text-sm text-ink-mute">Aucune campagne d&apos;admission ouverte pour l&apos;instant.</p>}
           </section>
+          </>)}
           <section className="card flex flex-col gap-3 bg-gradient-to-br from-white to-[#fff7dd] p-4 sm:p-5"><div className="flex items-center gap-2.5"><span className="flex h-[38px] w-[38px] items-center justify-center rounded-[10px] bg-sun-400"><KeyRound size={18} /></span><b>Mon logement</b></div>
             <p className="text-[13px] text-ink-mute">{admitted ? `Admis·e à ${admitted.e.sigle} ? Trouve un logement vérifié près de ton campus.` : "Des logements étudiants vérifiés près de ton futur établissement, avec paiement protégé."}</p>
             <Link href={admitted ? `/navilease/logements?etablissement=${admitted.e.id}` : "/navilease/logements"} className="btn-primary py-2.5">Voir sur Navilease</Link>
