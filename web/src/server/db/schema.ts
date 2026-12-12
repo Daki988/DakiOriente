@@ -262,6 +262,10 @@ export const applications = pgTable("applications", {
   // Tant qu'elle est vide, l'école ne voit pas la candidature.
   transmiseLe: timestamp("transmise_le", { withTimezone: true }),
   decidedAt: timestamp("decided_at", { withTimezone: true }),
+  // Choix de l'élève parmi ses admissions (une seule école par année) ; les autres vœux sont alors retirés.
+  choisieLe: timestamp("choisie_le", { withTimezone: true }),
+  // Attestation de pré-inscription ou d'inscription déposée par l'école pour l'école choisie.
+  attestation: jsonb("attestation").$type<{ documentId: string; nature: "preinscription" | "inscription"; le: string } | null>(),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 }, (t) => [index("applications_student_idx").on(t.studentId), index("applications_etab_idx").on(t.establishmentId, t.status)]);
@@ -274,6 +278,16 @@ export const applicationEvents = pgTable("application_events", {
   authorId: text("author_id").references(() => users.id),
   createdAt: createdAt(),
 });
+
+// Liste de vœux d'une année scolaire : clôturée quand l'élève soumet son dossier (un seul envoi à toutes les écoles),
+// rouvrable par l'équipe Navigoal.
+export const listesVoeux = pgTable("listes_voeux", {
+  eleveId: text("eleve_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  annee: text("annee").notNull(), // 2026-2027
+  clotureeLe: timestamp("cloturee_le", { withTimezone: true }),
+  rouverteLe: timestamp("rouverte_le", { withTimezone: true }),
+  rouvertePar: text("rouverte_par").references(() => users.id, { onDelete: "set null" }),
+}, (t) => [primaryKey({ columns: [t.eleveId, t.annee] })]);
 
 // ---------------------------------------------------------------- Accompagnement des élèves (décembre 2026)
 // Frais de traitement du dossier ou pack (Normal, Médium, Premium), valable 12 mois à compter du paiement.

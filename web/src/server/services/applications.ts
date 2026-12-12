@@ -82,12 +82,14 @@ export async function missingDocuments(a: typeof schema.applications.$inferSelec
  * avant de le transmettre à l'école (après règlement des frais de traitement ou d'un pack : voir accompagnement.ts).
  * Pièces complémentaires demandées par l'école : elles repartent directement à l'école.
  */
-export async function submitApplication(student: User, id: string) {
-  const a = await ownApplication(student, id);
+export async function submitApplication(student: User, id: string, opts: { groupe?: boolean } = {}) {
+  let a = await ownApplication(student, id);
   if (a.status !== "brouillon" && a.status !== "piece_demandee") throw new AppError("Candidature déjà envoyée.");
   await assertConsentIfMinor(student);
   // Premier envoi : seulement pendant les dates de candidature de l'école (un dossier déjà envoyé peut être complété).
   if (a.status === "brouillon") await (await import("./calendrier-candidatures")).verifierOuvert(a.establishmentId);
+  // Dossier unique : les pièces déposées par l'élève sont jointes d'office au vœu (sans les pièces retournées).
+  a = await attacherPieces(a);
   const missing = await missingDocuments(a);
   if (missing.length) { const { manquantes } = await piecesDeCandidature(a); throw new AppError(`Pièces manquantes : ${manquantes.map((m) => m.libelle).join(", ")}.`, 400, "pieces_manquantes"); }
   const [p] = await db.select().from(schema.programs).where(eq(schema.programs.id, a.programId));
@@ -110,19 +112,29 @@ export async function submitApplication(student: User, id: string) {
     await db.update(schema.applications).set({ status: "paiement_requis" }).where(eq(schema.applications.id, id));
     await addEvent(id, "paiement_requis", student.id, "Vœu envoyé : en attente des frais de dossier");
     const t = await tarifs();
-    await notify(student.id, { kind: "candidature_envoyee", title: `Vœu ${a.number} enregistré : frais de dossier à régler`, body: `${p.title} · ${e.nom}\nRègle les frais de dossier (${t.traitement.toLocaleString("fr-FR")} F CFA, une seule fois pour tes ${t.voeux} vœux de l'année) : un conseiller Navigoal vérifiera ensuite ton dossier avant de le transmettre aux écoles.`, link: "/espace/accompagnement" });
+    if (!opts.groupe) await notify(student.id, { kind: "candidature_envoyee", title: `Vœu ${a.number} enregistré : frais de dossier à régler`, body: `${p.title} · ${e.nom}\nRègle les frais de dossier (${t.traitement.toLocaleString("fr-FR")} F CFA, une seule fois pour tes ${t.voeux} vœux de l'année) : un conseiller Navigoal vérifiera ensuite ton dossier avant de le transmettre aux écoles.`, link: "/espace/accompagnement" });
     return { application: { ...a, status: "paiement_requis" as Status }, redirectUrl: null, paiementRequis: true };
   }
-  await versVerification(id, student.id, corrige ? "Pièces corrigées déposées" : undefined, { corrige, eleve: student, programme: p.title, ecole: e.nom });
+  await versVerification(id, student.id, corrige ? "Pièces corrigées déposées" : undefined, { corrige, eleve: student, programme: p.title, ecole: e.nom, silencieux: opts.groupe });
   return { application: { ...a, status: "verification_navigoal" as Status }, redirectUrl: null, paiementRequis: false };
 }
 
+/** Paiement des frais de dossier confirmé : tous les vœux qui l'attendaient passent en vérification (un seul message à l'équipe). */
+export async function versVerificationApresPaiement(eleveId: string) {
+  const attente = await db.select({ id: schema.applications.id, number: schema.applications.number }).from(schema.applications).where(and(eq(schema.applications.studentId, eleveId), eq(schema.applications.status, "paiement_requis")));
+  for (const d of attente) await versVerification(d.id, null, "Frais de dossier réglés", { silencieux: true });
+  if (!attente.length) return;
+  const [u] = await db.select({ f: schema.users.firstName, l: schema.users.lastName }).from(schema.users).where(eq(schema.users.id, eleveId));
+  await notifyEquipe(`Dossier à vérifier : ${u?.f ?? ""} ${u?.l ?? ""} (${attente.length} vœu${attente.length > 1 ? "x" : ""}, frais réglés)`, attente.map((d) => `n° ${d.number}`).join(", "), `/admin/candidatures/?q=${attente[0].number}`);
+}
+
 /** Le vœu passe en vérification par un conseiller Navigoal (après envoi par un élève couvert, ou après paiement). */
-export async function versVerification(id: string, actorId: string | null, note?: string, ctx?: { corrige?: boolean; eleve?: Pick<User, "firstName" | "lastName">; programme?: string; ecole?: string }) {
+export async function versVerification(id: string, actorId: string | null, note?: string, ctx?: { corrige?: boolean; eleve?: Pick<User, "firstName" | "lastName">; programme?: string; ecole?: string; silencieux?: boolean }) {
   const [a] = await db.update(schema.applications).set({ status: "verification_navigoal" })
     .where(and(eq(schema.applications.id, id), inArray(schema.applications.status, ["brouillon", "piece_demandee", "paiement_requis"]), isNull(schema.applications.transmiseLe))).returning();
   if (!a) return null;
   await addEvent(id, "verification_navigoal", actorId, note);
+  if (ctx?.silencieux) return a; // envoi groupé : un seul message pour toute la liste
   let { eleve, programme, ecole } = ctx ?? {};
   if (!eleve || !programme || !ecole) {
     const [r] = await db.select({ p: schema.programs.title, e: schema.establishments.nom, f: schema.users.firstName, l: schema.users.lastName }).from(schema.applications)
@@ -135,17 +147,137 @@ export async function versVerification(id: string, actorId: string | null, note?
   return a;
 }
 
-/** Envoie d'un coup toute la liste de vœux (brouillons complets) ; les vœux incomplets sont signalés. */
-export async function envoyerListe(student: User) {
-  const voeux = await db.select({ id: schema.applications.id, number: schema.applications.number, status: schema.applications.status, transmiseLe: schema.applications.transmiseLe }).from(schema.applications)
-    .where(and(eq(schema.applications.studentId, student.id), inArray(schema.applications.status, ["brouillon", "piece_demandee"]), isNull(schema.applications.transmiseLe)));
-  const envoyes: string[] = [], erreurs: { id: string; number: string; message: string }[] = [];
-  let paiementRequis = false;
-  for (const v of voeux) {
-    try { const r = await submitApplication(student, v.id); envoyes.push(v.id); if (r.paiementRequis) paiementRequis = true; }
-    catch (err) { erreurs.push({ id: v.id, number: v.number, message: err instanceof Error ? err.message : "Erreur" }); }
+/**
+ * Dossier unique (décembre 2026) : pièces jointes d'office à un vœu. Pour chaque pièce exigée, on garde la pièce déjà
+ * jointe si elle est utilisable, sinon la plus récente pièce de l'élève du bon type ; les pièces retournées sont retirées.
+ */
+export async function attacherPieces(a: typeof schema.applications.$inferSelect) {
+  const { pieces } = await piecesDeCandidature(a);
+  const mesDocs = await db.select({ id: schema.documents.id, type: schema.documents.type, scope: schema.documents.scope, status: schema.documents.status }).from(schema.documents)
+    .where(eq(schema.documents.ownerId, a.studentId)).orderBy(desc(schema.documents.createdAt));
+  const utilisables = mesDocs.filter((d) => d.status !== "refuse");
+  const garde = a.documentIds.filter((id) => utilisables.some((d) => d.id === id));
+  const ids = new Set(garde);
+  for (const pc of pieces) {
+    const ok = (d: { type: string; scope: string | null }) => d.type === pc.type && (pc.scope ? d.scope === pc.scope : true);
+    const plusRecente = utilisables.find(ok);
+    // Pièce redemandée (par l'équipe ou l'école) : la plus récente remplace celle qui était jointe.
+    if (plusRecente && (a.requestedDocuments.includes(pc.code) || a.requestedDocuments.includes(pc.type))) {
+      for (const d of utilisables) if (ok(d) && d.id !== plusRecente.id) ids.delete(d.id);
+      ids.add(plusRecente.id); continue;
+    }
+    if (utilisables.some((d) => ids.has(d.id) && ok(d))) continue;
+    if (plusRecente) ids.add(plusRecente.id);
   }
-  return { envoyes: envoyes.length, erreurs, paiementRequis };
+  const documentIds = [...ids];
+  if (documentIds.length === a.documentIds.length && documentIds.every((x, i) => x === a.documentIds[i])) return a;
+  const [u] = await db.update(schema.applications).set({ documentIds }).where(eq(schema.applications.id, a.id)).returning();
+  return u;
+}
+
+/**
+ * Soumission du dossier (liste de vœux clôturée) : tous les vœux en préparation partent ensemble, ou aucun.
+ * Chaque vœu est d'abord contrôlé (campus, dates de l'école, pièces) ; un seul manque bloque l'envoi et il est signalé.
+ * Puis la liste est clôturée pour l'année scolaire, et les frais de dossier sont demandés (ou le dossier part en
+ * vérification si l'élève les a déjà réglés). Les vœux retournés par l'équipe repartent aussi en vérification.
+ */
+export async function envoyerListe(student: User) {
+  const voeux = await db.select().from(schema.applications)
+    .where(and(eq(schema.applications.studentId, student.id), inArray(schema.applications.status, ["brouillon", "piece_demandee"]), isNull(schema.applications.transmiseLe)));
+  if (!voeux.length) throw new AppError("Ta liste de vœux est vide : ajoute au moins une formation.", 400, "liste_vide");
+  await assertConsentIfMinor(student);
+  const erreurs: { id: string; number: string; message: string }[] = [];
+  const { verifierOuvert } = await import("./calendrier-candidatures");
+  for (const v of voeux) {
+    try {
+      if (v.status === "brouillon") await verifierOuvert(v.establishmentId);
+      const a = await attacherPieces(v);
+      const { manquantes } = await piecesDeCandidature(a);
+      if (manquantes.length) throw new AppError(`Pièces manquantes : ${manquantes.map((m) => m.libelle).join(", ")}.`);
+      const [p] = await db.select({ campuses: schema.programs.campuses }).from(schema.programs).where(eq(schema.programs.id, v.programId));
+      if (p.campuses.length > 1 && !v.campus) throw new AppError("Choisis le campus de ce vœu.");
+    } catch (err) { erreurs.push({ id: v.id, number: v.number, message: err instanceof Error ? err.message : "Erreur" }); }
+  }
+  if (erreurs.length) return { envoyes: 0, erreurs, paiementRequis: false };
+  let paiementRequis = false;
+  for (const v of voeux) { const r = await submitApplication(student, v.id, { groupe: true }); if (r.paiementRequis) paiementRequis = true; }
+  const { cloturerListe, tarifs } = await import("./accompagnement");
+  if (voeux.some((v) => v.status === "brouillon")) await cloturerListe(student.id);
+  const n = voeux.length, s = n > 1 ? "x" : "";
+  if (paiementRequis) {
+    const t = await tarifs();
+    await notify(student.id, { kind: "candidature_envoyee", title: `Dossier soumis : ${n} vœu${s}, frais de dossier à régler`, body: `Règle les frais de dossier (${t.traitement.toLocaleString("fr-FR")} F CFA, une seule fois pour ta liste) puis dépose ta preuve de paiement : un conseiller Navigoal vérifiera ensuite ton dossier avant de l'envoyer à tes écoles.`, link: "/espace/accompagnement", channels: ["app", "email"] });
+    await prevenirParents(student.id, { title: `${student.firstName} a soumis son dossier (${n} vœu${s}) : frais de dossier à régler`, link: "/parent/accompagnement" });
+  } else {
+    await notify(student.id, { kind: "candidature_envoyee", title: `Dossier en vérification : ${n} vœu${s}`, body: "Un conseiller Navigoal vérifie ton dossier avant de l'envoyer aux écoles de ta liste.", link: "/espace/candidatures" });
+    await notifyEquipe(`Dossier à vérifier : ${student.firstName} ${student.lastName} (${n} vœu${s})`, voeux.map((v) => `n° ${v.number}`).join(", "), `/admin/candidatures/?q=${voeux[0].number}`);
+  }
+  return { envoyes: n, erreurs: [], paiementRequis };
+}
+
+/** Retirer un vœu de la liste avant l'envoi (il ne compte plus dans les 10 vœux de l'année). */
+export async function retirerVoeu(student: User, id: string) {
+  const a = await ownApplication(student, id);
+  if (a.status !== "brouillon" || a.submittedAt) throw new AppError("Ce vœu a déjà été envoyé : il ne peut plus être retiré de la liste.");
+  await db.delete(schema.applicationEvents).where(eq(schema.applicationEvents.applicationId, id));
+  await db.delete(schema.applications).where(eq(schema.applications.id, id));
+  await audit(student.id, "voeu_retire", "application", id);
+}
+
+/**
+ * Plusieurs admissions : l'élève choisit une seule école pour la suite (inscription, attestation). Ses autres vœux encore
+ * ouverts sont retirés (désistement) et les écoles concernées prévenues.
+ */
+export async function choisirEcole(student: User, id: string) {
+  const a = await ownApplication(student, id);
+  if (a.status !== "acceptee") throw new AppError("Tu peux choisir seulement une école qui t'a accepté·e.");
+  const deja = await db.select({ id: schema.applications.id }).from(schema.applications).where(and(eq(schema.applications.studentId, student.id), isNotNull(schema.applications.choisieLe)));
+  if (deja.some((x) => x.id !== id)) throw new AppError("Tu as déjà choisi ton école pour cette année.", 400, "deja_choisie");
+  if (a.choisieLe) return a;
+  const [u] = await db.update(schema.applications).set({ choisieLe: new Date() }).where(eq(schema.applications.id, id)).returning();
+  await addEvent(id, "acceptee", student.id, "Le candidat a choisi cette école pour la suite de ses démarches");
+  const [ecole] = await db.select({ nom: schema.establishments.nom }).from(schema.establishments).where(eq(schema.establishments.id, a.establishmentId));
+  const autres = await db.select().from(schema.applications).where(and(eq(schema.applications.studentId, student.id), sql`${schema.applications.id} <> ${id}`, sql`${schema.applications.status} not in ('refusee','desistee')`));
+  for (const o of autres) {
+    await db.update(schema.applications).set({ status: "desistee" }).where(eq(schema.applications.id, o.id));
+    await addEvent(o.id, "desistee", student.id, "Le candidat a choisi un autre établissement");
+    if (o.transmiseLe) await notifySchool(o.establishmentId, `Candidature ${o.number} : le candidat a choisi un autre établissement`, `/etablissement/candidatures/${o.id}`);
+  }
+  await notifySchool(a.establishmentId, `Candidature ${a.number} : le candidat a choisi votre école`, `/etablissement/candidatures/${id}`);
+  await prevenirParents(student.id, { title: `${student.firstName} a choisi ${ecole?.nom ?? "son école"}`, body: "La suite : inscription et attestation de l'école.", link: `/parent/candidatures/${id}` });
+  await audit(student.id, "ecole_choisie", "application", id, { retires: autres.map((o) => o.id) });
+  return u;
+}
+
+/** L'école choisie dépose l'attestation de pré-inscription ou d'inscription (PDF ou image), visible par l'élève et ses parents. */
+export async function deposerAttestation(user: User, id: string, nature: string, f: { name: string; bytes: Uint8Array }) {
+  const [a] = await db.select().from(schema.applications).where(eq(schema.applications.id, id));
+  if (!a || !a.transmiseLe) throw notFound("Candidature");
+  await assertMember(user, a.establishmentId);
+  if (a.status !== "acceptee" || !a.choisieLe) throw new AppError("L'attestation se dépose pour un candidat admis qui a choisi votre école.");
+  const n = nature === "inscription" ? "inscription" : "preinscription";
+  const [e] = await db.select({ nom: schema.establishments.nom, sigle: schema.establishments.sigle }).from(schema.establishments).where(eq(schema.establishments.id, a.establishmentId));
+  const libelle = `Attestation ${n === "inscription" ? "d'inscription" : "de pré-inscription"} · ${e.sigle}`;
+  const { uploadDocument } = await import("./documents");
+  const d = await uploadDocument({ id: a.studentId } as User, "attestation_admission", { name: f.name, bytes: f.bytes, label: libelle });
+  await db.update(schema.documents).set({ status: "valide" }).where(eq(schema.documents.id, d.id));
+  const attestation = { documentId: d.id, nature: n as "inscription" | "preinscription", le: new Date().toISOString() };
+  await db.update(schema.applications).set({ attestation }).where(eq(schema.applications.id, id));
+  await audit(user.id, "attestation_deposee", "application", id, { nature: n, documentId: d.id });
+  await notify(a.studentId, { kind: "statut_candidature", title: `${libelle} disponible`, body: `${e.nom} a déposé ton attestation : télécharge-la depuis ta candidature.`, link: `/espace/candidatures/${id}`, channels: ["app", "email", "sms"] });
+  await prevenirParents(a.studentId, { title: `${libelle} disponible pour votre enfant`, link: `/parent/candidatures/${id}` });
+  return { attestation };
+}
+
+/** Frais de dossier réglés et toutes les écoles ont refusé : l'élève et ses parents sont invités à voir un conseiller (sans frais). */
+async function inviterSiToutRefuse(studentId: string) {
+  const rows = await db.select({ s: schema.applications.status }).from(schema.applications).where(and(eq(schema.applications.studentId, studentId), isNotNull(schema.applications.transmiseLe)));
+  if (!rows.length || !rows.every((r) => r.s === "refusee" || r.s === "desistee") || !rows.some((r) => r.s === "refusee")) return;
+  const { estCouvert } = await import("./accompagnement");
+  if (!(await estCouvert(studentId))) return;
+  const title = "Aucune admission pour le moment : un conseiller Navigoal peut t'aider";
+  await notify(studentId, { kind: "conseiller", title, body: "Toutes tes écoles ont répondu par la négative. Prends rendez-vous, sans frais, avec un conseiller Navigoal pour trouver d'autres formations ou écoles et repartir.", link: "/espace/conseiller?sujet=refus", channels: ["app", "email", "sms"] });
+  await prevenirParents(studentId, { title: "Aucune admission pour votre enfant : un conseiller Navigoal peut vous aider", link: "/parent/conseiller?sujet=refus", channels: ["app", "email"] });
 }
 
 /** Équipe Navigoal : administrateurs (vérification des dossiers). */
@@ -182,18 +314,27 @@ export async function dossierConforme(admin: User, id: string) {
   const [a] = await db.select().from(schema.applications).where(eq(schema.applications.id, id));
   if (!a) throw notFound("Candidature");
   if (a.status !== "verification_navigoal") throw new AppError("Ce dossier n'est pas en vérification par l'équipe Navigoal.");
-  const { manquantes } = await piecesDeCandidature(a);
-  if (manquantes.length) throw new AppError(`Pièces manquantes ou retournées : ${manquantes.map((m) => m.libelle).join(", ")}.`);
-  if (a.documentIds.length) await db.update(schema.documents).set({ status: "valide" }).where(and(inArray(schema.documents.id, a.documentIds), eq(schema.documents.status, "depose")));
-  await audit(admin.id, "dossier_conforme", "application", id);
+  // Dossier unique : tous les vœux de l'élève en vérification partent ensemble, chacun vers son école.
+  const voeux = await db.select().from(schema.applications).where(and(eq(schema.applications.studentId, a.studentId), eq(schema.applications.status, "verification_navigoal"), isNull(schema.applications.transmiseLe)));
+  for (const v of voeux) {
+    const { manquantes } = await piecesDeCandidature(v);
+    if (manquantes.length) throw new AppError(`Vœu n° ${v.number} : pièces manquantes ou retournées (${manquantes.map((m) => m.libelle).join(", ")}).`);
+  }
+  const docIds = [...new Set(voeux.flatMap((v) => v.documentIds))];
+  if (docIds.length) await db.update(schema.documents).set({ status: "valide" }).where(and(inArray(schema.documents.id, docIds), eq(schema.documents.status, "depose")));
+  await audit(admin.id, "dossier_conforme", "application", id, { voeux: voeux.map((v) => v.id) });
   const { estCouvert } = await import("./accompagnement");
   if (!(await estCouvert(a.studentId))) {
     // Cas limite (frais annulés entre-temps) : le dossier repasse en attente de paiement.
-    await db.update(schema.applications).set({ status: "paiement_requis" }).where(eq(schema.applications.id, id));
-    await addEvent(id, "paiement_requis", admin.id, "Dossier vérifié : frais de dossier non réglés");
-    return { statut: "paiement_requis" as const };
+    for (const v of voeux) {
+      await db.update(schema.applications).set({ status: "paiement_requis" }).where(eq(schema.applications.id, v.id));
+      await addEvent(v.id, "paiement_requis", admin.id, "Dossier vérifié : frais de dossier non réglés");
+    }
+    return { statut: "paiement_requis" as const, transmis: 0 };
   }
-  return { statut: "soumise" as const, application: await transmettre(id, admin.id, "Dossier vérifié et complet : transmis à l'école") };
+  let application = null;
+  for (const v of voeux) { const t = await transmettre(v.id, admin.id, "Dossier vérifié et complet : transmis à l'école"); if (v.id === id) application = t; }
+  return { statut: "soumise" as const, application, transmis: voeux.length };
 }
 
 export const retourSchema = z.object({
@@ -217,13 +358,21 @@ export async function retournerPieces(admin: User, id: string, raw: z.input<type
   for (const p of i.pieces) retours.push(await retournerDocument(admin, p.documentId, p.motif));
   const types = [...new Set([...retours.map((d) => d.type), ...i.manquantes])];
   await db.update(schema.applications).set({ status: "piece_demandee", requestedDocuments: types }).where(eq(schema.applications.id, id));
+  // Dossier unique : les autres vœux de l'élève encore chez l'équipe repassent aussi en correction.
+  const autres = await db.select().from(schema.applications).where(and(eq(schema.applications.studentId, a.studentId), sql`${schema.applications.id} <> ${id}`, inArray(schema.applications.status, ["verification_navigoal", "paiement_requis"]), isNull(schema.applications.transmiseLe)));
+  for (const o of autres) {
+    const t = [...new Set([...retours.filter((d) => o.documentIds.includes(d.id)).map((d) => d.type), ...i.manquantes])];
+    if (!t.length && o.status === "paiement_requis") continue;
+    await db.update(schema.applications).set({ status: "piece_demandee", requestedDocuments: t }).where(eq(schema.applications.id, o.id));
+    await addEvent(o.id, "piece_demandee", admin.id, "Dossier à corriger (pièces communes à tous les vœux)");
+  }
   const { DOC_LABEL } = await import("./documents");
   const lignes = [...retours.map((d) => `• ${d.label ?? DOC_LABEL[d.type]} : ${d.motifRetour}`), ...i.manquantes.filter((t) => !retours.some((d) => d.type === t)).map((t) => `• ${DOC_LABEL[t]} : pièce manquante`)];
   const note = [i.note, ...lignes].filter(Boolean).join("\n");
   await addEvent(id, "piece_demandee", admin.id, note);
   await audit(admin.id, "pieces_retournees", "application", id, { retours: retours.map((d) => d.id), manquantes: i.manquantes });
   const title = `Candidature ${a.number} : ${retours.length ? "pièces à corriger" : "pièces à ajouter"}`;
-  await notify(a.studentId, { kind: "statut_candidature", title, body: `L'équipe Navigoal a vérifié ton dossier :\n${note}`, link: `/espace/candidatures/${id}`, channels: ["app", "email", "sms"] });
+  await notify(a.studentId, { kind: "statut_candidature", title, body: `L'équipe Navigoal a vérifié ton dossier :\n${note}`, link: "/espace/dossier", channels: ["app", "email", "sms"] });
   await prevenirParents(a.studentId, { title: `Candidature ${a.number} de votre enfant : pièces à corriger`, body: note, link: `/parent/candidatures/${id}` });
   return { statut: "piece_demandee" as const, retours: retours.length };
 }
@@ -315,6 +464,7 @@ export async function changeStatus(user: User, id: string, raw: z.input<typeof d
   await notify(a.studentId, { kind: "statut_candidature", title, body: msg ?? undefined, link: `/espace/candidatures/${id}`, channels: final || i.status === "piece_demandee" ? ["app", "email", "sms"] : ["app", "email"] });
   const parents = await db.select({ p: schema.guardianships.parentId }).from(schema.guardianships).where(and(eq(schema.guardianships.childId, a.studentId), eq(schema.guardianships.status, "actif")));
   for (const p of parents) if (p.p) await notify(p.p, { kind: "statut_candidature", title, link: `/parent/candidatures/${id}` });
+  if (i.status === "refusee") await inviterSiToutRefuse(a.studentId);
   // L'école est prévenue de chaque action de l'équipe Navigoal sur ses dossiers.
   if (user.role === "admin") await notifySchool(a.establishmentId, `Équipe Navigoal · candidature ${a.number} passée à « ${STATUS_LABEL[i.status]} »`, `/etablissement/candidatures/${id}`);
 }

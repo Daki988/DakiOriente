@@ -7,9 +7,11 @@ import { lieuTexte, lieuxActifs } from "./lieux-rendez-vous";
 import { notify } from "./notifications";
 
 type User = typeof schema.users.$inferSelect;
-export const appointmentSchema = z.object({ topic: z.string().trim().min(3).max(300), preferredAt: z.coerce.date().optional(), channel: z.enum(["visio", "telephone", "whatsapp", "presentiel"]).default("visio"), lieuId: z.string().trim().max(40).optional(), notes: z.string().max(2000).optional(), moyen: z.string().trim().max(30).optional(), telephone: z.string().trim().max(30).optional(), objet: z.enum(["conseil", "navitravel", "pack"]).default("conseil") });
+export const appointmentSchema = z.object({ topic: z.string().trim().min(3).max(300), preferredAt: z.coerce.date().optional(), channel: z.enum(["visio", "telephone", "whatsapp", "presentiel"]).default("visio"), lieuId: z.string().trim().max(40).optional(), notes: z.string().max(2000).optional(), moyen: z.string().trim().max(30).optional(), telephone: z.string().trim().max(30).optional(), objet: z.enum(["conseil", "navitravel", "pack", "refus"]).default("conseil") });
 /** Sujet d'un rendez-vous pour découvrir les packs d'accompagnement (gratuit). */
 export const SUJET_PACKS = "Packs d'accompagnement";
+/** Sujet proposé à un élève qui a réglé ses frais de dossier et n'a reçu que des refus (gratuit). */
+export const SUJET_REFUS = "Aucune admission : trouver une solution";
 export const CANAUX: Record<string, string> = { visio: "visio", telephone: "téléphone", whatsapp: "WhatsApp", presentiel: "en présentiel" };
 
 /**
@@ -27,12 +29,28 @@ export async function tarifRdv(user: User) {
   return { prix: inclus ? 0 : t.rdv.prix, prixNormal: t.rdv.prix, dureeMin: t.rdv.dureeMin, devise: t.devise, inclus };
 }
 
+async function refusePartout(user: User) {
+  const ids = [user.id];
+  if (user.role === "parent") ids.push(...(await db.select({ c: schema.guardianships.childId }).from(schema.guardianships).where(and(eq(schema.guardianships.parentId, user.id), eq(schema.guardianships.status, "actif")))).map((k) => k.c).filter((c): c is string => !!c));
+  for (const id of ids) {
+    const rows = await db.select({ s: schema.applications.status, t: schema.applications.transmiseLe }).from(schema.applications).where(eq(schema.applications.studentId, id));
+    const envoyes = rows.filter((r) => r.t);
+    if (envoyes.length && envoyes.some((r) => r.s === "refusee") && envoyes.every((r) => r.s === "refusee" || r.s === "desistee")) return true;
+  }
+  return false;
+}
+
 export async function requestAppointment(student: User, raw: z.input<typeof appointmentSchema>) {
   if (!["eleve", "etudiant", "parent"].includes(student.role)) throw forbidden();
   const { lieuId, moyen, telephone, objet, ...i } = appointmentSchema.parse(raw);
   // Demande de devis NaviTravel : sans frais (ce n'est pas une séance de conseil d'orientation).
   if (objet === "navitravel" && !i.topic.startsWith("NaviTravel")) throw new AppError("Demande NaviTravel invalide.");
   if (objet === "pack" && !i.topic.startsWith(SUJET_PACKS)) throw new AppError("Demande de rendez-vous « packs » invalide.");
+  if (objet === "refus") {
+    if (!i.topic.startsWith(SUJET_REFUS)) throw new AppError("Demande de rendez-vous invalide.");
+    // Sans frais seulement pour l'élève (ou le parent d'un élève) dont toutes les candidatures transmises ont été refusées.
+    if (!(await refusePartout(student))) throw new AppError("Ce rendez-vous sans frais est réservé aux élèves qui n'ont reçu que des refus.", 403, "refus_requis");
+  }
   let lieu: typeof schema.appointments.$inferInsert["lieu"] = null;
   if (i.channel === "presentiel") {
     const lieux = await lieuxActifs();
@@ -41,7 +59,7 @@ export async function requestAppointment(student: User, raw: z.input<typeof appo
     lieu = l;
   }
   // Devis NaviTravel et présentation des packs : sans frais (ce ne sont pas des séances de conseil d'orientation).
-  const t = objet === "navitravel" || objet === "pack" ? { prix: 0, devise: "XAF", inclus: null, dureeMin: 0 } : await tarifRdv(student);
+  const t = objet === "navitravel" || objet === "pack" || objet === "refus" ? { prix: 0, devise: "XAF", inclus: null, dureeMin: 0 } : await tarifRdv(student);
   if (t.prix > 0 && !moyen) throw new AppError("Choisis un moyen de paiement pour réserver ton rendez-vous.", 400, "paiement_requis");
   const [a] = await db.insert(schema.appointments).values({ studentId: student.id, ...i, lieu, prix: t.prix, devise: t.devise, inclusPack: t.inclus, status: t.prix > 0 ? "paiement_requis" : "demande" }).returning();
   if (t.prix > 0) {

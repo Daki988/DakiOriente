@@ -185,7 +185,7 @@ export default async function EtabPage(props: { params: Promise<{ id: string }> 
           <div className="grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap">
             <Link href={compare} className="btn-ghost justify-center px-3 sm:px-5"><Scale size={16} /> Comparer</Link>
             <Link href={`/devis/?etab=${e.id}`} className="btn-ghost justify-center px-3 sm:px-5"><Calculator size={16} /> <span>Devis<span className="hidden min-[360px]:inline"> parents</span></span></Link>
-            <Link href={`/espace/candidatures/nouvelle?etab=${e.id}${fid ? `&formation=${fid}` : ""}`} className="btn-primary btn-shine order-first col-span-2 justify-center sm:order-none">Candidater <ArrowRight size={16} /></Link>
+            <Link href={`/espace/candidatures/nouvelle?etab=${e.id}${fid ? `&formation=${fid}` : ""}`} className="btn-primary btn-shine order-first col-span-2 justify-center sm:order-none">Ajouter à ma liste de vœux <ArrowRight size={16} /></Link>
           </div>
         </Reveal>
         <Reveal delay={0.1}><PhotoGallery e={e} /></Reveal>
@@ -304,7 +304,7 @@ export default async function EtabPage(props: { params: Promise<{ id: string }> 
           </div>
         </aside>
       </div>
-      <QuestionWhatsApp sujet={`l'établissement ${e.nom}`} cta={{ href: `/espace/candidatures/nouvelle?etab=${e.id}${fid ? `&formation=${fid}` : ""}`, label: "Candidater" }} />
+      <QuestionWhatsApp sujet={`l'établissement ${e.nom}`} cta={{ href: `/espace/candidatures/nouvelle?etab=${e.id}${fid ? `&formation=${fid}` : ""}`, label: "Ajouter à ma liste de vœux" }} />
     </>
   );
 }

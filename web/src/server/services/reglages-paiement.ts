@@ -13,6 +13,8 @@ export type Reglages = {
   stripe: { actif: boolean; publishableKey: string; secretKey: string | null; webhookSecret: string | null };
   especes: { actif: boolean; instructions: string; delaiJours: number };
   virement: { actif: boolean; instructions: string; delaiJours: number };
+  /** Mobile money par transfert vers le numéro du cabinet (sans passerelle) : preuve déposée, validation par l'équipe. */
+  mobileMoney: { actif: boolean; instructions: string; delaiJours: number };
 };
 const CLE = "paiements";
 export const DEFAUT: Reglages = {
@@ -20,6 +22,7 @@ export const DEFAUT: Reglages = {
   stripe: { actif: false, publishableKey: "", secretKey: null, webhookSecret: null },
   especes: { actif: true, instructions: "Bureau OAPS Consulting Group, quartier Glass, Libreville. Du lundi au vendredi, de 9 h à 17 h. Indiquez la référence du paiement.", delaiJours: 7 },
   virement: { actif: false, instructions: "", delaiJours: 10 },
+  mobileMoney: { actif: false, instructions: "", delaiJours: 7 },
 };
 
 let cache: { at: number; r: Reglages } | null = null;
@@ -33,6 +36,7 @@ export async function reglages(): Promise<Reglages> {
     stripe: { ...DEFAUT.stripe, ...v.stripe, secretKey: dechiffrer(v.stripe?.secretKey), webhookSecret: dechiffrer(v.stripe?.webhookSecret) },
     especes: { ...DEFAUT.especes, ...v.especes },
     virement: { ...DEFAUT.virement, ...v.virement },
+    mobileMoney: { ...DEFAUT.mobileMoney, ...v.mobileMoney },
   };
   cache = { at: Date.now(), r };
   return r;
@@ -48,6 +52,7 @@ export async function vueAdmin(admin: User) {
     stripe: { ...r.stripe, secretKey: fin(r.stripe.secretKey), webhookSecret: fin(r.stripe.webhookSecret) },
     especes: r.especes,
     virement: r.virement,
+    mobileMoney: r.mobileMoney,
     webhooks: { ebilling: `${app}/api/paiements/webhook/ebilling`, stripe: `${app}/api/paiements/webhook/stripe` },
     recette: process.env.PAYMENTS_MODE === "sandbox",
   };
@@ -64,6 +69,8 @@ export const reglagesSchema = z.object({
   especes: z.object({ actif: z.boolean(), instructions: z.string().trim().min(10).max(800), delaiJours: z.coerce.number().int().min(1).max(60) }),
   // Coordonnées bancaires du cabinet (titulaire, banque, RIB ou IBAN, mention à indiquer).
   virement: z.object({ actif: z.boolean(), instructions: z.string().trim().max(800), delaiJours: z.coerce.number().int().min(1).max(60) }).default(DEFAUT.virement),
+  // Numéros Airtel Money / Moov Money du cabinet, nom du titulaire, mention à indiquer.
+  mobileMoney: z.object({ actif: z.boolean(), instructions: z.string().trim().max(800), delaiJours: z.coerce.number().int().min(1).max(60) }).default(DEFAUT.mobileMoney),
 });
 
 export async function enregistrer(admin: User, raw: unknown) {
@@ -77,6 +84,7 @@ export async function enregistrer(admin: User, raw: unknown) {
     stripe: { ...i.stripe, secretKey: garde(i.stripe.secretKey, ancien.stripe?.secretKey), webhookSecret: garde(i.stripe.webhookSecret, ancien.stripe?.webhookSecret) },
     especes: i.especes,
     virement: i.virement,
+    mobileMoney: i.mobileMoney,
   };
   if (value.virement.actif && value.virement.instructions.length < 10) throw new AppError("Pour accepter les virements, indiquez les coordonnées bancaires (titulaire, banque, RIB ou IBAN).");
   if (value.ebilling.actif && (!value.ebilling.username || !value.ebilling.sharedKey)) throw new AppError("Pour activer le mobile money, renseignez l'identifiant et la clé partagée E-Billing.");

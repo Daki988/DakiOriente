@@ -8,11 +8,11 @@ import { api } from "@/lib/api";
 import { useAction, useApi } from "@/hooks/useApi";
 import { AdminHeader, LoadError, Reveal, pct, qs } from "./shared";
 
-type P = { id: string; reference: string; kind: string; amount: number; currency: string; provider: string; method: string; status: string; escrow: string; meta: { description?: string } & Record<string, unknown>; paidAt: string | null; createdAt: string };
+type P = { id: string; reference: string; kind: string; amount: number; currency: string; provider: string; method: string; status: string; escrow: string; meta: { description?: string; preuve?: { documentId: string; nom: string; le: string } } & Record<string, unknown>; paidAt: string | null; createdAt: string };
 type Row = { p: P; payer: { firstName: string; lastName: string } };
 
 export const KIND: Record<string, string> = { frais_candidature: "Frais de dossier", reservation: "Réservation (1er loyer)", caution: "Dépôt de garantie", loyer: "Loyer", service: "Frais de service Navilease" };
-const METHOD: Record<string, string> = { especes: "Espèces", mobile_money_afrique: "Mobile money", airtel_money: "Airtel Money", moov_money: "Moov Money", orange_money: "Orange Money", wave: "Wave", free_money: "Free Money", inwi_money: "inwi money", carte: "Carte bancaire", virement: "Virement", agence: "Cash Plus / Wafacash" };
+const METHOD: Record<string, string> = { especes: "Espèces en agence", mobile_money: "Mobile money (transfert)", mobile_money_afrique: "Mobile money", airtel_money: "Airtel Money", moov_money: "Moov Money", orange_money: "Orange Money", wave: "Wave", free_money: "Free Money", inwi_money: "inwi money", carte: "Carte bancaire", virement: "Virement", agence: "Cash Plus / Wafacash" };
 const STATUTS: [string, string][] = [["reussi", "Payé"], ["en_attente", "En attente"], ["initie", "Initié"], ["echoue", "Échoué"], ["rembourse", "Remboursé"], ["annule", "Annulé"]];
 const ESCROW: [string, string][] = [["bloque", "En séquestre"], ["libere", "Versé"], ["rembourse", "Remboursé"], ["litige", "Gelé (litige)"], ["aucun", "Sans séquestre"]];
 
@@ -26,7 +26,7 @@ export function AdminPaiements() {
   const all = useApi<Row[]>("/admin/paiements");
   const list = useApi<Row[]>(`/admin/paiements${qs({ statut, sequestre, type })}`);
   const rows = useMemo(() => all.data ?? [], [all.data]);
-  const aValider = useMemo(() => rows.filter((r) => (r.p.method === "especes" || r.p.method === "virement") && r.p.status === "en_attente" && ["especes", "sandbox"].includes(r.p.provider)), [rows]);
+  const aValider = useMemo(() => rows.filter((r) => ["especes", "virement", "mobile_money"].includes(r.p.method) && r.p.status === "en_attente" && ["especes", "sandbox"].includes(r.p.provider)), [rows]);
   const toast = useToast();
   const [cible, setCible] = useState<{ r: Row; recu: boolean } | null>(null);
   const [v, setV] = useState({ numeroRecu: "", montantRecu: "", note: "" });
@@ -72,14 +72,16 @@ export function AdminPaiements() {
             <Reveal i={3}><Kpi icon={RotateCcw} tone="rose" label="Remboursements" value={k.refunds} sub="paiements ou séquestres remboursés" /></Reveal>
           </div>
 
-          <Panel title="Espèces et virements à valider" icon={Banknote} action={<Chip tone={aValider.length ? "sun" : "grey"}>{aValider.length}</Chip>}>
-            {aValider.length === 0 ? <p className="text-sm text-ink-mute">Aucun paiement en espèces en attente.</p> : (
+          <Panel title="Paiements à valider (espèces, virements, mobile money)" icon={Banknote} action={<Chip tone={aValider.length ? "sun" : "grey"}>{aValider.length}</Chip>}>
+            {aValider.length === 0 ? <p className="text-sm text-ink-mute">Aucun paiement en attente de validation.</p> : (
               <Table rows={aValider} rowKey={(r) => r.p.id} empty="" cols={[
                 { h: "Référence", c: (r) => <b className="whitespace-nowrap text-brand-700">{r.p.reference}</b> },
                 { h: "Payeur", c: (r) => <span className="whitespace-nowrap font-semibold">{r.payer.firstName} {r.payer.lastName}</span> },
                 { h: "Objet", c: (r) => <span className="block max-w-[240px] truncate">{r.p.meta?.description ?? KIND[r.p.kind] ?? r.p.kind}</span> },
                 { h: "Montant", className: "text-right", c: (r) => <b className="whitespace-nowrap">{money(r.p.amount, r.p.currency)}</b> },
+                { h: "Moyen", c: (r) => <span className="whitespace-nowrap">{METHOD[r.p.method] ?? r.p.method}</span> },
                 { h: "Demandé le", c: (r) => <span className="whitespace-nowrap text-ink-mute">{dateFr(r.p.createdAt, true)}</span> },
+                { h: "Preuve", c: (r) => r.p.meta?.preuve ? <a href={`/api/documents/${r.p.meta.preuve.documentId}/fichier`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 whitespace-nowrap text-[13px] font-bold text-brand-600"><FileDown size={15} />Voir la preuve</a> : <span className="text-xs text-ink-mute">pas encore</span> },
                 { h: <span className="sr-only">Actions</span>, className: "text-right", c: (r) => <span className="flex justify-end gap-2"><Button icon={CheckCircle2} onClick={() => ouvrir(r, true)}>Reçu</Button><Button variant="ghost" icon={XCircle} onClick={() => ouvrir(r, false)}>Refuser</Button></span> },
               ]} />
             )}

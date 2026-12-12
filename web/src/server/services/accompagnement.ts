@@ -10,7 +10,7 @@
 // (gratuit pour ce sujet) et sont activés par l'équipe avec le montant convenu. L'offre n'apparaît qu'en fin de parcours
 // (frais réglés ou admission), jamais à l'entrée.
 // Réglages : /admin/packs (table app_settings, clé « accompagnement_tarifs »).
-import { and, count, desc, eq, gt, gte, inArray } from "drizzle-orm";
+import { and, count, desc, eq, gt, gte, inArray, isNotNull, ne, or } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "../db";
 import { audit } from "../lib/audit";
@@ -81,17 +81,41 @@ export async function rdvInclus(eleveId: string) {
   return m === "medium" || m === "premium" ? m : null;
 }
 
-/** Vœux de l'année scolaire : candidatures créées depuis le 1er septembre (brouillons compris). */
+/** Vœux de l'année scolaire : candidatures créées depuis le 1er septembre (brouillons compris, vœux retirés avant l'envoi exclus). */
 export async function voeuxUtilises(eleveId: string) {
   const [r] = await db.select({ n: count() }).from(schema.applications)
-    .where(and(eq(schema.applications.studentId, eleveId), gte(schema.applications.createdAt, anneeScolaire().debut)));
+    .where(and(eq(schema.applications.studentId, eleveId), gte(schema.applications.createdAt, anneeScolaire().debut),
+      or(ne(schema.applications.status, "desistee"), isNotNull(schema.applications.submittedAt))));
   return Number(r?.n ?? 0);
 }
 
-/** Refuse un vœu de plus que le plafond de l'année scolaire. */
+/** Liste de vœux de l'année : clôturée le jour où l'élève soumet son dossier (un seul envoi à toutes ses écoles). */
+export async function listeCloturee(eleveId: string) {
+  const [r] = await db.select().from(schema.listesVoeux).where(and(eq(schema.listesVoeux.eleveId, eleveId), eq(schema.listesVoeux.annee, anneeScolaire().libelle)));
+  return r?.clotureeLe ?? null;
+}
+
+export async function cloturerListe(eleveId: string) {
+  const annee = anneeScolaire().libelle, now = new Date();
+  await db.insert(schema.listesVoeux).values({ eleveId, annee, clotureeLe: now }).onConflictDoUpdate({ target: [schema.listesVoeux.eleveId, schema.listesVoeux.annee], set: { clotureeLe: now } });
+}
+
+/** Équipe Navigoal : rouvrir la liste d'un élève (vœux refusés, changement de projet…), motif obligatoire. */
+export async function rouvrirListe(admin: User, eleveId: string, raw: { motif?: unknown }) {
+  if (admin.role !== "admin") throw forbidden();
+  const motif = z.string().trim().min(3, "Indiquez le motif de la réouverture.").max(300).parse(raw.motif);
+  const annee = anneeScolaire().libelle;
+  await db.update(schema.listesVoeux).set({ clotureeLe: null, rouverteLe: new Date(), rouvertePar: admin.id }).where(and(eq(schema.listesVoeux.eleveId, eleveId), eq(schema.listesVoeux.annee, annee)));
+  await audit(admin.id, "liste_voeux_rouverte", "user", eleveId, { annee, motif });
+  await notify(eleveId, { kind: "accompagnement", title: "Ta liste de vœux est rouverte", body: `L'équipe Navigoal a rouvert ta liste de vœux ${annee} : tu peux ajouter des formations puis soumettre ton dossier pour elles.`, link: "/espace/candidatures", channels: ["app", "email"] });
+  return { ok: true };
+}
+
+/** Refuse un vœu de plus que le plafond de l'année scolaire, ou après la clôture de la liste. */
 export async function verifierQuota(eleveId: string) {
+  if (await listeCloturee(eleveId)) throw new AppError(`Ta liste de vœux ${anneeScolaire().libelle} est clôturée : ton dossier a été soumis à l'équipe Navigoal. Un conseiller peut la rouvrir si besoin.`, 400, "liste_cloturee");
   const [t, n] = await Promise.all([tarifs(), voeuxUtilises(eleveId)]);
-  if (n >= t.voeux) throw new AppError(`Ta liste de vœux est complète : ${t.voeux} formations au plus pour l'année scolaire ${anneeScolaire().libelle}. Retire un brouillon pour en ajouter un autre.`, 400, "voeux_max");
+  if (n >= t.voeux) throw new AppError(`Ta liste de vœux est complète : ${t.voeux} formations au plus pour l'année scolaire ${anneeScolaire().libelle}. Retire un vœu pour en ajouter un autre.`, 400, "voeux_max");
 }
 
 async function verifierEleve(viewer: User, eleveId: string) {
@@ -119,6 +143,7 @@ export async function offre(viewer: User, eleveId: string) {
     fraisDossier: { prix: t.traitement, voeux: t.voeux, utilises: await voeuxUtilises(eleveId) },
     couverture: { formule: c.meilleure, nom: c.meilleure ? FORMULE_INFO[c.meilleure].nom : null, expireLe: c.expireLe },
     paiementEnCours: enAttente[0] ? { formule: enAttente[0].formule, reference: enAttente[0].paymentReference, montant: enAttente[0].montant } : null,
+    listeCloturee: await listeCloturee(eleveId),
     dossiersEnAttente: apps.filter((a) => a.status === "paiement_requis").length,
     packsVisibles, packs: packsVisibles ? packsInfo() : [],
   };
@@ -128,7 +153,7 @@ export async function offre(viewer: User, eleveId: string) {
 export async function offrePublique() {
   const t = await tarifs();
   const annee = anneeScolaire();
-  return { devise: t.devise, rdv: t.rdv, anneeScolaire: annee.libelle, finAnnee: annee.fin, fraisDossier: { prix: t.traitement, voeux: t.voeux, utilises: 0 }, couverture: { formule: null, nom: null, expireLe: null }, paiementEnCours: null, dossiersEnAttente: 0, packsVisibles: false, packs: [] };
+  return { devise: t.devise, rdv: t.rdv, anneeScolaire: annee.libelle, finAnnee: annee.fin, fraisDossier: { prix: t.traitement, voeux: t.voeux, utilises: 0 }, couverture: { formule: null, nom: null, expireLe: null }, paiementEnCours: null, listeCloturee: null, dossiersEnAttente: 0, packsVisibles: false, packs: [] };
 }
 
 /** Règlement des frais de dossier : crée la ligne puis lance le paiement. Les packs ne se commandent pas en ligne. */
@@ -137,6 +162,8 @@ export async function commander(viewer: User, eleveId: string, raw: { formule?: 
   if (viewer.role === "admin") throw new AppError("Un administrateur ne paie pas pour un élève : utilisez l'activation manuelle.", 403);
   if ((raw.formule ?? "traitement") !== "traitement") throw new AppError("Les packs se discutent avec un conseiller Navigoal : prends rendez-vous depuis la page Conseiller.", 400, "pack_sur_rendez_vous");
   const moyen = z.string().trim().min(2).max(30).parse(raw.moyen);
+  // Frais de dossier : mobile money, virement ou espèces en agence (pas de carte).
+  if (moyen === "carte") throw new AppError("Frais de dossier : règle par mobile money, par virement ou en espèces en agence.", 400, "moyen");
   const telephone = raw.telephone ? z.string().trim().max(30).parse(raw.telephone) : null;
   if (await estCouvert(eleveId)) throw new AppError("Tes frais de dossier sont déjà réglés pour cette année scolaire.");
   const t = await tarifs();
@@ -174,9 +201,8 @@ export async function activer(accompagnementId: string, adminId: string | null) 
   const parents = await db.select({ p: schema.guardianships.parentId }).from(schema.guardianships).where(and(eq(schema.guardianships.childId, a.eleveId), eq(schema.guardianships.status, "actif")));
   for (const p of parents) if (p.p && p.p !== a.payeurId) await notify(p.p, { kind: "accompagnement", title: a.formule === "traitement" ? "Frais de dossier de votre enfant reçus" : `${info.nom} activé pour votre enfant`, link: `/parent/accompagnement?eleve=${a.eleveId}` });
   // Les vœux envoyés qui n'attendaient que le paiement passent en vérification.
-  const { versVerification } = await import("./applications");
-  const attente = await db.select({ id: schema.applications.id }).from(schema.applications).where(and(eq(schema.applications.studentId, a.eleveId), eq(schema.applications.status, "paiement_requis")));
-  for (const d of attente) await versVerification(d.id, null, "Frais de dossier réglés");
+  const { versVerificationApresPaiement } = await import("./applications");
+  await versVerificationApresPaiement(a.eleveId);
   return a;
 }
 

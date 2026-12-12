@@ -3,18 +3,20 @@ import Link from "@/components/ui/Link";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { Banknote, CheckCircle2, CreditCard, Download, Lock, RefreshCw, ShieldCheck, Smartphone, XCircle } from "lucide-react";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Brand } from "@/components/ui/Brand";
 import { Alert, Button, Loading, dateFr, money } from "@/components/app/kit";
+import { FileDrop, FormError } from "@/components/app/form";
 import { api, apiUrl } from "@/lib/api";
 import { Prix } from "@/components/ui/Devise";
 import { useSession } from "@/components/app/Session";
 import { useAction, useApi } from "@/hooks/useApi";
 import { useMontant } from "@/components/ui/Devise";
 
-type P = { simulation?: boolean; especes?: { instructions: string; delaiJours: number }; reference: string; kind: string; amount: number; currency: string; method: string; status: string; escrow: string; provider: string; applicationId: string | null; bookingId: string | null; payerId: string; meta: { description?: string; escrow?: boolean; telephone?: string; expireLe?: string; lienPaiement?: string }; paidAt: string | null; createdAt: string };
-const LIBELLES: Record<string, string> = { airtel_money: "Airtel Money", moov_money: "Moov Money", carte: "Carte bancaire", especes: "Espèces au cabinet", mobile_money_afrique: "Mobile money", virement: "Virement bancaire" };
+type P = { simulation?: boolean; especes?: { instructions: string; delaiJours: number }; reference: string; kind: string; amount: number; currency: string; method: string; status: string; escrow: string; provider: string; applicationId: string | null; bookingId: string | null; payerId: string; meta: { description?: string; escrow?: boolean; telephone?: string; expireLe?: string; lienPaiement?: string; preuve?: { documentId: string; nom: string; le: string } }; paidAt: string | null; createdAt: string };
+const LIBELLES: Record<string, string> = { airtel_money: "Airtel Money", moov_money: "Moov Money", carte: "Carte bancaire", especes: "Espèces en agence", mobile_money_afrique: "Mobile money", mobile_money: "Mobile money (transfert)", virement: "Virement bancaire" };
+const MANUELS = ["especes", "virement", "mobile_money"];
 
 /** Page de paiement : bac à sable (confirmation simulée) ou retour de l'agrégateur, puis reçu (maquette 25). */
 export function PaymentPage({ reference }: { reference: string }) {
@@ -34,7 +36,7 @@ export function PaymentPage({ reference }: { reference: string }) {
   const relancer = () => relance.run(async () => { await api(`/paiements/${reference}/relancer`, { body: {} }); });
   const session = useSession();
   // Frais de dossier réglés par l'étudiant : retour à l'étape « Confirmation » de sa candidature ; par le parent : à son espace.
-  const back = p.data?.applicationId ? (session?.role === "parent" ? "/parent" : `/espace/candidatures/nouvelle?id=${p.data.applicationId}&etape=confirmation`) : p.data?.bookingId ? `/navilease/reservations/${p.data.bookingId}` : "/";
+  const back = p.data?.kind === "accompagnement" ? (session?.role === "parent" ? "/parent/accompagnement" : "/espace/candidatures") : p.data?.applicationId ? (session?.role === "parent" ? "/parent" : `/espace/candidatures/${p.data.applicationId}`) : p.data?.bookingId ? `/navilease/reservations/${p.data.bookingId}` : "/";
   const confirm = (ok: boolean) => a.run(async () => { await api(`/paiements/${reference}/simulation`, { body: { succes: ok } }); await p.reload(); });
 
   return (
@@ -60,20 +62,23 @@ export function PaymentPage({ reference }: { reference: string }) {
                 <div className="card flex flex-col gap-3 rounded-3xl p-6">
                   <div className="flex items-center gap-3"><span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-sun-100 text-[#a55a00]"><Smartphone size={22} /></span><span><b className="block">{label}</b><span className="text-[13px] text-ink-mute">Paiement enregistré, en attente de validation.</span></span></div>
                   <Alert tone="info" title="Validation par l'équipe Navigoal">Le paiement en ligne n&apos;est pas encore activé : l&apos;équipe Navigoal vous indique comment régler (virement, mobile money) puis confirme la réception. Vous êtes prévenu par e-mail.</Alert>
+                  {MANUELS.includes(p.data.method) && session?.id === p.data.payerId && <Preuve reference={reference} preuve={p.data.meta.preuve} onDone={p.reload} />}
                 </div>
               ) : p.data.status === "en_attente" && p.data.provider === "sandbox" ? (
                 <div className="card flex flex-col gap-4 rounded-3xl p-6">
                   <div className="flex items-center gap-3"><span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-sun-100 text-[#a55a00]"><Smartphone size={22} /></span><span><b className="block">{label}</b><span className="text-[13px] text-ink-mute">{p.data.method === "especes" ? "Paiement au bureau, confirmé ensuite par l'équipe Navigoal." : p.data.method === "virement" ? "Virement sur le compte du cabinet, confirmé à réception par l'équipe Navigoal." : p.data.method === "carte" ? "Paiement par carte sur la page sécurisée." : "Une demande de confirmation est envoyée sur ton téléphone."}</span></span></div>
+                  {MANUELS.includes(p.data.method) && session?.id === p.data.payerId && <Preuve reference={reference} preuve={p.data.meta.preuve} onDone={p.reload} />}
                   <Alert tone="warn" title="Mode recette">Les paiements sont simulés tant que le compte de l&apos;agrégateur n&apos;est pas activé : confirme ou refuse la transaction ci-dessous.</Alert>
                   <div className="flex flex-col gap-2 sm:flex-row"><Button className="flex-1" loading={a.pending} onClick={() => confirm(true)}><ShieldCheck size={17} />Confirmer le paiement</Button><Button variant="ghost" className="flex-1" disabled={a.pending} onClick={() => confirm(false)}><XCircle size={17} />Refuser</Button></div>
                   {a.error && <p className="text-sm font-semibold text-[#b8213f]">{a.error}</p>}
                 </div>
               ) : p.data.status === "en_attente" && p.data.provider === "especes" ? (
                 <div className="card flex flex-col gap-4 rounded-3xl p-6">
-                  <div className="flex items-center gap-3"><span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#e8f8ef] text-[#0b7a3d]"><Banknote size={22} /></span><span><b className="block">{p.data.method === "virement" ? "Paiement par virement bancaire" : "Paiement en espèces au cabinet"}</b><span className="text-[13px] text-ink-mute">À régler{p.data.meta.expireLe ? ` avant le ${dateFr(p.data.meta.expireLe)}` : ""}, puis validé par l&apos;équipe Navigoal.</span></span></div>
-                  <div className="rounded-2xl border-2 border-dashed border-brand-200 bg-brand-50 p-4 text-center"><span className="block text-xs font-bold uppercase text-ink-mute">{p.data.method === "virement" ? "Référence à indiquer dans le libellé du virement" : "Référence à donner au guichet"}</span><b className="text-2xl tracking-wide text-brand-700">{p.data.reference}</b><span className="mt-1 block text-sm font-bold">{money(p.data.amount, p.data.currency)}</span></div>
+                  <div className="flex items-center gap-3"><span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#e8f8ef] text-[#0b7a3d]"><Banknote size={22} /></span><span><b className="block">{p.data.method === "virement" ? "Paiement par virement bancaire" : p.data.method === "mobile_money" ? "Paiement par mobile money (transfert)" : "Paiement en espèces en agence"}</b><span className="text-[13px] text-ink-mute">À régler{p.data.meta.expireLe ? ` avant le ${dateFr(p.data.meta.expireLe)}` : ""}, puis validé par l&apos;équipe Navigoal.</span></span></div>
+                  <div className="rounded-2xl border-2 border-dashed border-brand-200 bg-brand-50 p-4 text-center"><span className="block text-xs font-bold uppercase text-ink-mute">{p.data.method === "virement" ? "Référence à indiquer dans le libellé du virement" : p.data.method === "mobile_money" ? "Référence à indiquer dans le motif du transfert" : "Référence à donner au guichet"}</span><b className="text-2xl tracking-wide text-brand-700">{p.data.reference}</b><span className="mt-1 block text-sm font-bold">{money(p.data.amount, p.data.currency)}</span></div>
                   {p.data.especes && <p className="whitespace-pre-line text-sm">{p.data.especes.instructions}</p>}
-                  <Alert tone="info" title="Et ensuite ?">Dès que l&apos;équipe confirme la réception, tu es prévenu par e-mail et ton reçu est disponible ici.</Alert>
+                  {session?.id === p.data.payerId && <Preuve reference={reference} preuve={p.data.meta.preuve} onDone={p.reload} />}
+                  <Alert tone="info" title="Et ensuite ?">Dès que l&apos;équipe confirme la réception, tu es prévenu par e-mail et ton reçu est disponible ici.{p.data.kind === "accompagnement" ? " Un conseiller vérifie alors ton dossier." : ""}</Alert>
                 </div>
               ) : p.data.status === "en_attente" && p.data.provider === "stripe" ? (
                 <div className="card flex flex-col gap-4 rounded-3xl p-6">
@@ -102,6 +107,22 @@ export function PaymentPage({ reference }: { reference: string }) {
           </div>
         )}
       </main>
+    </div>
+  );
+}
+
+/** Preuve de paiement (reçu de l'agence, avis de virement, capture du transfert) : envoyée à l'équipe Navigoal pour confirmation. */
+function Preuve({ reference, preuve, onDone }: { reference: string; preuve?: { documentId: string; nom: string; le: string }; onDone: () => void }) {
+  const [ouvert, setOuvert] = useState(!preuve);
+  const a = useAction();
+  return (
+    <div className="flex flex-col gap-2 rounded-2xl border border-[#eef1f8] p-4">
+      <b className="text-sm">Preuve de paiement</b>
+      {preuve ? <p className="flex items-start gap-2 text-[13px] text-[#0b7a3d]"><CheckCircle2 size={16} className="mt-0.5 shrink-0" /><span>Preuve envoyée le {dateFr(preuve.le, true)} ({preuve.nom}) : l&apos;équipe Navigoal confirme la réception sous peu.</span></p>
+        : <p className="text-[13px] text-ink-mute">Une fois le paiement effectué, dépose ici le reçu de l&apos;agence, l&apos;avis de virement ou la capture du transfert mobile money.</p>}
+      {preuve && !ouvert && <button type="button" onClick={() => setOuvert(true)} className="self-start text-[13px] font-bold text-brand-600">Remplacer la preuve</button>}
+      {ouvert && <FileDrop type="autre" libelle={`Preuve de paiement ${reference}`} compact onUploaded={(doc) => a.run(async () => { await api(`/paiements/${reference}/preuve`, { body: { documentId: doc.id } }); setOuvert(false); onDone(); })} />}
+      <FormError error={a.error} />
     </div>
   );
 }

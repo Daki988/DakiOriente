@@ -54,8 +54,8 @@ export async function readDocument(viewer: User, id: string) {
   if (!ok && viewer.role === "etablissement") {
     const etabs = (await db.select({ e: schema.establishmentMembers.establishmentId }).from(schema.establishmentMembers).where(eq(schema.establishmentMembers.userId, viewer.id))).map((x) => x.e);
     if (etabs.length) {
-      const apps = await db.select({ ids: schema.applications.documentIds }).from(schema.applications).where(and(eq(schema.applications.studentId, d.ownerId), inArray(schema.applications.establishmentId, etabs), isNotNull(schema.applications.transmiseLe)));
-      ok = apps.some((a) => a.ids.includes(d.id));
+      const apps = await db.select({ ids: schema.applications.documentIds, att: schema.applications.attestation }).from(schema.applications).where(and(eq(schema.applications.studentId, d.ownerId), inArray(schema.applications.establishmentId, etabs), isNotNull(schema.applications.transmiseLe)));
+      ok = apps.some((a) => a.ids.includes(d.id) || a.att?.documentId === d.id);
     }
   }
   if (!ok && viewer.role === "bailleur") {

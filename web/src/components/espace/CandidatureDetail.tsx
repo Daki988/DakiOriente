@@ -72,21 +72,31 @@ export function CandidatureDetail({ id, asParent = false }: { id: string; asPare
       {app.status === "piece_demandee" && (
         <motion.div initial={{ y: -16, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="mb-5">
           {app.transmiseLe ? (
-            <Alert tone="error" title={`Pièce demandée par ${e.sigle} : ${app.requestedDocuments.map(docLabel).join(", ")}`} action={asParent ? undefined : <Link href={`/espace/candidatures/nouvelle?id=${id}`} className="btn bg-[#d42a50] py-2.5 text-white"><Upload size={16} />Déposer la pièce</Link>}>
+            <Alert tone="error" title={`Pièce demandée par ${e.sigle} : ${app.requestedDocuments.map(docLabel).join(", ")}`} action={asParent ? undefined : <Link href="/espace/dossier" className="btn bg-[#d42a50] py-2.5 text-white"><Upload size={16} />Déposer la pièce</Link>}>
               {app.decisionNote ?? "Ajoute la pièce puis renvoie ton dossier pour poursuivre l'étude de ta candidature."}
             </Alert>
           ) : (
-            <Alert tone="error" title="L'équipe Navigoal te demande de corriger ton dossier" action={asParent ? undefined : <Link href={`/espace/candidatures/nouvelle?id=${id}`} className="btn bg-[#d42a50] py-2.5 text-white"><Upload size={16} />Corriger mon dossier</Link>}>
+            <Alert tone="error" title="L'équipe Navigoal te demande de corriger ton dossier" action={asParent ? undefined : <Link href="/espace/dossier" className="btn bg-[#d42a50] py-2.5 text-white"><Upload size={16} />Corriger mon dossier</Link>}>
               <ul className="mt-1 flex list-disc flex-col gap-1 pl-5">
                 {retournees.map((doc) => <li key={doc.id}><b>{doc.label || docLabel(doc.type)}</b> : {doc.motifRetour}</li>)}
                 {app.requestedDocuments.filter((t) => !retournees.some((r) => r.type === t)).map((t) => <li key={t}><b>{docLabel(t)}</b> : pièce manquante</li>)}
               </ul>
-              <span className="mt-2 block">Dépose les nouvelles pièces puis renvoie ton dossier : il sera vérifié à nouveau.</span>
+              <span className="mt-2 block">Remplace ces pièces dans ton dossier, puis renvoie-le depuis ta liste de vœux : il sera vérifié à nouveau, sans nouveaux frais.</span>
             </Alert>
           )}
         </motion.div>
       )}
-      {app.status === "acceptee" && <div className="mb-6"><ScolaritePaiement applicationId={id} ecole={e.sigle} /></div>}
+      {app.status === "acceptee" && !app.choisieLe && (
+        <div className="mb-5"><Alert tone="success" title={`${e.nom} t'accepte !`} action={asParent ? undefined : <Link href="/espace/candidatures" className="btn-primary py-2.5">Choisir mon école</Link>}>
+          {asParent ? "Votre enfant doit choisir une seule école parmi ses admissions pour poursuivre ses démarches." : "Choisis une seule école parmi tes admissions, depuis ta liste de candidatures : tes démarches (inscription, attestation) se poursuivent avec elle."}
+        </Alert></div>
+      )}
+      {app.status === "acceptee" && app.choisieLe && (
+        <div className="mb-5"><Alert tone="success" title={app.attestation ? `Attestation ${app.attestation.nature === "inscription" ? "d'inscription" : "de pré-inscription"} disponible` : `${asParent ? "École choisie" : "Ton école"} : ${e.nom}`} action={app.attestation ? <a href={apiUrl(`/documents/${app.attestation.documentId}/fichier`)} className="btn-primary py-2.5"><Download size={16} />Télécharger</a> : undefined}>
+          {app.attestation ? `Déposée par ${e.sigle} le ${dateFr(app.attestation.le)}.` : `${e.sigle} te transmettra ton attestation de pré-inscription ou d'inscription selon ses conditions (souvent après le premier paiement de la scolarité).`}
+        </Alert></div>
+      )}
+      {app.status === "acceptee" && app.choisieLe && <div className="mb-6"><ScolaritePaiement applicationId={id} ecole={e.sigle} /></div>}
       <div className="grid items-start gap-6 xl:grid-cols-[1fr_1fr_360px]">
         <Panel title="Suivi du dossier" icon={ListChecks} action={<span className="chip bg-[#e8f8ef] text-[#0b7a3d]">{steps.filter((s) => s.state === "done").length} / {steps.length} étapes</span>}>
           <Timeline steps={steps} />

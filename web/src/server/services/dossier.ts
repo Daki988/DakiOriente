@@ -158,3 +158,68 @@ export async function dossierZip(viewer: User, applicationId: string) {
   }
   return { data: zip(files), nom: `dossier-${a.number}-${slug(`${s.f}-${s.l}`)}.zip` };
 }
+
+// ---------------------------------------------------------------- Dossier unique de l'élève (décembre 2026)
+/**
+ * « Mon dossier » : un seul dossier pour toute la liste de vœux. Pièces exigées par l'ensemble des écoles de la liste
+ * (sans doublon), la pièce déposée pour chacune (la plus récente utilisable), les pièces retournées avec leur motif,
+ * les fiches de candidature des écoles, la lettre de motivation commune et les vœux qui attendent encore un campus.
+ * Vœux pris en compte : en préparation ou à corriger, pas encore chez l'école.
+ */
+export async function dossierEleve(student: User) {
+  const voeux = await db.select({ a: schema.applications, p: schema.programs, e: schema.establishments }).from(schema.applications)
+    .innerJoin(schema.programs, eq(schema.programs.id, schema.applications.programId))
+    .innerJoin(schema.establishments, eq(schema.establishments.id, schema.applications.establishmentId))
+    .where(and(eq(schema.applications.studentId, student.id), inArray(schema.applications.status, ["brouillon", "piece_demandee", "paiement_requis", "verification_navigoal"]), sql`${schema.applications.transmiseLe} is null`));
+  const docs = await db.select().from(schema.documents).where(eq(schema.documents.ownerId, student.id)).orderBy(sql`${schema.documents.createdAt} desc`);
+  const usable = docs.filter((d) => d.status !== "refuse");
+  const pieces = new Map<string, PieceRequise & { ecoles: string[] }>();
+  const fiches: { etablissement: string; sigle: string; fiche: NonNullable<ReturnType<typeof ficheDe>> }[] = [];
+  for (const v of voeux) {
+    for (const pc of piecesRequises(v.e, v.p.requiredDocuments, v.a.requestedDocuments)) {
+      const cur = pieces.get(pc.code);
+      if (cur) { if (!cur.ecoles.includes(v.e.sigle)) cur.ecoles.push(v.e.sigle); cur.obligatoire ||= pc.obligatoire; }
+      else pieces.set(pc.code, { ...pc, ecoles: [v.e.sigle] });
+    }
+    const f = ficheDe(v.e);
+    if (f && !fiches.some((x) => x.etablissement === v.e.id)) fiches.push({ etablissement: v.e.id, sigle: v.e.sigle, fiche: f });
+  }
+  const correspond = (pc: PieceRequise, d: { type: string; scope: string | null }) => d.type === pc.type && (pc.scope ? d.scope === pc.scope : true);
+  const joints = new Set(voeux.flatMap((v) => v.a.documentIds));
+  const liste = [...pieces.values()].map((pc) => {
+    const doc = usable.find((d) => correspond(pc, d)) ?? null;
+    const retour = !doc ? docs.find((d) => d.status === "refuse" && joints.has(d.id) && correspond(pc, d)) ?? null : null;
+    const pick = (d: typeof docs[number] | null) => d && { id: d.id, fileName: d.fileName, createdAt: d.createdAt, status: d.status, motifRetour: d.motifRetour };
+    return { code: pc.code, libelle: pc.libelle, type: pc.type, scope: pc.scope, obligatoire: pc.obligatoire, ecole: pc.ecole, ecoles: pc.ecoles, doc: pick(doc), retour: pick(retour) };
+  });
+  const enPreparation = voeux.filter((v) => v.a.status === "brouillon" || v.a.status === "piece_demandee");
+  // Pièces demandées par une école après la transmission : à déposer puis à renvoyer à cette école seulement.
+  const chezEcole = await db.select({ a: schema.applications, p: schema.programs, e: schema.establishments }).from(schema.applications)
+    .innerJoin(schema.programs, eq(schema.programs.id, schema.applications.programId))
+    .innerJoin(schema.establishments, eq(schema.establishments.id, schema.applications.establishmentId))
+    .where(and(eq(schema.applications.studentId, student.id), eq(schema.applications.status, "piece_demandee"), sql`${schema.applications.transmiseLe} is not null`));
+  const demandesEcoles = chezEcole.map((v) => {
+    const demandees = piecesRequises(v.e, [], v.a.requestedDocuments).filter((pc) => pc.type !== "fiche_candidature" || v.a.requestedDocuments.includes(pc.code));
+    const voulues = demandees.filter((pc) => v.a.requestedDocuments.includes(pc.code) || v.a.requestedDocuments.includes(pc.type));
+    return { id: v.a.id, number: v.a.number, programme: v.p.title, etablissement: { id: v.e.id, nom: v.e.nom, sigle: v.e.sigle },
+      pieces: voulues.map((pc) => { const d = usable.find((x) => correspond(pc, x) && x.createdAt > v.a.transmiseLe!) ?? null; return { code: pc.code, libelle: pc.libelle, type: pc.type, scope: pc.scope, doc: d && { id: d.id, fileName: d.fileName, createdAt: d.createdAt } }; }) };
+  });
+  return {
+    demandesEcoles,
+    voeux: voeux.map((v) => ({ id: v.a.id, number: v.a.number, status: v.a.status, programme: v.p.title, etablissement: { id: v.e.id, nom: v.e.nom, sigle: v.e.sigle }, campus: v.a.campus, campuses: v.p.campuses })),
+    pieces: liste,
+    manquantes: liste.filter((p) => p.obligatoire && !p.doc).length,
+    fiches,
+    motivation: enPreparation.find((v) => v.a.motivation)?.a.motivation ?? voeux.find((v) => v.a.motivation)?.a.motivation ?? "",
+    modifiable: enPreparation.length > 0,
+    aCorriger: voeux.some((v) => v.a.status === "piece_demandee"),
+  };
+}
+
+/** Lettre de motivation commune : recopiée dans chaque vœu en préparation ou à corriger. */
+export async function enregistrerMotivation(student: User, raw: { motivation?: unknown }) {
+  const motivation = z.string().max(5000).parse(String(raw.motivation ?? ""));
+  await db.update(schema.applications).set({ motivation })
+    .where(and(eq(schema.applications.studentId, student.id), inArray(schema.applications.status, ["brouillon", "piece_demandee"]), sql`${schema.applications.transmiseLe} is null`));
+  return { motivation };
+}

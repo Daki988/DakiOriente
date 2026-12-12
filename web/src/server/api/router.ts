@@ -273,6 +273,10 @@ route("GET", "/candidatures/:id", "Candidatures", "Détail d'une candidature", "
 route("PATCH", "/candidatures/:id", "Candidatures", "Compléter le dossier (motivation, réponses, pièces)", STUDENT, async ({ me, params, body }) => apps.updateDraft(me, params.id, await body()));
 route("POST", "/candidatures/envoyer-liste", "Candidatures", "Envoyer toute la liste de vœux (brouillons complets) : frais de dossier, puis vérification par un conseiller Navigoal", STUDENT, async ({ me }) => apps.envoyerListe(me));
 route("POST", "/candidatures/:id/envoyer", "Candidatures", "Envoyer un vœu : frais de dossier s'ils ne sont pas réglés, vérification par un conseiller Navigoal, puis transmission à l'école", STUDENT, async ({ me, params }) => apps.submitApplication(me, params.id));
+route("DELETE", "/candidatures/:id", "Candidatures", "Retirer un vœu de la liste avant l'envoi", STUDENT, async ({ me, params }) => { await apps.retirerVoeu(me, params.id); return ok; });
+route("POST", "/candidatures/:id/choisir", "Candidatures", "Choisir cette école parmi mes admissions (les autres vœux ouverts sont retirés)", STUDENT, async ({ me, params }) => apps.choisirEcole(me, params.id));
+route("GET", "/moi/dossier", "Candidatures", "Mon dossier unique : pièces exigées par les écoles de ma liste de vœux, pièces déposées ou retournées, fiches, motivation", STUDENT, async ({ me }) => dossier.dossierEleve(me));
+route("PUT", "/moi/dossier", "Candidatures", "Lettre de motivation commune à tous mes vœux", STUDENT, async ({ me, body }) => dossier.enregistrerMotivation(me, await body()));
 route("POST", "/candidatures/:id/desister", "Candidatures", "Se désister", STUDENT, async ({ me, params }) => { await apps.withdraw(me, params.id); return ok; });
 route("GET", "/candidatures/:id/bordereau.pdf", "Candidatures", "Bordereau de candidature (PDF)", "user", async ({ me, params }) => {
   const d = await apps.getApplication(me, params.id);
@@ -301,11 +305,19 @@ route("GET", "/ecole/:eid/candidatures", "Établissement", "Candidatures reçues
   if (query.get("format") === "csv") return new Response("\ufeff" + apps.toCsv(rows), { headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="candidatures-${params.eid}.csv"` } });
   return rows;
 });
+route("POST", "/ecole/candidatures/:id/attestation", "Établissement", "Déposer l'attestation de pré-inscription ou d'inscription (multipart : fichier, nature=preinscription|inscription)", ["etablissement", "admin"], async ({ me, params, req }) => {
+  tailleMax(req);
+  const fd = await req.formData();
+  const f = fd.get("fichier");
+  if (!(f instanceof File)) throw new AppError("Fichier manquant.");
+  return json(await apps.deposerAttestation(me, params.id, String(fd.get("nature") ?? ""), { name: f.name, bytes: new Uint8Array(await f.arrayBuffer()) }), 201);
+});
 route("POST", "/ecole/candidatures/:id/statut", "Établissement", "Changer le statut / demander une pièce / décider", ["etablissement", "admin"], async ({ me, params, body }) => { await apps.changeStatus(me, params.id, await body()); return ok; });
 
 // ---------------------------------------------------------------- Paiements
 route("GET", "/paiements", "Paiements", "Mes paiements (et ceux de mes enfants)", "user", async ({ me }) => pay.listPaymentsFor(me));
 route("GET", "/paiements/:ref", "Paiements", "Statut d'un paiement", "user", async ({ me, params }) => { await pay.getPayment(me, params.ref); const p = await pay.syncPayment(params.ref); return { ...p, simulation: pay.simulationAutorisee(me, p), ...(p.provider === "especes" && p.status === "en_attente" ? { especes: await pay.instructionsEspeces(p.method) } : {}) }; });
+route("POST", "/paiements/:ref/preuve", "Paiements", "Déposer la preuve d'un paiement en espèces, par virement ou par transfert mobile money (documentId)", "user", async ({ me, params, body }) => pay.deposerPreuve(me, params.ref, await body()));
 route("POST", "/paiements/:ref/relancer", "Paiements", "Mobile money : renvoyer la demande sur le téléphone", "user", async ({ me, params }) => pay.relancerMobile(me, params.ref));
 route("POST", "/paiements/:ref/simulation", "Paiements", "Bac à sable : confirmer ou refuser un paiement simulé", "user", async ({ me, params, body }) => pay.sandboxConfirm(me, params.ref, !!(await body()).succes));
 route("GET", "/paiements/:ref/recu.pdf", "Paiements", "Reçu de paiement (PDF)", "user", async ({ me, params }) => file(await pay.receipt(me, params.ref), "application/pdf", `recu-${params.ref}.pdf`));
@@ -488,6 +500,7 @@ route("PUT", "/admin/calendrier-candidatures", "Back-office", "Modifier le calen
 route("GET", "/admin/accompagnement/tarifs", "Back-office", "Frais de dossier, nombre de vœux par année scolaire et prix du rendez-vous conseiller", ["admin"], async () => accomp.tarifs());
 route("PUT", "/admin/accompagnement/tarifs", "Back-office", "Modifier les tarifs de l'accompagnement", ["admin"], async ({ me, body }) => accomp.enregistrerTarifs(me, await body()));
 route("GET", "/admin/accompagnement/souscriptions", "Back-office", "Packs et frais de traitement souscrits (?statut=)", ["admin"], async ({ me, query }) => accomp.listeAdmin(me, { statut: query.get("statut") ?? undefined }));
+route("POST", "/admin/eleves/:id/rouvrir-liste", "Back-office", "Rouvrir la liste de vœux clôturée d'un élève (motif)", ["admin"], async ({ me, params, body }) => accomp.rouvrirListe(me, params.id, await body()));
 route("POST", "/admin/accompagnement/activer", "Back-office", "Activer une formule sans paiement en ligne (eleve, formule, motif, montant)", ["admin"], async ({ me, body }) => { const b = await body(); return json(await accomp.activerManuellement(me, String(b.eleve ?? ""), b), 201); });
 route("POST", "/admin/candidatures/:id/conforme", "Relais", "Dossier vérifié et conforme : transmis à l'école ou paiement demandé", ["admin"], async ({ me, params }) => apps.dossierConforme(me, params.id));
 route("POST", "/admin/candidatures/:id/retour", "Relais", "Retourner des pièces non conformes avec un motif, ou demander des pièces manquantes", ["admin"], async ({ me, params, body }) => apps.retournerPieces(me, params.id, await body()));

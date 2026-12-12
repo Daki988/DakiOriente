@@ -20,6 +20,7 @@ type Dossier = {
   candidatures: { id: string; numero: string; statut: string; campus: string | null; soumise: string | null; decidee: string | null; creee: string; pieces: string[]; demandees: string[]; etablissementId: string; etablissement: string; sigle: string; ville: string; programme: string }[];
   pieces: { id: string; type: string; label: string | null; fichier: string; taille: number; statut: string; motif: string | null; le: string }[];
   accompagnement: { id: string; formule: string; montant: number; statut: string; reference: string | null; activeLe: string | null; expireLe: string | null; le: string }[];
+  listeVoeux?: { annee: string; clotureeLe: string | null };
   rendezVous: { id: string; sujet: string; statut: string; prevu: string | null; souhaite: string | null; le: string }[];
   navi: { questions: number; dernieres: { id: string; at: string; question: string }[]; suivi: { notes: string; le: string } | null };
   favoris: { kind: string; itemId: string }[];
@@ -66,7 +67,7 @@ function RetourPiece({ id, statut, onDone }: { id: string; statut: string; onDon
 const FORMULES: [string, string][] = [["traitement", "Frais de dossier (année scolaire)"], ["normal", "Pack Normal"], ["medium", "Pack Médium"], ["premium", "Pack Premium"]];
 // Frais de dossier et packs d'un élève ; activation manuelle (règlement reçu au cabinet, pack convenu en rendez-vous :
 // le montant convenu est obligatoire pour un pack, 0 s'il est offert).
-function PacksEleve({ id, lignes, onDone }: { id: string; lignes: Dossier["accompagnement"]; onDone: () => void }) {
+function PacksEleve({ id, lignes, liste, onDone }: { id: string; lignes: Dossier["accompagnement"]; liste?: Dossier["listeVoeux"]; onDone: () => void }) {
   const [formule, setFormule] = useState("traitement");
   const [motif, setMotif] = useState("");
   const [montant, setMontant] = useState("");
@@ -93,7 +94,29 @@ function PacksEleve({ id, lignes, onDone }: { id: string; lignes: Dossier["accom
         <button type="submit" disabled={envoi || motif.trim().length < 3} className="btn-primary py-2.5 text-[13px] disabled:opacity-50">Activer</button>
         {err && <span className="text-xs font-semibold text-[#b8213f] sm:col-span-4">{err}</span>}
       </form>
+      {liste?.clotureeLe && <RouvrirListe id={id} liste={liste} onDone={onDone} />}
     </Panel>
+  );
+}
+
+// Liste de vœux clôturée à la soumission du dossier : l'équipe peut la rouvrir (refus partout, changement de projet).
+function RouvrirListe({ id, liste, onDone }: { id: string; liste: NonNullable<Dossier["listeVoeux"]>; onDone: () => void }) {
+  const [motif, setMotif] = useState("");
+  const [err, setErr] = useState<string | null>(null);
+  const [envoi, setEnvoi] = useState(false);
+  const rouvrir = async (e: React.FormEvent) => {
+    e.preventDefault(); setEnvoi(true); setErr(null);
+    try { await api(`/admin/eleves/${id}/rouvrir-liste`, { body: { motif } }); setMotif(""); onDone(); }
+    catch (x) { setErr(x instanceof Error ? x.message : "Échec."); }
+    finally { setEnvoi(false); }
+  };
+  return (
+    <form onSubmit={rouvrir} className="grid gap-2 rounded-2xl border border-dashed border-slate-300 p-3 sm:grid-cols-[1fr_auto] sm:items-end">
+      <span className="text-sm sm:col-span-2"><b>Liste de vœux {liste.annee} clôturée</b> le {date(liste.clotureeLe!)} : l&apos;élève ne peut plus ajouter de formation.</span>
+      <label className="flex flex-col gap-1 text-xs font-bold">Motif de la réouverture<input className="input" value={motif} onChange={(e) => setMotif(e.target.value)} maxLength={300} placeholder="Refus de toutes les écoles, nouveau projet…" /></label>
+      <button type="submit" disabled={envoi || motif.trim().length < 3} className="btn-ghost py-2.5 text-[13px] disabled:opacity-50">Rouvrir la liste</button>
+      {err && <span className="text-xs font-semibold text-[#b8213f] sm:col-span-2">{err}</span>}
+    </form>
   );
 }
 
@@ -227,7 +250,7 @@ export function AdminDossier({ id }: { id: string }) {
         ) : <p className="text-sm text-ink-mute">Aucune pièce déposée.</p>}
       </Panel>
 
-      {["eleve", "etudiant"].includes(d.data.compte.role) && <PacksEleve id={d.data.compte.id} lignes={d.data.accompagnement ?? []} onDone={d.reload} />}
+      {["eleve", "etudiant"].includes(d.data.compte.role) && <PacksEleve id={d.data.compte.id} lignes={d.data.accompagnement ?? []} liste={d.data.listeVoeux} onDone={d.reload} />}
 
       <div className="mt-5 grid items-start gap-5 [&>*]:min-w-0 xl:grid-cols-3">
         <Panel title="Rendez-vous conseiller" icon={CalendarClock}>

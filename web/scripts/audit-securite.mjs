@@ -397,6 +397,18 @@ await controle("calendrier", "dates publiques lisibles sans compte", () => clien
   await controle("dossiers", "une école ne retourne pas de pièces", () => ecole.post(`/admin/candidatures/${cand}/retour`, { pieces: [{ documentId: doc, motif: "illisible, merci" }] }));
   await controle("dossiers", "un élève ne retourne pas la pièce d'un autre", () => intrus.post(`/admin/documents/${doc}/retour`, { motif: "illisible, merci" }));
   await controle("dossiers", "une école ne valide pas une pièce", () => ecole.post(`/admin/documents/${doc}/valide`));
+  // Parcours « liste de vœux » (décembre 2026) : preuve de paiement, choix de l'école, attestation, liste rouverte.
+  const paiementsA = [].concat((await amina.get("/paiements")).data ?? []).map((p) => p.payment ?? p.p ?? p);
+  const refA = paiementsA.find((p) => p.kind === "accompagnement")?.reference ?? paiementsA[0]?.reference ?? "PAY-INCONNU";
+  await controle("liste de vœux", "un autre élève ne dépose pas de preuve sur un paiement qui n'est pas le sien", () => intrus.post(`/paiements/${refA}/preuve`, { documentId: doc }), [400, 403, 404]);
+  await controle("liste de vœux", "preuve : document d'un autre compte refusé", () => amina.post(`/paiements/${refA}/preuve`, { documentId: "00000000-0000-4000-8000-000000000000" }), [400, 403, 404]);
+  await controle("liste de vœux", "un élève ne choisit pas l'école d'un autre", () => intrus.post(`/candidatures/${cand}/choisir`), [400, 403, 404]);
+  await controle("liste de vœux", "un élève ne retire pas le vœu d'un autre", () => intrus.del(`/candidatures/${cand}`), [400, 403, 404]);
+  await controle("liste de vœux", "un élève ne dépose pas d'attestation", () => amina.post(`/ecole/candidatures/${cand}/attestation`, undefined, { form: { fichier: new File([new Uint8Array([0x25, 0x50, 0x44, 0x46])], "a.pdf", { type: "application/pdf" }), nature: "inscription" } }));
+  await controle("liste de vœux", "un élève ne rouvre pas sa liste de vœux", () => amina.post(`/admin/eleves/${idAmina ?? "x"}/rouvrir-liste`, { motif: "je veux ajouter un vœu" }));
+  await controle("liste de vœux", "une école ne rouvre pas une liste de vœux", () => ecole.post(`/admin/eleves/${idAmina ?? "x"}/rouvrir-liste`, { motif: "test" }));
+  await controle("liste de vœux", "un parent non lié ne lit pas le dossier d'un élève", () => parentIntrus.get("/moi/dossier"), [403, 404]);
+  await controle("liste de vœux", "rendez-vous « aucune admission » offert seulement après des refus", () => intrus.post("/rendez-vous", { topic: "Aucune admission : trouver une solution", channel: "visio", objet: "refus" }), [400, 403]);
   await controle("packs", "un élève ne lit pas l'offre d'un autre", () => intrus.get(`/accompagnement?eleve=${idAmina ?? "x"}`), [403, 404]);
   await controle("packs", "un parent non lié ne lit pas l'offre d'un élève", () => parentIntrus.get(`/accompagnement?eleve=${idAmina ?? "x"}`), [403, 404]);
   await controle("packs", "un parent non lié ne commande pas pour un élève", () => parentIntrus.post("/accompagnement/commande", { eleve: idAmina, formule: "traitement", moyen: "especes" }), [400, 403, 404, 422]);

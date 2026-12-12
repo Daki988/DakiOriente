@@ -104,12 +104,19 @@ await connecter(equipe, "admin@demo.navigoal.net");
 if (cand?.id) {
   const docs = [d1, d2, d3, d4, d5].filter(Boolean).map((d) => d.id);
   await action("etudiant", "compléter le dossier", () => amina.patch(`/candidatures/${cand.id}`, { motivation: "Je veux étudier la gestion au Maroc et revenir créer mon entreprise à Libreville.", documentIds: docs }));
+  await action("etudiant", "mon dossier unique", () => amina.get("/moi/dossier"));
+  await action("etudiant", "lettre de motivation commune", () => amina.put("/moi/dossier", { motivation: "Je veux étudier la gestion au Maroc et revenir créer mon entreprise à Libreville." }));
   await action("etudiant", "envoyer la liste de vœux", () => amina.post("/candidatures/envoyer-liste"));
   // Décembre 2026 : frais de dossier (une fois par année scolaire), puis vérification par un conseiller et transmission à l'école.
   await action("etudiant", "frais de dossier et liste de vœux", () => amina.get("/accompagnement"));
   await action("etudiant", "un pack ne se commande pas en ligne", () => amina.post("/accompagnement/commande", { formule: "premium", moyen: "carte" }), [400]);
-  const cmd = await action("etudiant", "payer les frais de dossier", () => amina.post("/accompagnement/commande", { formule: "traitement", moyen: "carte" }), [200, 201]);
+  await action("etudiant", "frais de dossier : jamais par carte", () => amina.post("/accompagnement/commande", { formule: "traitement", moyen: "carte" }), [400]);
+  const cmd = await action("etudiant", "payer les frais de dossier", () => amina.post("/accompagnement/commande", { formule: "traitement", moyen: "especes" }), [200, 201]);
   paiementCandidature = cmd?.reference ?? null;
+  if (paiementCandidature) await action("etudiant", "déposer la preuve de paiement", async () => {
+    const d = (await amina.post("/documents", undefined, { form: { fichier: new File([PDF], "recu.pdf", { type: "application/pdf" }), type: "autre" } })).data;
+    return amina.post(`/paiements/${paiementCandidature}/preuve`, { documentId: d.id });
+  });
   if (paiementCandidature) await action("admin", "confirmer les frais de dossier (bac à sable)", () => equipe.post(`/paiements/${paiementCandidature}/simulation`, { succes: true }));
   await action("admin", "dossier conforme", () => equipe.post(`/admin/candidatures/${cand.id}/conforme`));
   await action("etudiant", "détail de la candidature", () => amina.get(`/candidatures/${cand.id}`));
@@ -163,6 +170,8 @@ if (cand?.id) {
   await action("etablissement", "dossier complet", () => ecole.post(`/ecole/candidatures/${cand.id}/statut`, { status: "complet" }));
   await action("etablissement", "accepter", () => ecole.post(`/ecole/candidatures/${cand.id}/statut`, { status: "acceptee", note: "Bienvenue à l'ESA !" }));
   await action("etudiant", "attestation d'admission PDF", () => amina.get(`/candidatures/${cand.id}/attestation.pdf`));
+  await action("etudiant", "choisir cette école", () => amina.post(`/candidatures/${cand.id}/choisir`));
+  await action("etablissement", "déposer l'attestation de pré-inscription", () => ecole.post(`/ecole/candidatures/${cand.id}/attestation`, undefined, { form: { fichier: new File([PDF], "attestation.pdf", { type: "application/pdf" }), nature: "preinscription" } }));
 }
 const convs = await action("etablissement", "conversations", () => ecole.get("/conversations"));
 const conv = convs?.[0]?.c?.id ?? convs?.[0]?.id ?? convs?.[0]?.conversation?.id;

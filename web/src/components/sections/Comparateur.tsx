@@ -295,7 +295,7 @@ export function Comparateur() {
               <div className="grid gap-2 sm:gap-3 lg:p-3" style={grille}>
                 {cols.map((c) => (
                   <div key={c.e.id} className="flex min-w-0 flex-col gap-1.5">
-                    <Link href={`/espace/candidatures/nouvelle?etab=${c.e.id}&formation=${c.ref}`} className="btn-primary min-h-[44px] justify-center px-2 text-[13px]">Candidater</Link>
+                    <Link href={`/espace/candidatures/nouvelle?etab=${c.e.id}&formation=${c.ref}`} className="btn-primary min-h-[44px] justify-center px-2 text-[13px]">Ajouter à mes vœux</Link>
                     <Link href={`/etablissements/${c.e.id}/`} className="py-1 text-center text-[13px] font-bold text-brand-600">Voir la fiche</Link>
                   </div>
                 ))}

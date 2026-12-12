@@ -373,7 +373,7 @@ export function DevisSimulateur() {
                       <span className="text-brand-700"><b><Plage v={tot as Pair} className="items-start" /></b></span><span className="text-[12px] text-ink-mute">≈ {pp((m as Pair))}{nb(loc((m as Pair)[0]))} {unit} par mois</span></div>))}
                   <span className="text-[12px] text-ink-soft">Écart : {nb(loc(Math.abs(D.total[0] - garde.total[0])))} {unit} {D.total[0] > garde.total[0] ? "de plus" : "de moins"} pour le devis actuel (montants de départ).</span>
                 </div>)}
-              <Link href={`/espace/candidatures/nouvelle?etab=${eid}&formation=${fid}`} className="btn-ghost"><MessageCircle size={16} /> Candidater et demander les frais exacts</Link>
+              <Link href={`/espace/candidatures/nouvelle?etab=${eid}&formation=${fid}`} className="btn-ghost"><MessageCircle size={16} /> Ajouter à ma liste de vœux</Link>
               <div className="flex items-start gap-2.5 rounded-2xl bg-[#fff7dd] p-3 text-[13px]"><Lightbulb size={18} className="shrink-0 text-[#a55a00]" /><span><b>Astuce :</b> comparez ce devis avec d&apos;autres écoles qui mènent au même métier. <Link href={`/comparateur/?f=${fid}&e=${eid}`} className="font-bold text-brand-600"><Scale size={13} className="inline" /> Comparer</Link></span></div>
             </div>
             <div className="card flex flex-col gap-3.5 rounded-3xl p-5">

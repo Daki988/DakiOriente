@@ -18,10 +18,13 @@ export const MOYENS: MoyenPaiement[] = [
   { id: "airtel_money", label: "Airtel Money", detail: "Demande de paiement sur ton téléphone", pays: ["GA"] },
   { id: "moov_money", label: "Moov Money", detail: "Demande de paiement sur ton téléphone", pays: ["GA"] },
   { id: "carte", label: "Carte bancaire", detail: "Visa, Mastercard · page sécurisée Stripe" },
-  { id: "especes", label: "Espèces au cabinet", detail: "Au bureau, puis validation par l'équipe" },
+  { id: "mobile_money", label: "Mobile money (transfert)", detail: "Airtel Money ou Moov Money vers le numéro du cabinet, puis preuve à déposer" },
+  { id: "especes", label: "Espèces en agence", detail: "À l'agence, puis validation par l'équipe" },
   { id: "virement", label: "Virement bancaire", detail: "Sur le compte du cabinet, puis validation par l'équipe" },
 ];
 const ANCIENS: Record<string, string> = { mobile_money_afrique: "Mobile money", orange_money: "Orange Money", inwi_money: "inwi money", agence: "Cash Plus / Wafacash", wave: "Wave" };
+/** Moyens réglés hors passerelle : instructions affichées, preuve déposée par le payeur, validation par l'équipe. */
+export const MANUELS = ["especes", "virement", "mobile_money"];
 export const libelleMoyen = (id: string) => MOYENS.find((m) => m.id === id)?.label ?? ANCIENS[id] ?? id;
 /** Compatibilité : liste des moyens par pays de destination. */
 export const METHODS: Record<string, MoyenPaiement[]> = { MA: MOYENS };
@@ -33,7 +36,7 @@ const ZERO_DECIMALE = new Set(["XAF", "XOF", "GNF", "RWF", "UGX", "KMF", "MGA", 
 export async function moyensDisponibles(devise: string): Promise<MoyenPaiement[]> {
   if (recette()) return MOYENS;
   const r = await reglages();
-  return MOYENS.filter((m) => (m.id === "carte" ? r.stripe.actif : m.id === "especes" ? r.especes.actif : m.id === "virement" ? r.virement.actif && !!r.virement.instructions.trim() : r.ebilling.actif && devise === "XAF"));
+  return MOYENS.filter((m) => (m.id === "carte" ? r.stripe.actif : m.id === "especes" ? r.especes.actif : m.id === "virement" ? r.virement.actif && !!r.virement.instructions.trim() : m.id === "mobile_money" ? r.mobileMoney.actif && !!r.mobileMoney.instructions.trim() : r.ebilling.actif && devise === "XAF"));
 }
 
 export const sandbox: PaymentProvider = {

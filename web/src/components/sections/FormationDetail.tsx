@@ -99,7 +99,7 @@ export function FormationDetail({ id, details }: { id: string; details: DetailFo
               </div>
             </div>
             <div className="flex shrink-0 flex-col gap-2 sm:flex-row lg:flex-col">
-              <Link href={candidater} className="btn-primary btn-shine">Candidater maintenant <ArrowRight size={16} /></Link>
+              <Link href={candidater} className="btn-primary btn-shine">Ajouter à ma liste de vœux <ArrowRight size={16} /></Link>
               <motion.button whileTap={{ scale: 0.95 }} onClick={toggleFav} aria-pressed={fav} className={`btn border ${fav ? "border-[#ffc5cf] bg-[#ffecef] text-[#b8213f]" : "border-brand-200 bg-white text-brand-700"}`}>
                 <Heart size={16} fill={fav ? "currentColor" : "none"} />{fav ? "Dans mes favoris" : "Ajouter aux favoris"}
               </motion.button>
@@ -221,7 +221,7 @@ export function FormationDetail({ id, details }: { id: string; details: DetailFo
             <h2 className="text-lg font-extrabold">Informations clés</h2>
             {infos.map(([I, a, b]) => <div key={a} className="flex items-start gap-3"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600"><I size={17} /></span><span className="min-w-0 text-sm"><span className="block text-xs text-ink-mute">{a}</span><b>{b}</b></span></div>)}
             <div className="flex items-start gap-3"><span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${label === "autorise" ? "bg-sun-100 text-[#a55a00]" : "bg-[#e8f8ef] text-[#0b7a3d]"}`}>{label === "autorise" ? <ShieldAlert size={17} /> : <BadgeCheck size={17} />}</span><span className="text-sm"><span className="block text-xs text-ink-mute">Label</span><b>{label ? (pays === "MA" ? labelById[label].libelle : e?.label_libelle ?? labelPays(label, pays)) : "—"}</b>{statut && <span className="block text-xs text-ink-mute">{statut.statut === "echue" ? `Accréditation échue (${statut.fin})` : pays === "MA" ? `Filière accréditée · échéance ${statut.fin}` : statut.fin === "—" ? statut.texte : `Programme reconnu · valable jusqu'en ${statut.fin}`}</span>}</span></div>
-            <Link href={candidater} className="btn-primary btn-shine w-full">Candidater <ArrowRight size={16} /></Link>
+            <Link href={candidater} className="btn-primary btn-shine w-full">Ajouter à ma liste de vœux <ArrowRight size={16} /></Link>
           </div>
           <div className="card flex flex-col gap-2.5 bg-gradient-to-br from-white to-[#fff7dd] p-5">
             <div className="flex items-center gap-2.5"><span className="flex h-[38px] w-[38px] items-center justify-center rounded-[10px] bg-sun-400"><KeyRound size={18} /></span><b>Se loger à {ville}</b></div>
@@ -231,7 +231,7 @@ export function FormationDetail({ id, details }: { id: string; details: DetailFo
           </div>
         </aside>
       </div>
-      <QuestionWhatsApp sujet={`la formation ${f.intitule}${e ? ` (${e.sigle || e.nom})` : ""}`} cta={{ href: candidater, label: "Candidater" }} />
+      <QuestionWhatsApp sujet={`la formation ${f.intitule}${e ? ` (${e.sigle || e.nom})` : ""}`} cta={{ href: candidater, label: "Ajouter à ma liste de vœux" }} />
     </>
   );
 }

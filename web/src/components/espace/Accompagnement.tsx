@@ -46,7 +46,8 @@ export function Accompagnement({ asParent = false }: { asParent?: boolean }) {
   if (!o.data) return <><PageHeader title={titre} /><Loading /></>;
   const d = o.data;
   const enfant = kids.data?.find((k) => k.child.id === eleve)?.child;
-  const options = moyensPour(moyens.data?.MA, user?.country).map((m) => [m.id, m.label] as [string, string]);
+  // Frais de dossier : mobile money, virement ou espèces en agence (pas de carte).
+  const options = moyensPour(moyens.data?.MA, user?.country).filter((m) => m.id !== "carte").map((m) => [m.id, m.label] as [string, string]);
   const tu = !asParent;
   const couvert = !!d.couverture.formule;
   const rdvHref = `${asParent ? "/parent/conseiller" : "/espace/conseiller"}?sujet=packs`;
@@ -69,7 +70,7 @@ export function Accompagnement({ asParent = false }: { asParent?: boolean }) {
         <div className="mb-5"><Alert tone="warn" title={`${d.dossiersEnAttente} vœu${d.dossiersEnAttente > 1 ? "x" : ""} en attente des frais de dossier`}>{tu ? "Ton dossier part en vérification" : "Le dossier part en vérification"} dès que les frais sont reçus.</Alert></div>
       )}
       {d.paiementEnCours?.reference && !couvert && (
-        <div className="mb-5"><Alert tone="info" title="Un paiement est en cours" action={<Link href={`/paiement/${d.paiementEnCours.reference}`} className="btn-ghost py-2">Voir le paiement</Link>}>En espèces au cabinet ou par virement, l&apos;équipe Navigoal valide le paiement à réception ; la vérification commence aussitôt.</Alert></div>
+        <div className="mb-5"><Alert tone="info" title="Un paiement est en cours" action={<Link href={`/paiement/${d.paiementEnCours.reference}`} className="btn-primary py-2">Déposer ma preuve de paiement</Link>}>Une fois le paiement effectué (mobile money, virement ou espèces en agence), dépose ta preuve sur la page du paiement : l&apos;équipe Navigoal confirme la réception, puis un conseiller vérifie ton dossier.</Alert></div>
       )}
 
       <section className="card rounded-[22px] p-5 sm:p-6">
@@ -95,7 +96,7 @@ export function Accompagnement({ asParent = false }: { asParent?: boolean }) {
           <li className="chip bg-[#e8f8ef] text-[#0b7a3d]">3 · Accepté</li>
           <li className="chip bg-[#ffe3e8] text-[#b8213f]">ou refusé par l&apos;école</li>
         </ol>
-        <p className="mt-4 text-xs text-ink-mute">Paiement en espèces au cabinet, par Airtel Money ou Moov Money, par virement bancaire ou par carte. Les frais couvrent le travail de vérification : ils ne sont plus remboursables une fois la vérification commencée. L&apos;admission reste décidée par chaque école.</p>
+        <p className="mt-4 text-xs text-ink-mute">Paiement par mobile money (Airtel Money, Moov Money), par virement bancaire ou en espèces en agence, puis preuve de paiement à déposer. Les frais couvrent le travail de vérification : ils ne sont plus remboursables une fois la vérification commencée. L&apos;admission reste décidée par chaque école.</p>
       </section>
 
       {d.packsVisibles && d.packs.length > 0 && (

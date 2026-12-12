@@ -211,6 +211,13 @@
       "when": 1797061389181,
       "tag": "0029_calendrier_candidatures",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1797104329131,
+      "tag": "0030_voeux_choix_attestation",
+      "breakpoints": true
     }
   ]
 }

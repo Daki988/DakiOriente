@@ -135,12 +135,19 @@ await parcours("eleve-mobile", MOBILE, [
 await parcours("etudiant", DESKTOP, [
   ...connexion("amina.demo@demo.navigoal.net"),
   ["tableau de bord", voirTexte(/Amina/)],
-  ["nouvelle candidature", async (p) => {
+  ["ajouter un vœu à la liste", async (p) => {
+    // Décembre 2026 : la formation va dans la liste de vœux, le dossier se complète à part (/espace/dossier).
     await p.goto(BASE + "/espace/candidatures/nouvelle/?etab=ma-esa-casa&formation=frm-licence-gestion", { waitUntil: "networkidle" });
-    await p.waitForTimeout(1000);
-    if (await p.getByText("Impossible de démarrer la candidature").count()) throw new Error("candidature non démarrée");
-    await p.getByRole("button", { name: /Continuer|Suivant|Commencer|Envoyer/ }).first().waitFor();
+    await Promise.race([
+      p.waitForURL((u) => u.pathname.replace(/\/$/, "") === "/espace/candidatures", { timeout: 20000 }),
+      p.getByText("Impossible d'ajouter ce vœu").first().waitFor({ timeout: 20000 }),
+    ]);
+    if (await p.getByText("Impossible d'ajouter ce vœu").count()) {
+      const t = await p.locator("main").innerText();
+      if (!/clôturée|10 vœux|fermées/.test(t)) throw new Error("vœu non ajouté : " + t.slice(0, 200));
+    }
   }],
+  ["mon dossier", async (p) => { await p.goto(BASE + "/espace/dossier/", { waitUntil: "networkidle" }); await p.getByText(/Pièces|dossier/i).first().waitFor(); }],
   ["mes candidatures", async (p) => { await p.goto(BASE + "/espace/candidatures/", { waitUntil: "networkidle" }); await p.locator("main a[href*='/espace/candidatures/']").first().waitFor(); }],
   ["ouvrir une candidature", async (p) => { await p.locator("main a[href*='/espace/candidatures/']:not([href$='nouvelle/'])").first().click(); await p.waitForLoadState("networkidle"); await p.getByText(/Statut|Dossier|candidature/i).first().waitFor(); }],
   ["messagerie : envoyer un message", async (p) => {

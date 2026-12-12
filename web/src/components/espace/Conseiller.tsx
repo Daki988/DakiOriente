@@ -14,6 +14,7 @@ type Tarif = { prix: number; prixNormal: number; dureeMin: number; devise: strin
 type Appt = { a: { id: string; topic: string; channel: string; lieu: Lieu | null; status: string; prix: number | null; inclusPack: string | null; preferredAt: string | null; scheduledAt: string | null; notes: string | null; createdAt: string } };
 const CANAUX: Record<string, string> = { visio: "Visio", telephone: "Téléphone", whatsapp: "WhatsApp", presentiel: "En présentiel" };
 const PACKS = "Packs d'accompagnement"; // = SUJET_PACKS côté serveur : rendez-vous sans frais
+const REFUS = "Aucune admission : trouver une solution"; // = SUJET_REFUS côté serveur : rendez-vous sans frais après des refus
 const TOPICS = ["Choisir ma série", "Choisir une formation", "Étudier à l'étranger (visa, budget)", "Préparer ma candidature", "Logement et installation", PACKS, "Autre"];
 
 export function Conseiller() {
@@ -23,8 +24,16 @@ export function Conseiller() {
   const a = useAction();
   const [topic, setTopic] = useState(TOPICS[0]);
   // Lien « Parler des packs avec un conseiller » : ?sujet=packs
-  useEffect(() => { if (new URLSearchParams(window.location.search).get("sujet") === "packs") setTopic(PACKS); }, []);
+  // Toutes les écoles ont refusé (frais de dossier réglés) : ?sujet=refus, rendez-vous offert.
+  const [refusOk, setRefusOk] = useState(false);
+  useEffect(() => {
+    const s = new URLSearchParams(window.location.search).get("sujet");
+    if (s === "packs") setTopic(PACKS);
+    if (s === "refus") { setRefusOk(true); setTopic(REFUS); }
+  }, []);
+  const sujets = refusOk ? [REFUS, ...TOPICS] : TOPICS;
   const surPacks = topic === PACKS;
+  const surRefus = topic === REFUS;
   const [detail, setDetail] = useState("");
   const [when, setWhen] = useState("");
   const [channel, setChannel] = useState("visio");
@@ -34,7 +43,7 @@ export function Conseiller() {
   const lieu = channel === "presentiel" ? lieux.data?.find((l) => l.id === lieuId) ?? (lieux.data?.length === 1 ? lieux.data[0] : undefined) : undefined;
   const user = useSession();
   const tarif = useApi<Tarif>("/conseiller/tarif");
-  const payant = (tarif.data?.prix ?? 0) > 0 && !surPacks;
+  const payant = (tarif.data?.prix ?? 0) > 0 && !surPacks && !surRefus;
   const moyens = useApi<Record<string, Moyen[]>>((tarif.data?.prix ?? 0) > 0 ? `/paiements/moyens?devise=${tarif.data!.devise}` : null);
   const options = moyensPour(moyens.data?.MA, user?.country).map((m) => [m.id, m.label] as [string, string]);
   const [moyen, setMoyen] = useState("");
@@ -46,7 +55,7 @@ export function Conseiller() {
     if (payant && !moyen) { a.setError("Choisis un moyen de paiement."); return; }
     if (mobile && tel.replace(/\D/g, "").length < 8) { a.setError("Indique ton numéro de mobile money."); return; }
     a.run(async () => {
-      const r = await api<{ redirectUrl?: string | null }>("/rendez-vous", { body: { topic: detail ? `${topic} — ${detail}` : topic, preferredAt: when || undefined, channel, lieuId: lieu?.id, ...(surPacks ? { objet: "pack" } : {}), ...(payant ? { moyen, telephone: mobile ? tel : undefined } : {}) } });
+      const r = await api<{ redirectUrl?: string | null }>("/rendez-vous", { body: { topic: detail ? `${topic} — ${detail}` : topic, preferredAt: when || undefined, channel, lieuId: lieu?.id, ...(surPacks ? { objet: "pack" } : surRefus ? { objet: "refus" } : {}), ...(payant ? { moyen, telephone: mobile ? tel : undefined } : {}) } });
       if (r.redirectUrl) { window.location.href = r.redirectUrl; return; }
       toast(payant ? "Réservation enregistrée : ta demande part au conseiller dès que l'équipe a confirmé ton paiement." : "Demande envoyée : un conseiller te confirme le créneau.");
       setDetail(""); list.reload();
@@ -58,7 +67,7 @@ export function Conseiller() {
       <div className="grid items-start gap-6 xl:grid-cols-[420px_1fr]">
         <Panel title="Prendre rendez-vous" icon={CalendarClock}>
           <form onSubmit={submit} className="flex flex-col gap-4">
-            <Field label="Sujet">{(i) => <Select id={i} value={topic} onChange={(e) => setTopic(e.target.value)} options={TOPICS.map((t) => [t, t])} />}</Field>
+            <Field label="Sujet">{(i) => <Select id={i} value={topic} onChange={(e) => setTopic(e.target.value)} options={sujets.map((t) => [t, t])} />}</Field>
             <Field label="Précisions">{(i) => <Textarea id={i} value={detail} onChange={(e) => setDetail(e.target.value)} placeholder="Ta situation, tes questions…" />}</Field>
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="Créneau souhaité">{(i) => <Input id={i} type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} />}</Field>
@@ -67,7 +76,8 @@ export function Conseiller() {
             {channel === "presentiel" && (lieux.data?.length ?? 0) > 1 && <Field label="Lieu">{(i) => <Select id={i} value={lieuId} onChange={(e) => setLieuId(e.target.value)} options={[["", "Choisis un lieu"], ...(lieux.data ?? []).map((l) => [l.id, `${l.nom} · ${l.ville}`] as [string, string])]} />}</Field>}
             {lieu && <LieuCarte l={lieu} />}
             {surPacks && <p className="flex items-start gap-2 rounded-2xl bg-[#e8f8ef] p-3.5 text-sm text-[#0b7a3d]"><BadgeCheck size={18} className="mt-0.5 shrink-0" /><span><b>Rendez-vous sans frais</b> · le conseiller présente les packs et en convient avec toi selon ton projet.</span></p>}
-            {tarif.data && !surPacks && (tarif.data.inclus
+            {surRefus && <p className="flex items-start gap-2 rounded-2xl bg-[#e8f8ef] p-3.5 text-sm text-[#0b7a3d]"><BadgeCheck size={18} className="mt-0.5 shrink-0" /><span><b>Rendez-vous offert</b> · les écoles de ta liste n&apos;ont pas retenu ton dossier : un conseiller Navigoal t&apos;aide à trouver une solution (autres écoles, autres formations, rentrée suivante).</span></p>}
+            {tarif.data && !surPacks && !surRefus && (tarif.data.inclus
               ? <p className="flex items-start gap-2 rounded-2xl bg-[#e8f8ef] p-3.5 text-sm text-[#0b7a3d]"><BadgeCheck size={18} className="mt-0.5 shrink-0" /><span><b>Inclus dans ton pack {tarif.data.inclus === "premium" ? "Premium" : "Médium"}</b> · séance de {tarif.data.dureeMin} min sans frais.</span></p>
               : payant && <div className="flex flex-col gap-3 rounded-2xl bg-[#f6f8fc] p-3.5">
                   <p className="text-sm"><b>Séance de {tarif.data.dureeMin} min : {fcfa(tarif.data.prix)}</b><span className="block text-ink-mute">Réglée à la réservation ; ta demande part au conseiller dès le paiement confirmé.</span></p>

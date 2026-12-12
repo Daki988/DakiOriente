@@ -134,9 +134,11 @@ describe("candidature", () => {
     expect(o.packsVisibles).toBe(false); // l'offre de packs n'arrive pas d'entrée de jeu
     expect(o.packs).toHaveLength(0);
     expect(JSON.stringify(o)).not.toMatch(/400000|500000/);
-    await expect(accomp.commander(parent, student.id, { formule: "medium", moyen: "carte" })).rejects.toThrow(/conseiller|rendez-vous/i);
-    await expect(accomp.commander(landlord, student.id, { formule: "traitement", moyen: "carte" })).rejects.toThrow();
-    const c = await accomp.commander(parent, student.id, { formule: "traitement", moyen: "carte" });
+    await expect(accomp.commander(parent, student.id, { formule: "medium", moyen: "especes" })).rejects.toThrow(/conseiller|rendez-vous/i);
+    await expect(accomp.commander(landlord, student.id, { formule: "traitement", moyen: "especes" })).rejects.toThrow();
+    // Frais de dossier : mobile money, virement ou espèces en agence, jamais la carte.
+    await expect(accomp.commander(parent, student.id, { formule: "traitement", moyen: "carte" })).rejects.toThrow(/mobile money/);
+    const c = await accomp.commander(parent, student.id, { formule: "traitement", moyen: "especes" });
     expect(c.reference).toBeTruthy();
     await pay.sandboxConfirm(parent, c.reference!, true);
     expect(await accomp.estCouvert(student.id)).toBe(true);
@@ -144,7 +146,7 @@ describe("candidature", () => {
     expect(d.application.status).toBe("verification_navigoal");
     expect(d.application.transmiseLe).toBeNull();
     expect((await accomp.offre(student, student.id)).packsVisibles).toBe(true); // frais réglés : les packs peuvent être présentés, sans prix
-    await expect(accomp.commander(parent, student.id, { formule: "traitement", moyen: "carte" })).rejects.toThrow();
+    await expect(accomp.commander(parent, student.id, { formule: "traitement", moyen: "especes" })).rejects.toThrow();
     // L'école ne voit ni la candidature ni ses pièces avant la transmission.
     expect((await apps.listForEstablishment(school, "ma-esa-casa")).map((x) => x.a.id)).not.toContain(appId);
     await expect(apps.getApplication(school, appId)).rejects.toThrow();
@@ -162,9 +164,8 @@ describe("candidature", () => {
     expect(retourne.motifRetour).toMatch(/floue/);
     expect((await notif.listNotifications(student.id)).some((n) => /pièce|corriger|retourn/i.test(n.title))).toBe(true);
     // L'élève remplace la pièce et renvoie : de nouveau chez Navigoal (frais déjà réglés), pas chez l'école.
-    const d3 = await docs.uploadDocument(student, "identite", { name: "cni2.pdf", bytes: PDF });
-    await expect(apps.submitApplication(student, appId)).rejects.toThrow(/Pièces manquantes/); // la pièce retournée ne compte plus
-    await apps.updateDraft(student, appId, { documentIds: [d3.id, d2.id] });
+    await docs.uploadDocument(student, "identite", { name: "cni2.pdf", bytes: PDF });
+    // La nouvelle pièce remplace d'elle-même la pièce retournée (dossier unique, aucune case à cocher).
     const r1 = await apps.submitApplication(student, appId);
     expect(r1.paiementRequis).toBe(false);
     d = await apps.getApplication(student, appId);
@@ -229,6 +230,99 @@ describe("calendrier des candidatures", () => {
     // Règle par défaut réglée par l'admin, contrôlée.
     await expect(cal.enregistrerRegle(adminU, { ouverture: { mois: 2, jour: 30 }, cloture: { mois: 7, jour: 31 } })).rejects.toThrow();
     await cal.enregistrerRegle(adminU, { ouverture: { mois: 10, jour: 1 }, cloture: { mois: 7, jour: 31 } });
+  });
+});
+
+describe("liste de vœux : dossier unique, frais de dossier, validation groupée, choix de l'école", () => {
+  it("de la liste de vœux à l'attestation, et invitation chez le conseiller si tout est refusé", async () => {
+    const accomp = await import("@/server/services/accompagnement");
+    const dossier = await import("@/server/services/dossier");
+    const counselor = await import("@/server/services/counselor");
+    const homol = async (eid: string) => (await etab.listPrograms(eid)).find((x) => x.homologated && x.campuses.length <= 1)!;
+    const pA = await homol("ma-upm"), pB = await homol("ma-esa-casa");
+    expect(pA && pB).toBeTruthy();
+    const eleve = await accounts.register({ role: "etudiant", firstName: "Joel", lastName: "Mba", email: "joel.liste@test.local", password: "Motdepasse1", birthYear: year - 19, country: "GA", acceptTerms: true });
+    const autre = await accounts.register({ role: "etudiant", firstName: "Eve", lastName: "Nze", email: "eve.liste@test.local", password: "Motdepasse1", birthYear: year - 19, country: "GA", acceptTerms: true });
+    const ecoleUir = await accounts.register({ role: "etablissement", firstName: "Sara", lastName: "Alami", email: "upm@test.local", password: "Motdepasse1", establishmentId: "ma-upm", acceptTerms: true });
+    await admin.setUserStatus(adminU, ecoleUir.id, "actif");
+    const uir = await reload(ecoleUir.id);
+    // 1. Liste de vœux : ajout, retrait d'un vœu jamais envoyé (il ne compte plus dans le quota).
+    const vA = await apps.createDraft(eleve, pA.id), vB = await apps.createDraft(eleve, pB.id);
+    const pC = (await etab.listPrograms("ma-upm")).find((x) => x.homologated && x.id !== pA.id && x.campuses.length <= 1)!;
+    const vC = await apps.createDraft(eleve, pC.id);
+    expect((await accomp.offre(eleve, eleve.id)).fraisDossier.utilises).toBe(3);
+    await expect(apps.retirerVoeu(autre, vC.id)).rejects.toThrow();
+    await apps.retirerVoeu(eleve, vC.id);
+    expect((await accomp.offre(eleve, eleve.id)).fraisDossier.utilises).toBe(2);
+    // 2. Dossier incomplet : rien ne part (tout ou rien), la liste reste ouverte.
+    const r0 = await apps.envoyerListe(eleve);
+    expect(r0.envoyes).toBe(0);
+    expect(r0.erreurs.length).toBeGreaterThan(0);
+    expect(await accomp.listeCloturee(eleve.id)).toBeFalsy();
+    // 3. Dossier unique : chaque pièce déposée une fois, rattachée d'elle-même à tous les vœux.
+    let de = await dossier.dossierEleve(eleve);
+    expect(de.voeux).toHaveLength(2);
+    for (const pc of de.pieces.filter((x) => !x.doc)) await docs.uploadDocument(eleve, pc.type as "autre", { name: `${pc.code}.pdf`, bytes: PDF, scope: pc.scope });
+    await dossier.enregistrerMotivation(eleve, { motivation: "Je veux devenir ingénieur et travailler au Gabon." });
+    de = await dossier.dossierEleve(eleve);
+    expect(de.manquantes).toBe(0);
+    // 4. Soumission de toute la liste : frais de dossier demandés, liste clôturée.
+    const r1 = await apps.envoyerListe(eleve);
+    expect(r1).toMatchObject({ envoyes: 2, paiementRequis: true });
+    expect(await accomp.listeCloturee(eleve.id)).toBeTruthy();
+    await expect(apps.createDraft(eleve, pC.id)).rejects.toMatchObject({ code: "liste_cloturee" });
+    for (const v of [vA, vB]) expect((await apps.getApplication(eleve, v.id)).application.status).toBe("paiement_requis");
+    // 5. Paiement manuel : preuve déposée par le payeur seulement, puis réception confirmée.
+    const c = await accomp.commander(eleve, eleve.id, { formule: "traitement", moyen: "especes" });
+    const preuve = await docs.uploadDocument(eleve, "autre", { name: "recu.pdf", bytes: PDF });
+    const preuveAutre = await docs.uploadDocument(autre, "autre", { name: "recu.pdf", bytes: PDF });
+    await expect(pay.deposerPreuve(autre, c.reference!, { documentId: preuveAutre.id })).rejects.toThrow();
+    await expect(pay.deposerPreuve(eleve, c.reference!, { documentId: preuveAutre.id })).rejects.toThrow();
+    await pay.deposerPreuve(eleve, c.reference!, { documentId: preuve.id });
+    const [paiement] = await db.select().from(schema.payments).where(eq(schema.payments.reference, c.reference!));
+    expect((paiement.meta as { preuve?: { documentId: string } }).preuve?.documentId).toBe(preuve.id);
+    expect((await notif.listNotifications(adminU.id)).some((n) => n.kind === "verification_paiement")).toBe(true);
+    await pay.sandboxConfirm(eleve, c.reference!, true);
+    for (const v of [vA, vB]) expect((await apps.getApplication(eleve, v.id)).application.status).toBe("verification_navigoal");
+    // 6. L'équipe valide une fois : tous les vœux partent, chacun vers son école.
+    const ok = await apps.dossierConforme(adminU, vA.id);
+    expect(ok.transmis).toBe(2);
+    for (const v of [vA, vB]) {
+      const a = (await apps.getApplication(eleve, v.id)).application;
+      expect(a.status).toBe("soumise");
+      expect(a.transmiseLe).toBeTruthy();
+    }
+    // 7. Réponses des écoles (mode accompagné : décisions par l'équipe), puis choix d'une seule école.
+    await apps.changeStatus(adminU, vA.id, { status: "acceptee" });
+    await apps.changeStatus(adminU, vB.id, { status: "acceptee" });
+    await expect(apps.deposerAttestation(uir, vA.id, "preinscription", { name: "att.pdf", bytes: PDF })).rejects.toThrow(/choisi/);
+    await expect(apps.choisirEcole(autre, vA.id)).rejects.toThrow();
+    await apps.choisirEcole(eleve, vA.id);
+    expect((await apps.getApplication(eleve, vB.id)).application.status).toBe("desistee");
+    await expect(apps.choisirEcole(eleve, vB.id)).rejects.toThrow();
+    // 8. Attestation : seulement l'école choisie, lisible par l'élève.
+    await expect(apps.deposerAttestation(school, vA.id, "preinscription", { name: "att.pdf", bytes: PDF })).rejects.toThrow();
+    await apps.deposerAttestation(uir, vA.id, "preinscription", { name: "att.pdf", bytes: PDF });
+    const att = (await apps.getApplication(eleve, vA.id)).application.attestation!;
+    expect(att.nature).toBe("preinscription");
+    expect((await docs.readDocument(eleve, att.documentId)).doc.id).toBe(att.documentId);
+    // 9. Liste rouverte par l'admin seulement.
+    await expect(accomp.rouvrirListe(eleve, eleve.id, { motif: "test" })).rejects.toThrow();
+    await accomp.rouvrirListe(adminU, eleve.id, { motif: "Erreur de saisie de l'élève" });
+    expect(await accomp.listeCloturee(eleve.id)).toBeFalsy();
+
+    // Tout refusé après paiement : invitation chez un conseiller, rendez-vous offert.
+    await expect(counselor.requestAppointment(autre, { topic: "Aucune admission : trouver une solution", channel: "visio", objet: "refus" })).rejects.toThrow();
+    const vR = await apps.createDraft(autre, pB.id);
+    for (const pc of (await dossier.dossierEleve(autre)).pieces.filter((x) => !x.doc)) await docs.uploadDocument(autre, pc.type as "autre", { name: `${pc.code}.pdf`, bytes: PDF, scope: pc.scope });
+    await apps.envoyerListe(autre);
+    const c2 = await accomp.commander(autre, autre.id, { formule: "traitement", moyen: "especes" });
+    await pay.sandboxConfirm(autre, c2.reference!, true);
+    await apps.dossierConforme(adminU, vR.id);
+    await apps.changeStatus(adminU, vR.id, { status: "refusee" });
+    expect((await notif.listNotifications(autre.id)).some((n) => (n.link ?? "").includes("sujet=refus"))).toBe(true);
+    const rdv = await counselor.requestAppointment(autre, { topic: "Aucune admission : trouver une solution", channel: "visio", objet: "refus" });
+    expect(rdv.prix ?? 0).toBe(0);
   });
 });
 

@@ -4,7 +4,7 @@ import { audit } from "../lib/audit";
 import { limiter, nextNumber } from "../lib/counters";
 import { AppError, forbidden, notFound } from "../lib/errors";
 import { putFile } from "../lib/storage";
-import { libelleMoyen, moyensDisponibles, msisdnGabon, providerById, providerFor, pousserUssd } from "../payments/providers";
+import { MANUELS, libelleMoyen, moyensDisponibles, msisdnGabon, providerById, providerFor, pousserUssd } from "../payments/providers";
 import { reglages } from "./reglages-paiement";
 import { notify } from "./notifications";
 import { receiptPdf } from "./pdf";
@@ -24,12 +24,12 @@ export async function initiatePayment(payer: User, p: { kind: Kind; amount: numb
   if (p.beneficiaryId && p.beneficiaryId !== payer.id && !(payer.role === "parent" && (await isGuardianOf(payer.id, p.beneficiaryId)))) throw forbidden();
   const provider = providerFor(p.method);
   const rg = await reglages();
-  const delai = p.method === "virement" ? rg.virement.delaiJours : rg.especes.delaiJours;
+  const delai = p.method === "virement" ? rg.virement.delaiJours : p.method === "mobile_money" ? rg.mobileMoney.delaiJours : rg.especes.delaiJours;
   const reference = await nextNumber("NG-PAY", 6);
   const [pay] = await db.insert(schema.payments).values({
     reference, payerId: payer.id, beneficiaryId: p.beneficiaryId ?? null, kind: p.kind, amount: p.amount, currency: p.currency, provider: provider.id, method: p.method,
     status: "en_attente", applicationId: p.applicationId ?? null, bookingId: p.bookingId ?? null,
-    meta: { ...p.meta, description: p.description, escrow: !!p.escrow, ...(telephone ? { telephone: msisdnGabon(telephone) ?? telephone } : {}), ...(p.method === "especes" || p.method === "virement" ? { expireLe: new Date(Date.now() + delai * 864e5).toISOString() } : {}) },
+    meta: { ...p.meta, description: p.description, escrow: !!p.escrow, ...(telephone ? { telephone: msisdnGabon(telephone) ?? telephone } : {}), ...(MANUELS.includes(p.method) ? { expireLe: new Date(Date.now() + delai * 864e5).toISOString() } : {}) },
   }).returning();
   let co;
   try {
@@ -165,11 +165,30 @@ export async function relancerMobile(viewer: User, reference: string) {
   return { ok: true };
 }
 
-/** Instructions d'un paiement validé à la main (page de paiement) : espèces au cabinet ou virement bancaire. */
+/** Instructions d'un paiement validé à la main (page de paiement) : espèces en agence, virement ou transfert mobile money. */
 export async function instructionsEspeces(method = "especes") {
   const r = await reglages();
-  const m = method === "virement" ? r.virement : r.especes;
+  const m = method === "virement" ? r.virement : method === "mobile_money" ? r.mobileMoney : r.especes;
   return { instructions: m.instructions, delaiJours: m.delaiJours };
+}
+
+/**
+ * Preuve de paiement (reçu de l'agence, avis de virement, capture du transfert mobile money) : déposée par le payeur
+ * comme document, rattachée au paiement, puis l'équipe Navigoal est prévenue pour confirmer la réception.
+ */
+export async function deposerPreuve(viewer: User, reference: string, raw: { documentId?: unknown }) {
+  const p = await getPayment(viewer, reference);
+  if (p.payerId !== viewer.id) throw forbidden();
+  if (p.status !== "en_attente" || !["especes", "sandbox"].includes(p.provider)) throw new AppError("Ce paiement n'attend pas de preuve.");
+  const documentId = String(raw.documentId ?? "").slice(0, 40);
+  const [d] = await db.select({ id: schema.documents.id, fileName: schema.documents.fileName }).from(schema.documents).where(and(eq(schema.documents.id, documentId), eq(schema.documents.ownerId, viewer.id)));
+  if (!d) throw new AppError("Preuve introuvable : dépose d'abord le fichier.");
+  const meta = { ...(p.meta as object), preuve: { documentId: d.id, nom: d.fileName, le: new Date().toISOString() } };
+  await db.update(schema.payments).set({ meta }).where(eq(schema.payments.id, p.id));
+  await audit(viewer.id, "preuve_paiement", "payment", p.id, { documentId: d.id });
+  const admins = await db.select({ id: schema.users.id }).from(schema.users).where(and(eq(schema.users.role, "admin"), eq(schema.users.status, "actif")));
+  for (const a of admins) await notify(a.id, { kind: "verification_paiement", title: `Preuve de paiement à vérifier : ${p.reference}`, body: `${libelleMoyen(p.method)} · ${p.amount.toLocaleString("fr-FR")} ${p.currency} · ${String((p.meta as { description?: string }).description ?? KIND_LABEL[p.kind])}`, link: "/admin/paiements" });
+  return { ...p, meta };
 }
 
 export async function referenceParFacture(billId: string) {

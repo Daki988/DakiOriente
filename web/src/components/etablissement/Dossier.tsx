@@ -13,7 +13,7 @@ import { CountryTag, SCHOOL_DOC_TYPES, SCHOOL_TRANSITIONS, octets, type AppRow, 
 
 type Doc = { id: string; type: string; fileName: string; size: number; mime: string; status: string; createdAt: string; label: string | null; motifRetour?: string | null };
 type Detail = {
-  application: { id: string; number: string; status: AppStatus; campus?: string | null; motivation: string | null; answers: Record<string, string>; requestedDocuments: string[]; decisionNote: string | null; submittedAt: string | null; transmiseLe?: string | null; decidedAt: string | null; campaignId: string | null };
+  application: { id: string; number: string; status: AppStatus; campus?: string | null; motivation: string | null; answers: Record<string, string>; requestedDocuments: string[]; decisionNote: string | null; submittedAt: string | null; transmiseLe?: string | null; choisieLe?: string | null; attestation?: { documentId: string; nature: "preinscription" | "inscription"; le: string } | null; decidedAt: string | null; campaignId: string | null };
   program: Program;
   student: { id: string; firstName: string; lastName: string; email: string | null; phone: string | null; country: string | null; city: string | null; birthYear: number | null };
   events: { id: string; status: AppStatus; note: string | null; createdAt: string; authorId: string | null }[];
@@ -72,9 +72,10 @@ export function Dossier({ id }: { id: string }) {
   // Équipe Navigoal : dossier pas encore transmis à l'école (frais de dossier, puis vérification des pièces).
   const verif = me?.role === "admin" && !a.transmiseLe && ["verification_navigoal", "paiement_requis", "piece_demandee"].includes(a.status);
   const conforme = async () => {
-    const r = await act.run(() => api<{ statut: string }>(`/admin/candidatures/${a.id}/conforme`, { method: "POST" }));
+    const r = await act.run(() => api<{ statut: string; transmis?: number }>(`/admin/candidatures/${a.id}/conforme`, { method: "POST" }));
     if (!r) return;
-    toast(r.statut === "soumise" ? "Dossier conforme : transmis à l'école." : "Dossier conforme : l'élève et ses parents doivent encore régler les frais de dossier.");
+    const n = r.transmis ?? 1;
+    toast(r.statut === "soumise" ? (n > 1 ? `Dossier conforme : transmis aux ${n} écoles de la liste de vœux.` : "Dossier conforme : transmis à l'école.") : "Dossier conforme : l'élève et ses parents doivent encore régler les frais de dossier.");
     d.reload(); list.reload();
   };
   const retourner = async (body: { pieces: { documentId: string; motif: string }[]; manquantes: string[]; note?: string }) => {
@@ -195,7 +196,7 @@ export function Dossier({ id }: { id: string }) {
           <section className="card flex flex-col gap-4 rounded-[22px] border-2 border-[#ffd88a] p-5 sm:p-6">
             <div className="flex items-center justify-between gap-3"><h2 className="flex items-center gap-2 text-[17px] font-extrabold"><ShieldCheck size={18} className="text-[#a55a00]" />Vérification Navigoal</h2><StatusBadge status={a.status} /></div>
             <p className="text-sm text-ink-soft">{a.status === "verification_navigoal" ? "Contrôlez chaque pièce. L'école ne voit pas ce dossier tant qu'il n'est pas transmis." : a.status === "paiement_requis" ? "Frais de dossier non réglés : la vérification commencera à réception du paiement (espèces et virements à valider dans Paiements)." : "Pièces retournées : en attente des corrections de l'élève."}</p>
-            {a.status === "verification_navigoal" && <Button icon={CheckCircle2} loading={act.pending} onClick={conforme} className="!bg-[#0f8a46] hover:!bg-[#0b6b37]" disabled={missing.length > 0}>Dossier conforme</Button>}
+            {a.status === "verification_navigoal" && <Button icon={CheckCircle2} loading={act.pending} onClick={conforme} className="!bg-[#0f8a46] hover:!bg-[#0b6b37]" disabled={missing.length > 0}>Dossier conforme : transmettre toute la liste</Button>}
             {a.status === "verification_navigoal" && missing.length > 0 && <span className="text-xs font-semibold text-[#b8213f]">Des pièces manquent ou ont été retournées : retournez le dossier à l&apos;élève.</span>}
             {a.status !== "piece_demandee" && <Button variant="ghost" icon={Undo2} onClick={() => { act.setError(null); setRetourOpen([]); }}>Retourner des pièces à l&apos;élève</Button>}
             {a.status === "paiement_requis" && <Link href={`/admin/utilisateurs/${s.id}`} className="btn-ghost text-[13px]">Activer un pack manuellement (règlement hors ligne)</Link>}
@@ -235,6 +236,8 @@ export function Dossier({ id }: { id: string }) {
             )}
           </section>
           )}
+
+          {a.status === "acceptee" && !verif && <Attestation a={a} onDone={() => { d.reload(); list.reload(); }} />}
 
           <Panel title="Échanges avec le candidat" icon={MessageCircle}>
             {convs.loading ? <Loading /> : conv ? (
@@ -342,4 +345,47 @@ const Row = ({ k, v }: { k: string; v: string }) => <div className="flex justify
 function NavBtn({ href, label, children }: { href?: string | false; label: string; children: React.ReactNode }) {
   if (!href) return <span className="flex h-8 w-8 items-center justify-center rounded-lg opacity-30" aria-hidden>{children}</span>;
   return <Link href={href} aria-label={label} className="flex h-8 w-8 items-center justify-center rounded-lg text-ink hover:bg-[#f1edff]">{children}</Link>;
+}
+
+/** Après l'acceptation : choix du candidat, puis attestation de pré-inscription ou d'inscription déposée par l'école. */
+function Attestation({ a, onDone }: { a: Detail["application"]; onDone: () => void }) {
+  const toast = useToast();
+  const act = useAction();
+  const [nature, setNature] = useState<"preinscription" | "inscription">("preinscription");
+  const [fichier, setFichier] = useState<File | null>(null);
+  const envoyer = async () => {
+    if (!fichier) return;
+    const fd = new FormData();
+    fd.append("fichier", fichier);
+    fd.append("nature", nature);
+    const r = await act.run(() => api(`/ecole/candidatures/${a.id}/attestation`, { form: fd }));
+    if (!r) return;
+    toast("Attestation envoyée : le candidat et ses parents sont prévenus.");
+    setFichier(null); onDone();
+  };
+  return (
+    <section className="card flex flex-col gap-3 rounded-[22px] border-2 border-[#bfe9cf] p-5 sm:p-6">
+      <h2 className="flex items-center gap-2 text-[17px] font-extrabold"><FileText size={18} className="text-[#0b7a3d]" />Attestation</h2>
+      {!a.choisieLe ? (
+        <p className="text-sm text-ink-soft">Le candidat a reçu votre acceptation. Il choisit maintenant une seule école parmi celles qui l&apos;ont accepté : vous pourrez déposer son attestation dès qu&apos;il vous aura choisi.</p>
+      ) : (
+        <>
+          <Chip tone="green">Le candidat a choisi votre école le {dateFr(a.choisieLe)}</Chip>
+          {a.attestation && (
+            <a href={apiUrl(`/documents/${a.attestation.documentId}/fichier`)} target="_blank" rel="noreferrer" className="btn-ghost text-[13px]"><Download size={15} />{a.attestation.nature === "inscription" ? "Attestation d'inscription" : "Attestation de pré-inscription"} envoyée le {dateFr(a.attestation.le)}</a>
+          )}
+          <p className="text-sm text-ink-soft">{a.attestation ? "Vous pouvez la remplacer par une nouvelle version." : "Déposez l'attestation de pré-inscription ou d'inscription selon vos conditions (PDF ou image)."}</p>
+          <label className="flex flex-col gap-1 text-sm font-semibold">Nature
+            <select value={nature} onChange={(e) => setNature(e.target.value as "preinscription" | "inscription")} className="input">
+              <option value="preinscription">Attestation de pré-inscription</option>
+              <option value="inscription">Attestation d&apos;inscription</option>
+            </select>
+          </label>
+          <input type="file" accept="application/pdf,image/*" aria-label="Fichier de l'attestation" onChange={(e) => setFichier(e.target.files?.[0] ?? null)} className="text-sm" />
+          <FormError error={act.error} />
+          <Button icon={Send} loading={act.pending} disabled={!fichier} onClick={envoyer}>Envoyer l&apos;attestation au candidat</Button>
+        </>
+      )}
+    </section>
+  );
 }

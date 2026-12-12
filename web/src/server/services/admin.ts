@@ -304,8 +304,11 @@ export async function dossierUtilisateur(a: User, id: string) {
   const nomDe = (x: string | null) => (x ? noms.find((n) => n.id === x) ?? null : null);
   await partie("journal", () => audit(a.id, "consultation_dossier", "user", id), undefined);
   const accompagnement = await partie("accompagnement", async () => db.select({ id: S.accompagnements.id, formule: S.accompagnements.formule, montant: S.accompagnements.montant, statut: S.accompagnements.statut, reference: S.accompagnements.paymentReference, activeLe: S.accompagnements.activeLe, expireLe: S.accompagnements.expireLe, le: S.accompagnements.createdAt }).from(S.accompagnements).where(eq(S.accompagnements.eleveId, id)).orderBy(desc(S.accompagnements.createdAt)), []);
+  const { anneeScolaire } = await import("./accompagnement");
+  const [liste] = await partie("liste-voeux", async () => db.select({ clotureeLe: S.listesVoeux.clotureeLe }).from(S.listesVoeux).where(and(eq(S.listesVoeux.eleveId, id), eq(S.listesVoeux.annee, anneeScolaire().libelle))), []);
   return {
     accompagnement,
+    listeVoeux: { annee: anneeScolaire().libelle, clotureeLe: liste?.clotureeLe ?? null },
     incomplet,
     compte: { id: u.id, prenom: u.firstName, nom: u.lastName, email: u.email, telephone: u.phone, role: u.role, statut: u.status, pays: u.country, ville: u.city, anneeNaissance: u.birthYear,
       emailVerifie: !!u.emailVerifiedAt, telephoneVerifie: !!u.phoneVerifiedAt, inscritLe: u.createdAt, derniereConnexion: u.lastLoginAt, acquisition: u.acquisition ?? null },

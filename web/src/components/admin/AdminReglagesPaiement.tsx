@@ -13,6 +13,7 @@ type Vue = {
   stripe: { actif: boolean; publishableKey: string; secretKey: string | null; webhookSecret: string | null };
   especes: { actif: boolean; instructions: string; delaiJours: number };
   virement: { actif: boolean; instructions: string; delaiJours: number };
+  mobileMoney: { actif: boolean; instructions: string; delaiJours: number };
   webhooks: { ebilling: string; stripe: string }; recette: boolean;
 };
 const URLS = { lab: ["https://lab.billing-easy.net/api/v1", "https://test.billing-easy.net"], production: ["https://stg.billing-easy.com/api/v1", "https://staging.billing-easy.net"] } as const;
@@ -43,7 +44,7 @@ export function AdminReglagesPaiement() {
   if (!f) return <Loading />;
   const set = <K extends keyof Vue>(k: K, v: Partial<Vue[K]>) => setF({ ...f, [k]: { ...(f[k] as object), ...v } });
   const enregistrer = () => save.run(async () => {
-    const v = await api<Vue>("/admin/paiements/reglages", { method: "PUT", body: { ebilling: { ...f.ebilling, sharedKey: cles.sharedKey || undefined }, stripe: { ...f.stripe, secretKey: cles.secretKey || undefined, webhookSecret: cles.webhookSecret || undefined }, especes: f.especes, virement: f.virement } });
+    const v = await api<Vue>("/admin/paiements/reglages", { method: "PUT", body: { ebilling: { ...f.ebilling, sharedKey: cles.sharedKey || undefined }, stripe: { ...f.stripe, secretKey: cles.secretKey || undefined, webhookSecret: cles.webhookSecret || undefined }, especes: f.especes, virement: f.virement, mobileMoney: f.mobileMoney } });
     r.setData(v); setCles({ sharedKey: "", secretKey: "", webhookSecret: "" }); toast("Réglages des paiements enregistrés");
   });
   const tester = (p: "ebilling" | "stripe") => test.run(async () => { const t = await api<{ ok: boolean; message: string }>("/admin/paiements/reglages/test", { body: { passerelle: p } }); setTests((x) => ({ ...x, [p]: t })); });
@@ -77,7 +78,13 @@ export function AdminReglagesPaiement() {
           <div className="flex flex-wrap items-center gap-2"><Button variant="ghost" icon={PlugZap} loading={test.pending} onClick={() => tester("stripe")}>Tester la connexion</Button><Res p="stripe" /></div>
         </Panel>
 
-        <Panel title="Espèces" icon={Banknote} action={<Toggle on={f.especes.actif} onChange={(v) => set("especes", { actif: v })} label="Accepter les espèces" />}>
+        <Panel title="Mobile money par transfert" icon={Smartphone} action={<Toggle on={f.mobileMoney.actif} onChange={(v) => set("mobileMoney", { actif: v })} label="Accepter les transferts mobile money" />}>
+          <p className="text-[13px] text-ink-mute">Sans passerelle : l&apos;élève ou son parent envoie la somme sur le numéro du cabinet, dépose la capture du transfert comme preuve, puis vous confirmez la réception dans Paiements, bloc « Paiements à valider ».</p>
+          <Champ label="Numéros et consignes affichés (Airtel Money, Moov Money, titulaire, motif)"><textarea className="input min-h-[110px]" maxLength={800} value={f.mobileMoney.instructions} onChange={(e) => set("mobileMoney", { instructions: e.target.value })} placeholder={"Airtel Money : 07X XX XX XX (OAPS Consulting Group)\nMoov Money : 06X XX XX XX\nIndiquez la référence du paiement dans le motif."} /></Champ>
+          <Champ label="Délai pour payer (jours)"><input className="input w-32" type="number" min={1} max={60} value={f.mobileMoney.delaiJours} onChange={(e) => set("mobileMoney", { delaiJours: Number(e.target.value) })} /></Champ>
+        </Panel>
+
+        <Panel title="Espèces en agence" icon={Banknote} action={<Toggle on={f.especes.actif} onChange={(v) => set("especes", { actif: v })} label="Accepter les espèces" />}>
           <p className="text-[13px] text-ink-mute">L&apos;élève paie au bureau ; vous confirmez la réception dans Paiements, filtre « À valider ».</p>
           <Champ label="Instructions affichées à l'élève"><textarea className="input min-h-[90px]" maxLength={800} value={f.especes.instructions} onChange={(e) => set("especes", { instructions: e.target.value })} /></Champ>
           <Champ label="Délai pour payer (jours)"><input className="input w-32" type="number" min={1} max={60} value={f.especes.delaiJours} onChange={(e) => set("especes", { delaiJours: Number(e.target.value) })} /></Champ>
