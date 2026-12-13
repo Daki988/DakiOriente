@@ -13,7 +13,10 @@ export const revalidate = 86400; // pas de dynamicParams = false : sur l'héberg
 export const generateMetadata = async (props: { params: Promise<{ id: string }> }): Promise<Metadata> => {
   const b = bourseById[(await props.params).id];
   if (!b) return {};
-  return { title: `${b.nom}${b.nom.length > 40 ? "" : " : conditions et pièces"}`, description: `${b.organisme}. ${b.pour}`.slice(0, 158), alternates: { canonical: `/bourses/${b.id}/` } };
+  // Sigle de l'organisme dans le titre : au Gabon, on cherche « bourse ANBG », « e bourse anbg » (suggestions Google, 13/12/2026).
+  const sigle = /\b([A-Z]{3,6})\b/.exec(b.organisme)?.[1];
+  const nom = sigle && !b.nom.includes(sigle) ? `${b.nom} (${sigle})` : b.nom;
+  return { title: `${nom}${nom.length > 40 ? "" : " : conditions et pièces"}`, description: `${b.organisme}. ${b.pour}`.slice(0, 158), alternates: { canonical: `/bourses/${b.id}/` } };
 };
 const dateLongue = (d: string) => new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
 

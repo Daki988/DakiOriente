@@ -36,6 +36,13 @@ const MA = paysDetailById.MA;
 const B = MA.budget;
 const dispenses = paysOrigine.filter((p) => p.continent === "afrique" && p.visa === "dispense");
 const evisa = paysOrigine.filter((p) => p.continent === "afrique" && p.visa === "evisa");
+/** Régime d'entrée d'un pays, en une phrase tirée du référentiel pays_origine (questions des guides). */
+const regime = (id: string) => {
+  const p = paysOrigine.find((x) => x.id === id);
+  if (!p) return "";
+  if (p.visa === "dispense") return p.aevm ? `${p.nom} : pas de visa, mais une autorisation électronique de voyage (AEVM) à demander sur acces-maroc.ma avant le départ` : `${p.nom} : pas de visa à demander pour entrer au Maroc (séjour de moins de 90 jours)`;
+  return `${p.nom} : visa à demander au consulat ou à l'ambassade du Maroc avant le départ`;
+};
 const mad = (n: number) => `${Math.round(n).toLocaleString("fr-FR").replace(/[  ]/g, " ")} MAD`;
 
 // ---------------------------------------------------------------- Frais de scolarité réellement publiés
@@ -75,6 +82,20 @@ export const GUIDES: Ressource[] = [
       { titre: "Combien ça coûte ?", texte: [`Frais de scolarité dans le privé : ${aPartir(MA.frais_prive)}${mad(MA.frais_prive.min)} ${MA.frais_prive.unite}. ${MA.frais_prive.note}`, `Vie quotidienne : ${aPartir(B.total_mensuel)}${mad(B.total_mensuel.min)} par mois. ${B.note}`] },
       { titre: "Travail, santé, paiements", liste: [MA.travail, MA.sante, `Moyens de paiement courants : ${MA.paiement.join(", ")}.`] },
       { titre: "Bourses", liste: MA.bourses },
+      // Questions tapées au Gabon (suggestions Google, relevé du 13/12/2026) : la question mot pour mot en titre,
+      // la réponse dans les deux premières phrases.
+      { titre: "Comment étudier au Maroc après le bac ?", texte: [
+        "Choisis une formation dans une école reconnue par l'État ou une filière accréditée, puis candidate en ligne avec ton dossier : pièce d'identité, relevés de notes et diplôme du bac (ou attestation de réussite). Sur Navigoal, les candidatures pour la rentrée de septembre s'ouvrent le 1er octobre et se ferment le 31 juillet, sauf dates propres à l'école.",
+        "Une fois admis, prépare ton entrée au Maroc, ton logement et ta carte de séjour : le guide « Visa et carte de séjour » détaille chaque étape selon ta nationalité.",
+      ] },
+      { titre: "Peut-on étudier au Maroc sans le bac ?", texte: [
+        "Pas pour un diplôme reconnu : les établissements d'enseignement supérieur présentés sur Navigoal exigent le baccalauréat ou un diplôme équivalent. Certaines écoles étudient ton dossier avant les résultats, mais l'inscription définitive se fait sur présentation du bac.",
+      ] },
+      { titre: "Quelle bourse pour étudier au Maroc ?", liste: [
+        "Élève gabonais : la bourse d'études de l'État gabonais (ANBG), demandée sur la plateforme eBourse après les résultats du bac. Pour une école privée, vérifie auprès de l'ANBG que l'école et la filière sont acceptées avant de t'engager.",
+        "Bourse de coopération (ANBG avec le Maroc) et bourse AMCI : réservées aux établissements publics marocains, pas aux écoles privées.",
+        "Bourses et réductions des écoles privées (mérite, situation sociale) : elles sont rassemblées sur la page Bourses de Navigoal.",
+      ] },
     ],
     sources: MA.sources,
   },
@@ -140,6 +161,14 @@ export const GUIDES: Ressource[] = [
       { titre: "3. À l'arrivée : la carte de séjour", texte: MA.visa.filter((t) => t.startsWith("Carte")).concat(["Le dépôt se fait au service des étrangers de la Direction générale de la sûreté nationale (DGSN) de ta ville, dans les 90 jours qui suivent l'entrée sur le territoire. Garde une copie de tous les documents déposés et le récépissé."]) },
       { titre: "4. Chaque année", liste: ["Renouvelle la carte avant son expiration avec la nouvelle attestation d'inscription.", "Mets à jour ton certificat d'hébergement si tu changes de logement.", "Vérifie la validité de ton passeport (au moins la durée de la carte demandée)."] },
       { titre: "Bon à savoir", liste: [MA.travail, "Les règles évoluent : vérifie toujours auprès du consulat du Maroc de ton pays et de ton établissement avant le départ."] },
+      // Questions tapées au Gabon et au Cameroun (suggestions Google, relevé du 13/12/2026).
+      { titre: "Faut-il un visa pour étudier au Maroc ?", texte: [
+        "Cela dépend de ta nationalité, et dans tous les cas il faut ensuite demander la carte de séjour étudiant au Maroc dans les 90 jours qui suivent l'arrivée.",
+        `Pour l'Afrique centrale : ${["GA", "CG", "CM", "TD"].map(regime).filter(Boolean).join(" ; ")}.`,
+      ] },
+      { titre: "Visa Maroc : documents à fournir pour un étudiant", texte: [
+        "Les pièces les plus demandées sont le passeport valide, l'attestation d'inscription ou de préinscription de l'école, un justificatif de ressources et un justificatif d'hébergement, avec le diplôme du bac et les relevés de notes légalisés. La liste exacte est donnée par le consulat du Maroc de ton pays : vérifie-la avant le rendez-vous.",
+      ] },
     ],
     sources: ["https://www.acces-maroc.ma", "https://www.consulat.ma", ...MA.sources],
   },

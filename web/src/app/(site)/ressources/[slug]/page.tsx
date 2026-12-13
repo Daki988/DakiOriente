@@ -17,9 +17,9 @@ const outil = (slug: string) => OUTILS.find((o) => o.slug === slug);
 // Titres pour Google, calés sur les recherches réelles (suggestions Google relevées depuis le Gabon, le Cameroun,
 // le Sénégal, la Côte d'Ivoire et le Congo, novembre 2026) ; le titre affiché sur la page ne change pas.
 const TITRES_RECHERCHE: Record<string, string> = {
-  "etudier-au-maroc": "Étudier au Maroc pour les étrangers : le guide",
+  "etudier-au-maroc": "Étudier au Maroc après le bac : guide pour étrangers",
   "frais-scolarite-ecoles-privees-maroc": "Frais de scolarité des écoles privées au Maroc : prix réels",
-  "visa-carte-de-sejour": "Visa étudiant Maroc selon ta nationalité",
+  "visa-carte-de-sejour": "Visa pour étudier au Maroc selon ta nationalité",
   "logement-etudiant": "Logement étudiant au Maroc : loyers et pièges",
   "labels-reconnaissance-etat": "Diplôme reconnu par l'État au Maroc : les labels",
   "budget-etudiant": "Budget étudiant au Maroc : combien ça coûte ?",
