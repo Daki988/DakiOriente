@@ -10,6 +10,7 @@ import { api } from "@/lib/api";
 import { STATUT_LONG } from "@/lib/data";
 import { useEcole } from "./EcoleContext";
 import { ETAB_STATUS, type Etab } from "./shared";
+import { logoLeger } from "@/lib/photo-variantes";
 
 type F = { description: string; siteWeb: string; email: string; phone: string; ville: string; anneeCreation: string };
 const toF = (e: Etab): F => ({ description: e.description ?? "", siteWeb: e.siteWeb ?? "", email: e.email ?? "", phone: e.phone ?? "", ville: e.ville ?? "", anneeCreation: e.anneeCreation ? String(e.anneeCreation) : "" });
@@ -135,7 +136,7 @@ export function Fiche() {
 function Logo({ e, size, className = "" }: { e: Pick<Etab, "logo" | "sigle" | "nom">; size: number; className?: string }) {
   if (e.logo)
     // eslint-disable-next-line @next/next/no-img-element
-    return <span className={`flex shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white p-1.5 ${className}`} style={{ width: size, height: size }}><img src={e.logo} alt={`Logo ${e.nom}`} className="max-h-full max-w-full object-contain" /></span>;
+    return <span className={`flex shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white p-1.5 ${className}`} style={{ width: size, height: size }}><img src={logoLeger(e.logo)} alt={`Logo ${e.nom}`} className="max-h-full max-w-full object-contain" /></span>;
   return <span className={`flex shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-brand-600 to-brand-400 font-extrabold text-white ${className}`} style={{ width: size, height: size, fontSize: size * 0.27 }}>{e.sigle.slice(0, 5)}</span>;
 }
 

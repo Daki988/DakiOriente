@@ -34,12 +34,12 @@ export function VillesListe() {
         <span className="text-sm text-ink-mute">{list.length} ville{list.length > 1 ? "s" : ""}</span>
       </div>
       <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        {list.map((v) => {
+        {list.map((v, i) => {
           const nf = new Set(v.offres.map((o) => o.f.id)).size;
           return (
             <Link key={v.slug} href={villeHref(v.nom)} className="card group flex h-full flex-col overflow-hidden transition hover:-translate-y-1 hover:shadow-lift">
               <div className="relative h-40 overflow-hidden bg-gradient-to-br from-brand-700 to-brand-400">
-                {v.photo ? <Image src={v.photo.src} alt={`Vue de ${v.nom}`} fill sizes="(max-width: 640px) 100vw, 33vw" className="object-cover transition duration-700 group-hover:scale-105" /> : <MapPin size={64} strokeWidth={1.3} className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-white/40" />}
+                {v.photo ? <Image src={v.photo.src} alt={`Vue de ${v.nom}`} fill sizes="(max-width: 640px) 100vw, 33vw" priority={i === 0} className="object-cover transition duration-700 group-hover:scale-105" /> : <MapPin size={64} strokeWidth={1.3} className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-white/40" />}
                 <span className="absolute inset-0 bg-gradient-to-t from-ink/70 via-ink/10 to-transparent" />
                 <b className="absolute bottom-3 left-4 flex items-center gap-2 text-2xl font-extrabold text-white"><Drapeau code={v.pays} taille={16} />{v.nom}</b>
               </div>

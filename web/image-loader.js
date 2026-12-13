@@ -5,11 +5,11 @@
  * et appelle ce loader pour chaque largeur ; on renvoie la variante qui convient.
  *
  * Photos de /images/ : variantes 160, 400, 640, 840 px. Photos d'écoles, de villes et de résidences (/photos/…, JPEG) :
- * variantes WebP 400 et 840 px (le JPEG d'origine au-delà). Contrôlées à la livraison par sync-data.mjs ;
+ * variantes WebP 400, 640 et 840 px (le JPEG d'origine au-delà). Contrôlées à la livraison par sync-data.mjs ;
  * tout le reste (logos, images distantes) est renvoyé tel quel.
  */
 const LARGEURS = [160, 400, 640, 840];
-const LARGEURS_PHOTOS = [400, 840];
+const LARGEURS_PHOTOS = [400, 640, 840];
 
 module.exports = function loader({ src, width }) {
   if (typeof src !== "string") return src;

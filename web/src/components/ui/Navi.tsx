@@ -7,6 +7,7 @@ import Link from "@/components/ui/Link";
 import { useDevise } from "@/components/ui/Devise";
 import type { Carte } from "@/server/services/navi";
 import { EVENEMENT_CONSENTEMENT, lireChoix } from "@/lib/consentement";
+import { logoLeger } from "@/lib/photo-variantes";
 
 // Navi, l'assistant IA : bouton flottant sur toutes les pages, panneau de conversation (maquettes Figma validées).
 // Il ne s'affiche que si le serveur a une clé API (GET /api/navi), comme le bouton Google.
@@ -197,7 +198,7 @@ function Cartes({ cartes, whatsapp, resume, onSuggestion, fermer }: { cartes: Ca
           <Link key={i} href={c.href} onClick={fermer} className="flex items-center gap-3 rounded-2xl border border-slate-200/80 bg-white p-3 transition hover:border-brand-300 hover:shadow-sm">
             <span className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-xl border border-slate-100 bg-white">
               {/* eslint-disable-next-line @next/next/no-img-element -- logos déjà optimisés, servis tels quels */}
-              {c.logo ? <img src={c.logo} alt="" className="h-full w-full object-contain" loading="lazy" /> : <GraduationCap size={18} className="text-brand-600" />}
+              {c.logo ? <img src={logoLeger(c.logo)} alt="" className="h-full w-full object-contain" loading="lazy" /> : <GraduationCap size={18} className="text-brand-600" />}
             </span>
             <span className="min-w-0 flex-1">
               <span className="flex flex-wrap items-center gap-x-1.5 text-[14px] font-extrabold text-ink">{c.sigle}<span className="text-[12px] font-medium text-ink-mute">· {c.ville}</span>{c.badge && <span className="rounded-full bg-sun-100 px-2 py-0.5 text-[10.5px] font-bold text-[#a55a00]">{c.badge}</span>}</span>

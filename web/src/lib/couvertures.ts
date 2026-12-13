@@ -22,6 +22,6 @@ export function couverture(a: { slug: string; category: string; title: string; c
 /** srcset des variantes produites par scripts/variantes_images.py (/images : 160 à 840 px ; /photos : 400 et 840 px). */
 export function variantes(src: string) {
   if (/^\/images\/.+\.webp$/.test(src)) { const b = src.slice(0, -5); return `${b}-400.webp 400w, ${b}-640.webp 640w, ${b}-840.webp 840w, ${src} 1000w`; }
-  if (/^\/photos\/.+\.(jpe?g|png)$/i.test(src)) { const b = src.replace(/\.[a-z]+$/i, ""); return `${b}-400.webp 400w, ${b}-840.webp 840w, ${src} 1600w`; }
+  if (/^\/photos\/.+\.(jpe?g|png)$/i.test(src)) { const b = src.replace(/\.[a-z]+$/i, ""); return `${b}-400.webp 400w, ${b}-640.webp 640w, ${b}-840.webp 840w, ${src} 1600w`; }
   return undefined;
 }

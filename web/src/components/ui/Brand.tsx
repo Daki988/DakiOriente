@@ -3,7 +3,7 @@ import Link from "@/components/ui/Link";
 /** Symbole Navigoal : le « N » parcouru par l'étudiant, jusqu'au point d'arrivée. */
 export function BrandMark({ size = 38 }: { size?: number }) {
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src="/brand/navigoal-mark-96.png" alt="" width={size} height={size} className="shrink-0 object-contain" style={{ width: size, height: size }} aria-hidden />;
+  return <img src="/brand/navigoal-mark-96.webp" alt="" width={size} height={size} className="shrink-0 object-contain" style={{ width: size, height: size }} aria-hidden />;
 }
 
 export function Brand({ dark = false }: { dark?: boolean }) {
@@ -16,7 +16,7 @@ export function Brand({ dark = false }: { dark?: boolean }) {
         </span>
       ) : (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src="/brand/navigoal-wordmark-ui.png" alt="Navigoal" width={120} height={27} className="h-[27px] w-auto" />
+        <img src="/brand/navigoal-wordmark-ui.webp" alt="Navigoal" width={120} height={27} className="h-[27px] w-auto" />
       )}
     </Link>
   );

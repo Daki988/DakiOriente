@@ -1,10 +1,12 @@
 import { domStyle } from "./Cards";
 import type { Illus } from "@/lib/photos";
+import { srcsetPhoto } from "@/lib/photo-variantes";
 
 /** Variantes légères produites par scripts/variantes_images.py (160, 400, 640 et 840 px de large). */
 const jeu = (src: string) => {
   const base = src.endsWith(".webp") ? src.slice(0, -".webp".length) : null;
-  return base ? `${base}-160.webp 160w, ${base}-400.webp 400w, ${base}-640.webp 640w, ${src} 1000w` : undefined;
+  // Photo d'école ou de ville (/photos/…, JPEG) : variantes 400 et 840 px (sinon le JPEG d'origine, 100 à 140 Ko).
+  return base ? `${base}-160.webp 160w, ${base}-400.webp 400w, ${base}-640.webp 640w, ${src} 1000w` : srcsetPhoto(src);
 };
 
 /** Photo d'illustration libre de droits (crédit au survol), ou pictogramme du domaine à défaut.

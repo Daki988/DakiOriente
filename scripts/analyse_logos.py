@@ -39,7 +39,7 @@ def mesurer(f):
 def main():
     res = {}
     for f in sorted(glob.glob(os.path.join(LOGOS, "*", "*"))):
-        if f.endswith(".json"):
+        if f.endswith((".json", "-256.webp")):  # -256.webp : variante légère (variantes_images.py)
             continue
         ident = os.path.splitext(os.path.basename(f))[0]
         try:

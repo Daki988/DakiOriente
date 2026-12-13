@@ -1,5 +1,6 @@
 import fonds from "@/data/logos_fond.json";
 import type { Etablissement } from "@/lib/data";
+import { logoLeger } from "@/lib/photo-variantes";
 
 /** Fond des logos : « sombre » pour un logo blanc ou très clair (invisible sur blanc), « plein » quand
  * l'image porte déjà son propre fond (pas de cadre blanc à ajouter). Généré par scripts/analyse_logos.py. */
@@ -13,7 +14,7 @@ export function EtabLogo({ e, size = 44, className = "" }: { e: Pick<Etablisseme
     return (
       <div className={`flex shrink-0 items-center justify-center overflow-hidden rounded-xl border ${cadre} ${className}`} style={{ width: size, height: size }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={e.logo} alt={`Logo ${e.nom}`} loading="lazy" className={`max-h-full max-w-full object-contain ${fond === "plein" ? "h-full w-full" : ""}`} />
+        <img src={logoLeger(e.logo)} alt={`Logo ${e.nom}`} loading="lazy" decoding="async" className={`max-h-full max-w-full object-contain ${fond === "plein" ? "h-full w-full" : ""}`} />
       </div>
     );
   }
