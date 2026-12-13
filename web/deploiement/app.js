@@ -105,9 +105,17 @@ function garderEveille() {
   if (veilleLancee || !site || process.env.VEILLE === "0" || process.env.NODE_ENV !== "production") return;
   veilleLancee = true;
   const ms = Math.max(5, Number(process.env.VEILLE_SECONDES) || 10) * 1000;
+  // Les deux premiers résultats sont notés au journal (statut, durée, serveur qui a répondu), puis chaque échec (5 au plus).
+  let notes = 0, echecs = 0;
   setInterval(() => {
-    fetch(`${site}/robots.txt`, { headers: { "User-Agent": "Navigoal-veille/1.0", "Cache-Control": "no-cache" }, signal: AbortSignal.timeout(8000) })
-      .then((r) => r.arrayBuffer()).catch(() => {});
+    const t = Date.now();
+    fetch(`${site}/robots.txt?veille=${t}`, { headers: { "User-Agent": "Navigoal-veille/1.0", "Cache-Control": "no-cache" }, signal: AbortSignal.timeout(8000) })
+      .then(async (r) => {
+        const corps = await r.text();
+        const ok = r.status === 200 && corps.includes("User-agent");
+        if (notes < 2 || (!ok && echecs++ < 5)) { notes++; journal(`veille : ${r.status} en ${Date.now() - t} ms, ${ok ? "robots.txt reçu" : `réponse inattendue « ${corps.slice(0, 80).replace(/\s+/g, " ")} »`} (via ${r.headers.get("x-cache") ?? r.headers.get("server") ?? "?"})`); }
+      })
+      .catch((e) => { if (echecs++ < 5) journal(`veille : échec ${e.cause?.code ?? e.name ?? ""} ${e.message}`); });
   }, ms).unref();
 }
 
