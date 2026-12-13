@@ -16,6 +16,23 @@ process.env.NODE_ENV = process.env.NODE_ENV || "production";
 // Journal des démarrages et mises à jour, lisible par FTP (les journaux de l'hébergeur ne sont pas accessibles).
 const journal = (m) => { try { fs.appendFileSync(path.join(__dirname, "demarrages.log"), `${new Date().toISOString()} [${process.pid}] ${m}\n`); } catch { /* */ } };
 journal(`démarrage (parent ${process.ppid}, ${process.argv.slice(1).join(" ")}, dossier ${process.cwd()})`);
+// Arrêts (13/12/2026, page « queue full » de l'hébergeur) : chaque arrêt est noté avec sa cause, sa durée de vie et
+// la mémoire. Un démarrage sans ligne « arrêt » avant lui = processus tué sans préavis (SIGKILL, limite de mémoire
+// de l'hébergeur). Journal ramené à son dernier mégaoctet au-delà de 5 Mo.
+{
+  const f = path.join(__dirname, "demarrages.log");
+  try { if (fs.statSync(f).size > 5e6) { const t = fs.readFileSync(f); fs.writeFileSync(f, t.subarray(t.length - 1e6)); } } catch { /* */ }
+  const debut = Date.now(); let pic = 0;
+  const mo = (n) => Math.round(n / 1048576);
+  setInterval(() => { pic = Math.max(pic, process.memoryUsage().rss); }, 15000).unref();
+  const etat = () => `après ${Math.round((Date.now() - debut) / 1000)} s, mémoire ${mo(process.memoryUsage().rss)} Mo (pic ${mo(Math.max(pic, process.memoryUsage().rss))} Mo)`;
+  let note = false;
+  for (const sig of ["SIGTERM", "SIGINT", "SIGHUP"]) process.on(sig, () => {
+    if (!note) { note = true; journal(`arrêt demandé (${sig}) ${etat()}`); }
+    if (process.listenerCount(sig) === 1) process.exit(0); // aucun autre gestionnaire (Next) : arrêt comme par défaut
+  });
+  process.on("exit", (code) => { if (!note) journal(`sortie (code ${code}) ${etat()}`); });
+}
 process.env.HOSTNAME = process.env.APP_HOSTNAME || "0.0.0.0"; // Passenger fournit PORT et relaie les requêtes
 if (!process.env.STORAGE_DIR) process.env.STORAGE_DIR = path.join(__dirname, "stockage");
 process.chdir(__dirname);
