@@ -14,6 +14,7 @@ for (const envFile of [path.join(__dirname, ".env"), path.join(__dirname, ".env.
 }
 process.env.NODE_ENV = process.env.NODE_ENV || "production";
 // Journal des démarrages et mises à jour, lisible par FTP (les journaux de l'hébergeur ne sont pas accessibles).
+const DEMARRE = Date.now();
 const journal = (m) => { try { fs.appendFileSync(path.join(__dirname, "demarrages.log"), `${new Date().toISOString()} [${process.pid}] ${m}\n`); } catch { /* */ } };
 journal(`démarrage (parent ${process.ppid}, ${process.argv.slice(1).join(" ")}, dossier ${process.cwd()})`);
 // Arrêts (13/12/2026, page « queue full » de l'hébergeur) : chaque arrêt est noté avec sa cause, sa durée de vie et
@@ -89,8 +90,26 @@ const creerServeur = http.createServer;
 http.createServer = function (...args) {
   const srv = creerServeur.apply(this, args);
   srv.prependListener("upgrade", (_req, socket) => socket.destroy());
+  srv.once("listening", () => { journal(`prêt en ${((Date.now() - DEMARRE) / 1000).toFixed(1)} s`); garderEveille(); });
   return srv;
 };
+
+// Veille (13/12/2026) : le journal des arrêts a montré que l'hébergeur (Passenger) arrête l'application 15 à 90 s après
+// la dernière requête (sortie propre, code 0), puis la relance à la visite suivante : 10 s ou plus de démarrage, pendant
+// lesquelles les requêtes de la page (scripts, images) s'empilent jusqu'à la page « queue full ». Une requête légère
+// vers /robots.txt toutes les 10 s, par l'adresse publique (donc par Passenger), garde un processus prêt.
+// Ne touche pas à la base (Neon reste libre de se mettre en veille). VEILLE=0 pour couper.
+let veilleLancee = false;
+function garderEveille() {
+  const site = (process.env.NEXT_PUBLIC_SITE_URL || process.env.APP_URL || "").replace(/\/$/, "");
+  if (veilleLancee || !site || process.env.VEILLE === "0" || process.env.NODE_ENV !== "production") return;
+  veilleLancee = true;
+  const ms = Math.max(5, Number(process.env.VEILLE_SECONDES) || 10) * 1000;
+  setInterval(() => {
+    fetch(`${site}/robots.txt`, { headers: { "User-Agent": "Navigoal-veille/1.0", "Cache-Control": "no-cache" }, signal: AbortSignal.timeout(8000) })
+      .then((r) => r.arrayBuffer()).catch(() => {});
+  }, ms).unref();
+}
 
 // Robots : seuls ceux de Google et de Bing (adresse vérifiée par DNS inverse pour démasquer les imposteurs) et les
 // robots de recherche des assistants IA (adresse comparée aux listes publiées) sont admis ; les autres reçoivent une
@@ -263,6 +282,7 @@ function tropDeCatalogue(req) {
   };
 }
 
+setTimeout(garderEveille, 30000).unref(); // au cas où l'événement « listening » ne serait pas émis sous Passenger
 require("./serveur/server.js"); // le serveur Next.js se place lui-même dans serveur/ (fichiers publics, .next)
 
 // Anciennes versions encore en mémoire : l'hébergeur (Passenger) ne relance pas toujours tous les processus après une
