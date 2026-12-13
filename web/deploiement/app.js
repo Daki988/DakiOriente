@@ -112,7 +112,7 @@ function garderEveille() {
     fetch(`${site}/robots.txt?veille=${t}`, { headers: { "User-Agent": "Navigoal-veille/1.0", "Cache-Control": "no-cache" }, signal: AbortSignal.timeout(8000) })
       .then(async (r) => {
         const corps = await r.text();
-        const ok = r.status === 200 && corps.includes("User-agent");
+        const ok = r.status === 200 && /user-agent/i.test(corps);
         if (notes < 2 || (!ok && echecs++ < 5)) { notes++; journal(`veille : ${r.status} en ${Date.now() - t} ms, ${ok ? "robots.txt reçu" : `réponse inattendue « ${corps.slice(0, 80).replace(/\s+/g, " ")} »`} (via ${r.headers.get("x-cache") ?? r.headers.get("server") ?? "?"})`); }
       })
       .catch((e) => { if (echecs++ < 5) journal(`veille : échec ${e.cause?.code ?? e.name ?? ""} ${e.message}`); });
