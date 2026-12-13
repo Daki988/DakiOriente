@@ -126,7 +126,7 @@ export function Dossier({ id }: { id: string }) {
         <div className="flex flex-col gap-5 lg:col-span-2 lg:grid lg:grid-cols-2 xl:col-span-1 xl:flex">
           <Panel>
             <div className="flex items-center gap-3">
-              <Avatar name={name} size={54} />
+              <Avatar name={name} size={54} photo={`/api/utilisateurs/${s.id}/photo/`} />
               <div className="min-w-0"><b className="block truncate text-lg">{name}</b><span className="text-[13px] text-ink-mute">{[age && `${age} ans`, s.city].filter(Boolean).join(" · ") || "—"}</span></div>
             </div>
             <div className="flex flex-wrap gap-2"><CountryTag code={s.country} />{age !== null && age < 18 && <Chip tone="sun">Mineur · parent garant</Chip>}</div>

@@ -44,6 +44,7 @@ import * as reglagesPaiement from "../services/reglages-paiement";
 import * as lieuxRdv from "../services/lieux-rendez-vous";
 import * as calendrier from "../services/calendrier-candidatures";
 import * as alertesEquipe from "../services/alertes-equipe";
+import * as photoProfil from "../services/photo-profil";
 import * as accomp from "../services/accompagnement";
 import * as partenaires from "../services/partenaires";
 import { verifierStripe } from "../payments/webhooks";
@@ -206,6 +207,10 @@ route("POST", "/auth/deconnexion", "Authentification", "Se déconnecter", "publi
 route("GET", "/session", "Compte", "Session courante (utilisateur ou null), sans erreur si déconnecté", "public", async ({ user }) => ({ user: user ? { firstName: user.firstName, role: user.role, mustChangePassword: user.mustChangePassword } : null }));
 route("POST", "/moi/premier-mot-de-passe", "Compte", "Première connexion d'un accès créé par Navigoal : choisir son mot de passe", "user", async ({ me, body }) => { await acces.firstPassword(me, String((await body()).nouveau ?? "")); return ok; });
 route("GET", "/moi", "Compte", "Utilisateur connecté et profil", "user", async ({ me }) => accounts.getMe(me.id));
+route("GET", "/moi/photo", "Compte", "Ma photo de profil : adresse, choisie ou photo d'identité", "user", async ({ me }) => photoProfil.etatPhoto(me));
+route("POST", "/moi/photo", "Compte", "Changer ma photo de profil (multipart : fichier, image JPG, PNG ou WebP)", "user", async ({ me, req }) => { tailleMax(req); const f = (await req.formData()).get("fichier"); if (!(f instanceof File)) throw new AppError("Photo manquante."); return photoProfil.changerPhoto(me, new Uint8Array(await f.arrayBuffer())); });
+route("DELETE", "/moi/photo", "Compte", "Retirer ma photo de profil choisie", "user", async ({ me }) => photoProfil.retirerPhoto(me));
+route("GET", "/utilisateurs/:id/photo", "Compte", "Photo de profil d'un compte (soi-même, équipe, parent lié, école destinataire)", "user", async ({ me, params, query }) => { const f = await photoProfil.lirePhoto(me, params.id); return new Response(f.data as BodyInit, { headers: { "Content-Type": f.contentType, "Cache-Control": query.get("v") ? "private, max-age=86400" : "private, no-cache", "X-Content-Type-Options": "nosniff" } }); });
 route("PATCH", "/moi", "Compte", "Mettre à jour le profil", "user", async ({ me, body }) => accounts.updateProfile(me.id, await body()));
 route("POST", "/moi/mot-de-passe", "Compte", "Changer de mot de passe", "user", async ({ me, body }) => { const b = await body(); const t = (await cookies()).get(SESSION_COOKIE)?.value; await accounts.changePassword(me.id, b.actuel, b.nouveau, t ? sha256(t) : undefined); return ok; });
 route("GET", "/moi/parrainage", "Compte", "Mon code de parrainage et mes amis inscrits", STUDENT, async ({ me }) => campaign.myReferral(me));

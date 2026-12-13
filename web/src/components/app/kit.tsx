@@ -183,11 +183,19 @@ export function Timeline({ steps }: { steps: { title: string; date?: string; not
   );
 }
 
-export const Avatar = ({ name, size = 40, className = "" }: { name: string; size?: number; className?: string }) => (
-  <span className={`flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-sun-400 to-sun-500 font-extrabold text-ink ${className}`} style={{ width: size, height: size, fontSize: size * 0.36 }}>
-    {name.split(" ").filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase()}
-  </span>
-);
+/** Pastille de profil : la photo si elle existe (et se charge), sinon les initiales. */
+export function Avatar({ name, size = 40, className = "", photo }: { name: string; size?: number; className?: string; photo?: string | null }) {
+  const [rate, setRate] = useState<string | null>(null);
+  if (photo && rate !== photo) {
+    // eslint-disable-next-line @next/next/no-img-element -- photo privée servie par l'API, déjà recadrée
+    return <img src={photo} alt="" onError={() => setRate(photo)} className={`shrink-0 rounded-full object-cover ring-2 ring-white ${className}`} style={{ width: size, height: size }} />;
+  }
+  return (
+    <span className={`flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-sun-400 to-sun-500 font-extrabold text-ink ${className}`} style={{ width: size, height: size, fontSize: size * 0.36 }}>
+      {name.split(" ").filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase()}
+    </span>
+  );
+}
 
 // ---------------------------------------------------------------- Boîte de dialogue
 export function Dialog({ open, onClose, title, children, wide }: { open: boolean; onClose: () => void; title: string; children: ReactNode; wide?: boolean }) {

@@ -4,7 +4,7 @@
 import { ArrowLeft, Bot, CalendarClock, Download, FileText, Gem, GraduationCap, Heart, Mail, MessageCircle, Phone, Send, Target, User as UserIcon, Users } from "lucide-react";
 import { useState } from "react";
 import Link from "@/components/ui/Link";
-import { Chip, Loading, Panel, StatusBadge } from "@/components/app/kit";
+import { Avatar, Chip, Loading, Panel, StatusBadge } from "@/components/app/kit";
 import { DOC_TYPES } from "@/components/app/form";
 import { useApi } from "@/hooks/useApi";
 import { api, apiUrl } from "@/lib/api";
@@ -143,7 +143,7 @@ export function AdminDossier({ id }: { id: string }) {
   return (
     <div className="min-w-0 max-w-full">
       <Link href="/admin/utilisateurs" className="mb-3 inline-flex items-center gap-1.5 text-[13px] font-bold text-brand-600"><ArrowLeft size={15} />Utilisateurs</Link>
-      <AdminHeader eyebrow={`Dossier · ${ROLE_LABEL[c.role] ?? c.role}`} title={`${c.prenom} ${c.nom}`}
+      <AdminHeader eyebrow={`Dossier · ${ROLE_LABEL[c.role] ?? c.role}`} title={<span className="flex items-center gap-3"><Avatar name={`${c.prenom} ${c.nom}`} size={48} photo={`/api/utilisateurs/${c.id}/photo/`} />{c.prenom} {c.nom}</span>}
         sub={<span className="flex flex-wrap items-center gap-x-2 gap-y-1"><Chip tone={ROLE_TONE[c.role]}>{ROLE_LABEL[c.role] ?? c.role}</Chip><StatusBadge status={c.statut} />{c.pays && <Flag code={c.pays} withName />}{c.ville && <span>· {c.ville}</span>}{age && <span>· {age} ans</span>}</span>} />
 
       {d.data.incomplet.length > 0 && (

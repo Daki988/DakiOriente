@@ -1,8 +1,9 @@
 "use client";
-import { KeyRound, ShieldCheck } from "lucide-react";
+import { Camera, KeyRound, ShieldCheck } from "lucide-react";
 import { useState } from "react";
 import { Button, PageHeader, Panel, useToast } from "@/components/app/kit";
 import { AvisNavigoal } from "./AvisNavigoal";
+import { PhotoProfil } from "./PhotoProfil";
 import { Field, FormError, PasswordInput } from "@/components/app/form";
 import { api } from "@/lib/api";
 import { useAction } from "@/hooks/useApi";
@@ -19,6 +20,9 @@ export function Account() {
     <>
       <PageHeader title="Compte et sécurité" />
       <div className="grid max-w-4xl gap-6 md:grid-cols-2">
+        <Panel title="Photo de profil" icon={Camera}>
+          <PhotoProfil name={`${u.firstName} ${u.lastName}`} />
+        </Panel>
         <Panel title="Identifiants" icon={ShieldCheck}>
           <div className="text-sm"><span className="text-ink-mute">Nom</span><b className="block">{u.firstName} {u.lastName}</b></div>
           {u.email && <div className="text-sm"><span className="text-ink-mute">E-mail</span><b className="block">{u.email}</b></div>}

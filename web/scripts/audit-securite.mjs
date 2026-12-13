@@ -390,6 +390,19 @@ await controle("alertes", "un élève ne détourne pas les alertes vers son adre
 await controle("alertes", "une école ne lit pas les adresses des alertes", () => ecole.get("/admin/alertes-equipe"));
 await controle("alertes", "une école ne modifie pas les alertes", () => ecole.put("/admin/alertes-equipe", { adresses: ["pirate@exemple.com"], evenements: {} }));
 await controle("alertes", "un visiteur ne lit pas les alertes", () => client("visiteur").get("/admin/alertes-equipe"));
+// Photo de profil : lisible par soi-même, l'équipe, un parent lié et une école destinataire ; jamais par un autre compte.
+{
+  const PNG1 = Buffer.from("89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d49444154789c6360000002000154a24f5d0000000049454e44ae426082", "hex");
+  const idA = (await amina.get("/moi")).data?.id;
+  await controle("photo", "changer sa photo de profil", () => amina.call("POST", "/moi/photo", undefined, { form: { fichier: new Blob([PNG1], { type: "image/png" }) } }), [200], (r) => !!r.data?.url || "adresse absente");
+  await controle("photo", "page HTML déguisée en photo refusée", () => amina.call("POST", "/moi/photo", undefined, { form: { fichier: new Blob(["<html><script>alert(1)</script></html>"], { type: "image/png" }) } }), [400, 422]);
+  await controle("photo", "lire sa propre photo", () => amina.get(`/utilisateurs/${idA}/photo`), [200], (r) => (r.headers.get("content-type") === "image/png" && r.headers.get("x-content-type-options") === "nosniff") || "en-têtes inattendus");
+  await controle("photo", "un autre élève ne lit pas la photo", () => intrus.get(`/utilisateurs/${idA}/photo`));
+  await controle("photo", "un bailleur ne lit pas la photo d'un élève", () => bailleur.get(`/utilisateurs/${idA}/photo`));
+  await controle("photo", "un visiteur ne lit pas la photo", () => client("visiteur").get(`/utilisateurs/${idA}/photo`));
+  await controle("photo", "l'équipe lit la photo", () => adm.get(`/utilisateurs/${idA}/photo`), [200]);
+  await controle("photo", "identifiant piégé refusé", () => amina.get("/utilisateurs/..%2F..%2Fetc%2Fpasswd/photo"), [400, 404]);
+}
 
 // ------------------------------------------------------------ Vérification des dossiers, packs, partenaires (décembre 2026)
 {

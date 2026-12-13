@@ -330,6 +330,42 @@ describe("liste de vœux : dossier unique, frais de dossier, validation groupée
   });
 });
 
+describe("photo de profil", () => {
+  it("photo d'identité par défaut pour un étudiant, photo choisie, droits de lecture", async () => {
+    const pp = await import("@/server/services/photo-profil");
+    const etu = await accounts.register({ role: "etudiant", firstName: "Lea", lastName: "Moussavou", email: "lea.photo@test.local", password: "Motdepasse1", birthYear: year - 20, country: "GA", acceptTerms: true });
+    const autre = await accounts.register({ role: "etudiant", firstName: "Max", lastName: "Ndong", email: "max.photo@test.local", password: "Motdepasse1", birthYear: year - 20, country: "GA", acceptTerms: true });
+    expect((await pp.etatPhoto(etu)).url).toBeNull();
+    // Photo d'identité en PDF : ignorée ; en image : photo de profil.
+    await docs.uploadDocument(etu, "photo", { name: "photo.pdf", bytes: PDF });
+    expect((await pp.etatPhoto(etu)).url).toBeNull();
+    const idPhoto = await docs.uploadDocument(etu, "photo", { name: "photo.png", bytes: PNG });
+    const e1 = await pp.etatPhoto(etu);
+    expect(e1).toMatchObject({ identite: true, choisie: false });
+    expect(e1.url).toContain(idPhoto.id.slice(0, 12));
+    expect((await accounts.getMe(etu.id)).photo).toBe(e1.url);
+    // Lecture : soi-même et l'équipe oui ; un autre élève ou une école sans candidature transmise : introuvable.
+    expect((await pp.lirePhoto(etu, etu.id)).contentType).toBe("image/png");
+    expect((await pp.lirePhoto(adminU, etu.id)).data.byteLength).toBe(PNG.byteLength);
+    await expect(pp.lirePhoto(autre, etu.id)).rejects.toThrow();
+    await expect(pp.lirePhoto(school, etu.id)).rejects.toThrow();
+    // Photo choisie : prioritaire, versionnée, refus d'un fichier qui n'est pas une image.
+    await expect(pp.changerPhoto(etu, PDF)).rejects.toThrow(/JPG, PNG ou WebP/);
+    const e2 = await pp.changerPhoto(etu, PNG);
+    expect(e2).toMatchObject({ choisie: true, identite: false });
+    expect(e2.url).not.toBe(e1.url);
+    const e3 = await pp.changerPhoto(etu, PNG);
+    expect(e3.url).not.toBe(e2.url);
+    // Retrait : retour à la photo d'identité, restée intacte dans le dossier.
+    expect(await pp.retirerPhoto(etu)).toMatchObject({ url: e1.url, identite: true });
+    expect((await docs.readDocument(etu, idPhoto.id)).doc.id).toBe(idPhoto.id);
+    // Un parent, une école ou un bailleur choisit aussi sa photo (pas de photo d'identité pour eux).
+    expect((await pp.etatPhoto(parent)).url).toBeNull();
+    expect((await pp.changerPhoto(parent, PNG)).choisie).toBe(true);
+    await expect(pp.lirePhoto(etu, parent.id)).rejects.toThrow();
+  });
+});
+
 describe("alertes e-mail de l'équipe", () => {
   it("réglables par l'admin seulement, envoyées aux adresses des événements cochés", async () => {
     const al = await import("@/server/services/alertes-equipe");

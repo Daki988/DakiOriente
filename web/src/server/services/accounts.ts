@@ -247,7 +247,8 @@ export async function getMe(userId: string) {
   const [u] = await db.select().from(schema.users).where(eq(schema.users.id, userId));
   const [p] = await db.select().from(schema.profiles).where(eq(schema.profiles.userId, userId));
   const { passwordHash: _p, totpSecret: _t, ...safe } = u;
-  return { ...safe, profile: p ?? null };
+  const { urlPhoto } = await import("./photo-profil");
+  return { ...safe, profile: p ?? null, photo: await urlPhoto(u.id, u.role) };
 }
 
 export async function updateProfile(userId: string, raw: z.input<typeof profileSchema>) {

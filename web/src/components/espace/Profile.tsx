@@ -1,7 +1,8 @@
 "use client";
+import { PhotoProfil } from "@/components/shared/PhotoProfil";
 import { CheckCircle2, GraduationCap, KeyRound, Save, Sparkles, UserRound, UsersRound } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { Alert, Avatar, Button, Loading, PageHeader, Panel, StatusBadge, useToast } from "@/components/app/kit";
+import { Alert, Button, Loading, PageHeader, Panel, StatusBadge, useToast } from "@/components/app/kit";
 import { AvisNavigoal } from "@/components/shared/AvisNavigoal";
 import { Field, FormError, Input, Select, Textarea } from "@/components/app/form";
 import { api } from "@/lib/api";
@@ -109,7 +110,7 @@ export function Profile() {
         </div>
         <div className="flex flex-col gap-6">
           <section className="card flex flex-col items-center gap-3 rounded-[22px] p-6 text-center">
-            <Avatar name={`${f.firstName ?? ""} ${f.lastName ?? ""}`} size={72} />
+            <PhotoProfil name={`${f.firstName ?? ""} ${f.lastName ?? ""}`} compact />
             <b className="text-lg">{f.firstName} {f.lastName}</b>
             <div className="w-full"><div className="mb-1 flex justify-between text-xs font-bold"><span>Profil complété</span><span>{completion} %</span></div><div className="h-2 rounded-full bg-[#e8edfa]"><div className="h-full rounded-full bg-brand-600 transition-all" style={{ width: `${completion}%` }} /></div></div>
             {me.data.profile?.riasec ? <span className="chip bg-[#f1edff] text-[#6a3df0]"><Sparkles size={13} className="mr-1 inline" />Profil {me.data.profile.riasec.top.join("·")}</span> : <a href="/orientation" className="text-sm font-bold text-brand-600">Passer le test d&apos;orientation →</a>}

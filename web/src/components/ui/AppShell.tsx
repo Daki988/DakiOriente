@@ -146,7 +146,7 @@ export function AppShell({ user, children }: { user: ClientUser | null; children
                   </Link>
                   <div className="relative">
                     <button onClick={() => setUserMenu(!userMenu)} className="flex items-center gap-2.5 rounded-xl px-1 py-1 hover:bg-[#f6f8fe]" aria-expanded={userMenu} aria-label="Menu du compte">
-                      <Avatar name={`${user.firstName} ${user.lastName}`} size={36} />
+                      <Avatar name={`${user.firstName} ${user.lastName}`} size={36} photo={user.photo} />
                       <span className="hidden text-left sm:block"><b className="block max-w-[160px] truncate text-sm">Bonjour, {user.firstName}</b><span className="text-xs text-ink-mute">{ROLE_SUB[user.role]}{user.city ? ` · ${user.city}` : ""}</span></span>
                       <ChevronDown size={16} className="hidden text-ink-mute sm:block" />
                     </button>
@@ -183,7 +183,7 @@ export function AppShell({ user, children }: { user: ClientUser | null; children
             <motion.aside role="dialog" aria-modal="true" aria-label="Menu" initial={{ x: -320 }} animate={{ x: 0 }} exit={{ x: -320 }} transition={{ type: "spring", stiffness: 300, damping: 32 }} onClick={(e) => e.stopPropagation()}
               className="flex h-full w-[min(86vw,300px)] flex-col gap-4 overflow-y-auto bg-white p-4 pb-[max(env(safe-area-inset-bottom),16px)]">
               <div className="flex items-center justify-between"><Brand /><button onClick={() => setOpen(false)} aria-label="Fermer le menu" className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#f1f4fd]"><X size={18} /></button></div>
-              {user && <div className="flex items-center gap-3 rounded-2xl bg-[#f6f8fe] p-3"><Avatar name={`${user.firstName} ${user.lastName}`} size={40} /><span className="min-w-0"><b className="block truncate text-sm">{user.firstName} {user.lastName}</b><span className={`chip mt-0.5 ${menu?.tint}`}>{menu?.label}</span></span></div>}
+              {user && <div className="flex items-center gap-3 rounded-2xl bg-[#f6f8fe] p-3"><Avatar name={`${user.firstName} ${user.lastName}`} size={40} photo={user.photo} /><span className="min-w-0"><b className="block truncate text-sm">{user.firstName} {user.lastName}</b><span className={`chip mt-0.5 ${menu?.tint}`}>{menu?.label}</span></span></div>}
               <Nav onPick={() => setOpen(false)} />
               {user ? <button onClick={logout} className="mt-auto flex min-h-[44px] items-center gap-2 rounded-xl px-3.5 text-sm font-bold text-[#b8213f] hover:bg-[#fff1f3]"><LogOut size={16} />Se déconnecter</button>
                 : <div className="mt-auto flex flex-col gap-2"><Link href="/connexion" className="btn-ghost">Se connecter</Link><Link href="/inscription" className="btn-primary">Créer un compte</Link></div>}

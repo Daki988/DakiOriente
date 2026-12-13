@@ -7,7 +7,7 @@ import { cheminInterne } from "@/lib/redirection";
 export type ClientUser = {
   id: string; firstName: string; lastName: string; role: Role; status: string; email: string | null; phone: string | null;
   country: string | null; city: string | null; birthYear: number | null; emailVerified: boolean; phoneVerified: boolean;
-  mustChangePassword: boolean;
+  mustChangePassword: boolean; photo: string | null;
 };
 
 export async function getSessionUser(): Promise<ClientUser | null> {
@@ -17,6 +17,7 @@ export async function getSessionUser(): Promise<ClientUser | null> {
     return {
       id: u.id, firstName: u.firstName, lastName: u.lastName, role: u.role, status: u.status, email: u.email, phone: u.phone, country: u.country, city: u.city,
       birthYear: u.birthYear, emailVerified: !!u.emailVerifiedAt, phoneVerified: !!u.phoneVerifiedAt, mustChangePassword: u.mustChangePassword,
+      photo: await import("./services/photo-profil").then((m) => m.urlPhoto(u.id, u.role)).catch(() => null),
     };
   } catch {
     return null; // base indisponible : pages publiques servies sans session

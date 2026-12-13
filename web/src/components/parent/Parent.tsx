@@ -108,7 +108,7 @@ export function ParentChildren() {
         <div className="flex flex-col gap-4">
           {kids.loading ? <Loading /> : !kids.data?.length ? <Empty icon={UsersRound} title="Aucun enfant lié" text="Saisissez le code d'invitation reçu pour commencer." /> : kids.data.map((c) => (
             <section key={c.link.id} className="card flex flex-col gap-4 rounded-[22px] p-5 sm:flex-row sm:items-center">
-              <Avatar name={`${c.child.firstName} ${c.child.lastName}`} size={56} />
+              <Avatar name={`${c.child.firstName} ${c.child.lastName}`} size={56} photo={`/api/utilisateurs/${c.child.id}/photo/`} />
               <span className="flex-1"><b className="block text-lg">{c.child.firstName} {c.child.lastName}</b><span className="text-[13px] text-ink-mute">{c.child.birthYear ? `${new Date().getFullYear() - c.child.birthYear} ans · ` : ""}{[c.child.city, c.child.country && nomPays(c.child.country)].filter(Boolean).join(", ")} · lié depuis {dateFr(c.link.consentAt ?? undefined)}</span></span>
               <span className="flex flex-wrap items-center gap-2">
                 {c.link.consentAt ? <span className="chip bg-[#e8f8ef] text-[#0b7a3d]"><CheckCircle2 size={13} className="mr-1 inline" />Consentement donné</span> : <span className="chip bg-sun-100 text-[#a55a00]">Consentement en attente</span>}
