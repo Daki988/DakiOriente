@@ -385,6 +385,11 @@ await controle("calendrier", "une école ne lit pas la vue d'ensemble admin", ()
 await controle("calendrier", "dates piégées refusées", () => ecole.put(`/ecole/${eid}/calendrier`, { rentree: an + 1, ouverture: "<script>", cloture: "2099-99-99" }), [400, 422]);
 await controle("calendrier", "rentrée hors limites refusée", () => ecole.put(`/ecole/${eid}/calendrier`, { rentree: 1999, defaut: true }), [400, 422]);
 await controle("calendrier", "dates publiques lisibles sans compte", () => client("visiteur").get(`/etablissements/${eid}/calendrier`), [200], (r) => (typeof r.data?.ouvert === "boolean" && !!r.data?.cloture) || "réponse inattendue");
+await controle("alertes", "un élève ne lit pas les adresses des alertes de l'équipe", () => amina.get("/admin/alertes-equipe"));
+await controle("alertes", "un élève ne détourne pas les alertes vers son adresse", () => amina.put("/admin/alertes-equipe", { adresses: ["pirate@exemple.com"], evenements: {} }));
+await controle("alertes", "une école ne lit pas les adresses des alertes", () => ecole.get("/admin/alertes-equipe"));
+await controle("alertes", "une école ne modifie pas les alertes", () => ecole.put("/admin/alertes-equipe", { adresses: ["pirate@exemple.com"], evenements: {} }));
+await controle("alertes", "un visiteur ne lit pas les alertes", () => client("visiteur").get("/admin/alertes-equipe"));
 
 // ------------------------------------------------------------ Vérification des dossiers, packs, partenaires (décembre 2026)
 {

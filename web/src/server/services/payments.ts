@@ -188,6 +188,8 @@ export async function deposerPreuve(viewer: User, reference: string, raw: { docu
   await audit(viewer.id, "preuve_paiement", "payment", p.id, { documentId: d.id });
   const admins = await db.select({ id: schema.users.id }).from(schema.users).where(and(eq(schema.users.role, "admin"), eq(schema.users.status, "actif")));
   for (const a of admins) await notify(a.id, { kind: "verification_paiement", title: `Preuve de paiement à vérifier : ${p.reference}`, body: `${libelleMoyen(p.method)} · ${p.amount.toLocaleString("fr-FR")} ${p.currency} · ${String((p.meta as { description?: string }).description ?? KIND_LABEL[p.kind])}`, link: "/admin/paiements" });
+  const { alerterEquipe } = await import("./alertes-equipe");
+  await alerterEquipe("preuve", { titre: `Preuve de paiement à vérifier : ${p.reference}`, texte: `${libelleMoyen(p.method)} · ${p.amount.toLocaleString("fr-FR")} ${p.currency}\nPreuve : ${d.fileName}`, lien: "/admin/paiements" }, { adminsPrevenus: true });
   return { ...p, meta };
 }
 

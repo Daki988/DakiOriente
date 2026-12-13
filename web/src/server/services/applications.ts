@@ -143,7 +143,7 @@ export async function versVerification(id: string, actorId: string | null, note?
     eleve = { firstName: r.f, lastName: r.l }; programme = r.p; ecole = r.e;
   }
   await notify(a.studentId, { kind: "candidature_envoyee", title: ctx?.corrige ? `Candidature ${a.number} : pièces corrigées reçues` : `Candidature ${a.number} en vérification`, body: `${programme} · ${ecole}\nUn conseiller Navigoal vérifie ton dossier avant de le transmettre à l'école. Tu seras prévenu·e de chaque étape.`, link: `/espace/candidatures/${id}` });
-  await notifyEquipe(ctx?.corrige ? `Pièces corrigées · candidature ${a.number}` : `Dossier à vérifier · candidature ${a.number}`, `${eleve.firstName} ${eleve.lastName} · ${programme} · ${ecole}`, `/admin/candidatures/?q=${a.number}`);
+  await notifyEquipe(ctx?.corrige ? `Pièces corrigées · candidature ${a.number}` : `Dossier à vérifier · candidature ${a.number}`, `${eleve.firstName} ${eleve.lastName} · ${programme} · ${ecole}`, `/admin/candidatures/?q=${a.number}`, ctx?.corrige ? "correction" : "verification");
   return a;
 }
 
@@ -208,9 +208,11 @@ export async function envoyerListe(student: User) {
     const t = await tarifs();
     await notify(student.id, { kind: "candidature_envoyee", title: `Dossier soumis : ${n} vœu${s}, frais de dossier à régler`, body: `Règle les frais de dossier (${t.traitement.toLocaleString("fr-FR")} F CFA, une seule fois pour ta liste) puis dépose ta preuve de paiement : un conseiller Navigoal vérifiera ensuite ton dossier avant de l'envoyer à tes écoles.`, link: "/espace/accompagnement", channels: ["app", "email"] });
     await prevenirParents(student.id, { title: `${student.firstName} a soumis son dossier (${n} vœu${s}) : frais de dossier à régler`, link: "/parent/accompagnement" });
+    const { alerterEquipe } = await import("./alertes-equipe");
+    await alerterEquipe("candidature", { titre: `Nouvelle liste de vœux : ${student.firstName} ${student.lastName} (${n} vœu${s})`, texte: `Dossier soumis, frais de dossier en attente de paiement.\n${voeux.map((v) => `n° ${v.number}`).join(", ")}`, lien: `/admin/candidatures/?q=${voeux[0].number}` });
   } else {
     await notify(student.id, { kind: "candidature_envoyee", title: `Dossier en vérification : ${n} vœu${s}`, body: "Un conseiller Navigoal vérifie ton dossier avant de l'envoyer aux écoles de ta liste.", link: "/espace/candidatures" });
-    await notifyEquipe(`Dossier à vérifier : ${student.firstName} ${student.lastName} (${n} vœu${s})`, voeux.map((v) => `n° ${v.number}`).join(", "), `/admin/candidatures/?q=${voeux[0].number}`);
+    await notifyEquipe(`Dossier à vérifier : ${student.firstName} ${student.lastName} (${n} vœu${s})`, voeux.map((v) => `n° ${v.number}`).join(", "), `/admin/candidatures/?q=${voeux[0].number}`, "candidature");
   }
   return { envoyes: n, erreurs: [], paiementRequis };
 }
@@ -246,6 +248,8 @@ export async function choisirEcole(student: User, id: string) {
   await notifySchool(a.establishmentId, `Candidature ${a.number} : le candidat a choisi votre école`, `/etablissement/candidatures/${id}`);
   await prevenirParents(student.id, { title: `${student.firstName} a choisi ${ecole?.nom ?? "son école"}`, body: "La suite : inscription et attestation de l'école.", link: `/parent/candidatures/${id}` });
   await audit(student.id, "ecole_choisie", "application", id, { retires: autres.map((o) => o.id) });
+  const { alerterEquipe } = await import("./alertes-equipe");
+  await alerterEquipe("choix", { titre: `${student.firstName} ${student.lastName} a choisi ${ecole?.nom ?? "son école"}`, texte: `Candidature n° ${a.number}. Les autres vœux ouverts ont été retirés ; l'école doit maintenant déposer l'attestation.`, lien: `/admin/candidatures/?q=${a.number}` });
   return u;
 }
 
@@ -281,9 +285,12 @@ async function inviterSiToutRefuse(studentId: string) {
 }
 
 /** Équipe Navigoal : administrateurs (vérification des dossiers). */
-async function notifyEquipe(title: string, body: string, link: string) {
+async function notifyEquipe(title: string, body: string, link: string, evt: import("./alertes-equipe").Evenement = "verification") {
   const admins = await db.select({ id: schema.users.id }).from(schema.users).where(and(eq(schema.users.role, "admin"), eq(schema.users.status, "actif")));
   for (const u of admins) await notify(u.id, { kind: "verification_dossier", title, body, link });
+  // Adresses de l'équipe (réglées dans /admin/accompagnement), sans doublon avec les comptes administrateurs.
+  const { alerterEquipe } = await import("./alertes-equipe");
+  await alerterEquipe(evt, { titre: title, texte: body, lien: link }, { adminsPrevenus: true });
 }
 
 async function prevenirParents(studentId: string, n: { title: string; body?: string; link: string; channels?: ("app" | "email" | "sms")[] }) {

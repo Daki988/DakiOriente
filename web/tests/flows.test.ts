@@ -282,6 +282,10 @@ describe("liste de vœux : dossier unique, frais de dossier, validation groupée
     const [paiement] = await db.select().from(schema.payments).where(eq(schema.payments.reference, c.reference!));
     expect((paiement.meta as { preuve?: { documentId: string } }).preuve?.documentId).toBe(preuve.id);
     expect((await notif.listNotifications(adminU.id)).some((n) => n.kind === "verification_paiement")).toBe(true);
+    // Alertes e-mail de l'équipe : liste soumise et preuve de paiement, vers les adresses réglées.
+    const alertes = outbox.filter((o) => o.to === "tricya.mengue@navigoal.net" && (o.subject ?? "").startsWith("Navigoal équipe ·"));
+    expect(alertes.some((o) => (o.subject ?? "").includes(c.reference!))).toBe(true);
+    expect(alertes.length).toBeGreaterThanOrEqual(2);
     await pay.sandboxConfirm(eleve, c.reference!, true);
     for (const v of [vA, vB]) expect((await apps.getApplication(eleve, v.id)).application.status).toBe("verification_navigoal");
     // 6. L'équipe valide une fois : tous les vœux partent, chacun vers son école.
@@ -323,6 +327,25 @@ describe("liste de vœux : dossier unique, frais de dossier, validation groupée
     expect((await notif.listNotifications(autre.id)).some((n) => (n.link ?? "").includes("sujet=refus"))).toBe(true);
     const rdv = await counselor.requestAppointment(autre, { topic: "Aucune admission : trouver une solution", channel: "visio", objet: "refus" });
     expect(rdv.prix ?? 0).toBe(0);
+  });
+});
+
+describe("alertes e-mail de l'équipe", () => {
+  it("réglables par l'admin seulement, envoyées aux adresses des événements cochés", async () => {
+    const al = await import("@/server/services/alertes-equipe");
+    const eleve = await accounts.register({ role: "etudiant", firstName: "Ali", lastName: "Obame", email: "ali.alertes@test.local", password: "Motdepasse1", birthYear: year - 20, country: "GA", acceptTerms: true });
+    await expect(al.vueAdmin(eleve)).rejects.toThrow();
+    await expect(al.enregistrerAlertes(eleve, { adresses: ["x@y.z"], evenements: {} })).rejects.toThrow();
+    const v = await al.vueAdmin(adminU);
+    expect(v.adresses).toContain("daril.oyemba@navigoal.net");
+    await expect(al.enregistrerAlertes(adminU, { adresses: ["pas-une-adresse"], evenements: v.evenements })).rejects.toThrow();
+    await al.enregistrerAlertes(adminU, { adresses: ["Equipe@Test.local", "equipe@test.local", adminU.email!], evenements: { ...v.evenements, choix: false } });
+    expect((await al.reglagesAlertes()).adresses).toEqual(["equipe@test.local", adminU.email]);
+    const avant = outbox.length;
+    expect(await al.alerterEquipe("choix", { titre: "X", texte: "Y", lien: "/admin/" })).toBe(0);
+    expect(await al.alerterEquipe("preuve", { titre: "Preuve test", texte: "Y", lien: "/admin/paiements" }, { adminsPrevenus: true })).toBe(1);
+    expect(outbox.slice(avant).map((o) => o.to)).toEqual(["equipe@test.local"]);
+    await al.enregistrerAlertes(adminU, { adresses: v.adresses, evenements: v.evenements });
   });
 });
 

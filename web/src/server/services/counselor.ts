@@ -85,6 +85,8 @@ async function prevenirDemande(student: Pick<User, "id" | "firstName" | "lastNam
   const reglement = a.prix ? `Payé : ${a.prix.toLocaleString("fr-FR")} F CFA` : a.inclusPack ? `Inclus dans le pack ${a.inclusPack === "premium" ? "Premium" : "Médium"}` : null;
   const body = [`${qui} · ${CANAUX[a.channel]}`, a.lieu ? lieuTexte(a.lieu) : null, souhait, reglement].filter(Boolean).join("\n");
   for (const c of equipe) await notify(c.id, { kind: "rdv", title: `Demande de rendez-vous : ${a.topic}`, body, link: "/conseiller" });
+  const { alerterEquipe } = await import("./alertes-equipe");
+  await alerterEquipe("rendez_vous", { titre: `Demande de rendez-vous : ${a.topic}`, texte: body, lien: "/conseiller" }, { adminsPrevenus: true });
   // Accusé de réception : l'élève sait que sa demande est arrivée et qu'une confirmation suivra.
   const espace = student.role === "parent" ? "/parent/conseiller" : "/espace/conseiller";
   await notify(a.studentId, { kind: "rdv", title: "Demande de rendez-vous reçue", body: `« ${a.topic} » · ${CANAUX[a.channel]}${souhait ? `\n${souhait}` : ""}\nUn conseiller te confirme la date et l'heure très vite, par notification, e-mail et SMS.`, link: espace });

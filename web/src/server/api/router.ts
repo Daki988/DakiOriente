@@ -43,6 +43,7 @@ import { moyensDisponibles } from "../payments/providers";
 import * as reglagesPaiement from "../services/reglages-paiement";
 import * as lieuxRdv from "../services/lieux-rendez-vous";
 import * as calendrier from "../services/calendrier-candidatures";
+import * as alertesEquipe from "../services/alertes-equipe";
 import * as accomp from "../services/accompagnement";
 import * as partenaires from "../services/partenaires";
 import { verifierStripe } from "../payments/webhooks";
@@ -497,6 +498,8 @@ route("POST", "/accompagnement/commande", "Accompagnement", "Régler les frais d
 route("GET", "/conseiller/tarif", "Conseiller", "Prix d'un rendez-vous avec un conseiller pour ce compte (sans frais avec un pack Médium ou Premium)", ["eleve", "etudiant", "parent"], async ({ me }) => counsel.tarifRdv(me));
 route("GET", "/admin/calendrier-candidatures", "Back-office", "Calendrier des candidatures : règle par défaut et dates de chaque école", ["admin"], async () => calendrier.vueAdmin());
 route("PUT", "/admin/calendrier-candidatures", "Back-office", "Modifier le calendrier par défaut des candidatures (jour et mois d'ouverture et de clôture)", ["admin"], async ({ me, body }) => calendrier.enregistrerRegle(me, await body()));
+route("GET", "/admin/alertes-equipe", "Back-office", "Alertes e-mail de l'équipe : adresses et événements suivis", ["admin"], async ({ me }) => alertesEquipe.vueAdmin(me));
+route("PUT", "/admin/alertes-equipe", "Back-office", "Modifier les adresses et les événements des alertes e-mail de l'équipe", ["admin"], async ({ me, body }) => alertesEquipe.enregistrerAlertes(me, await body()));
 route("GET", "/admin/accompagnement/tarifs", "Back-office", "Frais de dossier, nombre de vœux par année scolaire et prix du rendez-vous conseiller", ["admin"], async () => accomp.tarifs());
 route("PUT", "/admin/accompagnement/tarifs", "Back-office", "Modifier les tarifs de l'accompagnement", ["admin"], async ({ me, body }) => accomp.enregistrerTarifs(me, await body()));
 route("GET", "/admin/accompagnement/souscriptions", "Back-office", "Packs et frais de traitement souscrits (?statut=)", ["admin"], async ({ me, query }) => accomp.listeAdmin(me, { statut: query.get("statut") ?? undefined }));

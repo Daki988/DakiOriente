@@ -1,7 +1,7 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- logos déjà optimisés */
 import Link from "@/components/ui/Link";
-import { AlarmClock, Building2, CalendarDays, CheckCircle2, Crown, FileCheck2, Gavel, Inbox, KeyRound, LifeBuoy, MessagesSquare, PenSquare, Search, Send, StickyNote, Timer, Undo2, X, XCircle } from "lucide-react";
+import { AlarmClock, Building2, CalendarDays, CheckCircle2, Crown, FileCheck2, Gavel, Inbox, KeyRound, LifeBuoy, Mail, MessagesSquare, PenSquare, Search, Send, StickyNote, Timer, Undo2, X, XCircle } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Alert, Button, Chip, Empty, Kpi, Loading, Panel, StatusBadge, Table, dateFr, since, useToast } from "@/components/app/kit";
 import { DOC_TYPES, Field, FormError, Input, Select, Textarea } from "@/components/app/form";
@@ -286,6 +286,7 @@ export function AdminAccompagnement() {
           </Panel>
           <div className="flex flex-col gap-5">
             <CalendrierDefaut vue={cal.data} onSaved={cal.reload} />
+            <AlertesEquipe />
             <Panel title="Bailleurs Navilease" icon={KeyRound}>
               {!r.data.bailleurs.length ? <p className="text-sm text-ink-mute">Aucun bailleur.</p> : (
                 <ul className="divide-y divide-[#eef1f8]">{r.data.bailleurs.map((b) => (
@@ -332,6 +333,35 @@ function CalendrierDefaut({ vue, onSaved }: { vue?: VueCalendrier; onSaved: () =
       {choix("ouverture", "Ouverture (l'année précédant la rentrée)")}
       {choix("cloture", "Clôture (l'année de la rentrée, incluse)")}
       <p className="rounded-2xl bg-[#f6f8fe] p-3 text-[13px]">Rentrée {d.rentree} : du {dateLongue(d.ouverture)} au {dateLongue(d.cloture)} · <b className={d.ouvert ? "text-[#0b7a3d]" : "text-[#a55a00]"}>{d.ouvert ? "ouvertes" : "fermées"}</b></p>
+      <FormError error={a.error} />
+      <Button onClick={enregistrer} loading={a.pending} className="self-start">Enregistrer</Button>
+    </Panel>
+  );
+}
+
+// ---------------------------------------------------------------- Alertes e-mail de l'équipe
+type VueAlertes = { adresses: string[]; evenements: Record<string, boolean>; libelles: Record<string, string> };
+
+function AlertesEquipe() {
+  const toast = useToast();
+  const r = useApi<VueAlertes>("/admin/alertes-equipe");
+  const a = useAction();
+  const [adresses, setAdresses] = useState("");
+  const [evts, setEvts] = useState<Record<string, boolean>>({});
+  useEffect(() => { if (r.data) { setAdresses(r.data.adresses.join("\n")); setEvts(r.data.evenements); } }, [r.data]);
+  if (r.error) return <LoadError error={r.error} reload={r.reload} />;
+  if (!r.data) return <Panel title="Alertes e-mail de l'équipe" icon={Mail}><Loading /></Panel>;
+  const liste = adresses.split(/[\s,;]+/).map((x) => x.trim()).filter(Boolean);
+  const enregistrer = () => a.run(async () => { await api("/admin/alertes-equipe", { method: "PUT", body: { adresses: liste, evenements: evts } }); r.reload(); toast("Alertes de l'équipe enregistrées"); });
+  return (
+    <Panel title="Alertes e-mail de l'équipe" icon={Mail}>
+      <p className="text-[13px] text-ink-mute">Ces adresses reçoivent un e-mail à chaque événement coché, avec un lien vers le back-office. Les comptes administrateurs reçoivent déjà leurs notifications : leur adresse n&apos;est pas prévenue deux fois.</p>
+      <Field label="Adresses (une par ligne)">{(id) => <Textarea id={id} rows={3} className="min-h-[90px]" value={adresses} onChange={(e) => setAdresses(e.target.value)} />}</Field>
+      <ul className="flex flex-col gap-2">
+        {Object.entries(r.data.libelles).map(([k, l]) => (
+          <li key={k} className="flex items-center justify-between gap-3 text-[13px]"><span>{l}</span><Toggle on={!!evts[k]} label={l} onChange={(v) => setEvts({ ...evts, [k]: v })} /></li>
+        ))}
+      </ul>
       <FormError error={a.error} />
       <Button onClick={enregistrer} loading={a.pending} className="self-start">Enregistrer</Button>
     </Panel>

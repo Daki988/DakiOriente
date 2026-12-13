@@ -80,6 +80,10 @@ export async function register(raw: RegisterInput) {
     return u;
   });
   await audit(user.id, "inscription", "user", user.id, { role: user.role });
+  if (user.role === "eleve" || user.role === "etudiant" || user.role === "parent") {
+    const { alerterEquipe } = await import("./alertes-equipe");
+    void alerterEquipe("inscription", { titre: `Nouvelle inscription : ${user.firstName} ${user.lastName}`, texte: `Rôle : ${user.role}${user.country ? ` · ${user.country}` : ""}${user.city ? ` · ${user.city}` : ""}`, lien: `/admin/utilisateurs/${user.id}` }).catch(() => {});
+  }
   // E-mail de bienvenue (gabarit Navigoal), adapté au rôle.
   if (user.email) {
     const BIENVENUE: Record<string, [string, string, string]> = {
