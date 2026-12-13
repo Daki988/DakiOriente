@@ -101,6 +101,36 @@ jobs:
              .finally(() => c.end());
           '
 
+      # Redémarrages de l'application (13/12/2026 : page « queue full » de l'hébergeur) : démarrages par heure
+      # sur 3 jours, comparés au trafic enregistré (pages vues par heure) et aux requêtes Navi.
+      - name: Redémarrages et trafic par heure
+        env:
+          DB: ${{ secrets.NAVIGOAL_DATABASE_URL }}
+        run: |
+          curl -s --user "$U:$P" "ftp://$S${D%/}/demarrages.log" > dem.log || true
+          echo "== Démarrages par heure (UTC), 3 derniers jours"
+          grep ' démarrage ' dem.log | cut -c1-13 | sort | uniq -c | tail -72
+          echo "== Autres lignes du journal (hors démarrages), 30 dernières"
+          grep -v ' démarrage ' dem.log | tail -30 | sed -E 's/[0-9]{1,3}(\.[0-9]{1,3}){3}/<ip>/g'
+          rm -f dem.log
+          [ -z "$DB" ] && exit 0
+          npm i --silent pg@8 >/dev/null 2>&1
+          DB="$DB" node -e '
+            const { Client } = require("pg");
+            const c = new Client({ connectionString: process.env.DB, ssl: { rejectUnauthorized: false } });
+            (async () => {
+              await c.connect();
+              const q = async (t, s) => { try { const r = await c.query(s); console.log("== " + t); for (const x of r.rows) console.log("  " + Object.values(x).join(" · ")); } catch (e) { console.log(t, e.message); } };
+              await q("Pages vues par heure (UTC), 36 h", `select to_char(date_trunc(\x27hour\x27, at), \x27MM-DD HH24\x27) h, count(*) from page_views where at > now() - interval \x2736 hours\x27 group by 1 order by 1`);
+              await q("Pages vues par 10 min aujourd\x27hui depuis 16 h UTC", `select to_char(to_timestamp(floor(extract(epoch from at)/600)*600), \x27HH24:MI\x27) t, count(*), count(distinct visitor) from page_views where at > date_trunc(\x27day\x27, now()) + interval \x2716 hours\x27 group by 1 order by 1`);
+              await q("Pages les plus vues depuis 16 h UTC", `select path, count(*) from page_views where at > date_trunc(\x27day\x27, now()) + interval \x2716 hours\x27 group by 1 order by 2 desc limit 15`);
+              await q("Sources depuis 16 h UTC", `select source, count(*) from page_views where at > date_trunc(\x27day\x27, now()) + interval \x2716 hours\x27 group by 1 order by 2 desc limit 10`);
+              await q("Comptes créés aujourd\x27hui par heure", `select to_char(date_trunc(\x27hour\x27, created_at), \x27HH24\x27) h, count(*) from users where created_at > date_trunc(\x27day\x27, now()) group by 1 order by 1`);
+              await q("Navi aujourd\x27hui par heure", `select to_char(date_trunc(\x27hour\x27, at), \x27HH24\x27) h, count(*), round(avg(duree_ms)) from navi_traces where at > date_trunc(\x27day\x27, now()) group by 1 order by 1`);
+              await c.end();
+            })();
+          '
+
       - name: Pages et état de synchronisation
         run: |
           base="ftp://$S${D%/}"
