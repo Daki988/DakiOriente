@@ -383,6 +383,26 @@ describe("alertes e-mail de l'équipe", () => {
     expect(outbox.slice(avant).map((o) => o.to)).toEqual(["equipe@test.local"]);
     await al.enregistrerAlertes(adminU, { adresses: v.adresses, evenements: v.evenements });
   });
+
+  it("pièges anti-copie : fausse clé et faux export détectés, équipe prévenue une fois par jour", async () => {
+    const { piegeDeclenche, signalerPiege } = await import("@/server/services/pieges");
+    const { CLE_API_LEURRE, EXPORT_LEURRE } = await import("@/lib/pieges");
+    const { dispatch } = await import("@/server/api/router");
+    const rq = (url: string, h: Record<string, string> = {}) => new Request("https://navigoal.net" + url, { headers: { "x-forwarded-for": "203.0.113.77", "user-agent": "copieur/1.0", ...h } });
+    expect(piegeDeclenche(rq("/api/etablissements"), "/etablissements")).toBeNull();
+    expect(piegeDeclenche(rq("/api/etablissements", { authorization: "Bearer " + CLE_API_LEURRE }), "/etablissements")).toBe("cle");
+    expect(piegeDeclenche(rq("/api/etablissements?key=" + CLE_API_LEURRE), "/etablissements")).toBe("cle");
+    expect(piegeDeclenche(rq(EXPORT_LEURRE), "/v1/export/catalogue/")).toBe("export");
+    const avant = outbox.length;
+    const r = await dispatch(rq(EXPORT_LEURRE), ["v1", "export", "catalogue"]);
+    expect(r.status).toBe(401);
+    const alertes = outbox.slice(avant).filter((o) => (o.subject ?? "").includes("Piège anti-copie"));
+    expect(alertes.map((o) => o.to)).toContain("tricya.mengue@navigoal.net");
+    expect(alertes[0].text).toContain("203.0.113.77");
+    // Même piège, même adresse, même jour : pas de seconde alerte.
+    expect(await signalerPiege("export", rq(EXPORT_LEURRE), "/v1/export/catalogue")).toBe(false);
+    expect(await signalerPiege("cle", rq("/api/x", { "x-api-key": CLE_API_LEURRE }), "/x")).toBe(true);
+  });
 });
 
 describe("Navilease", () => {

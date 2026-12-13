@@ -1,4 +1,5 @@
 // API REST Navigoal (/api/...). Une table de routes unique sert au routage et à la documentation OpenAPI.
+import { piegeDeclenche, signalerPiege } from "../services/pieges";
 import * as cachets from "../services/cachets-devis";
 import * as bourses from "../services/bourses";
 import * as scolarite from "../services/scolarite";
@@ -726,6 +727,14 @@ export async function dispatch(req: Request, segments: string[]) {
   try {
     let path: string;
     try { path = "/" + segments.map(decodeURIComponent).join("/"); } catch { return json({ error: { code: "requete", message: "Adresse invalide." } }, 400); }
+    // Pièges anti-copie (lib/pieges.ts) : fausse clé d'API ou fausse adresse d'export, jamais utilisées par le site.
+    const piege = piegeDeclenche(req, path);
+    if (piege) {
+      let u: Awaited<ReturnType<typeof currentUser>> = null;
+      try { u = await currentUser(); } catch { /* hors requête */ }
+      await signalerPiege(piege, req, path, u ? { id: u.id, email: u.email, role: u.role } : null);
+      if (piege === "export") return json({ error: { code: "cle_invalide", message: "Clé d'API invalide ou expirée." } }, 401);
+    }
     const candidates = COMPILED.filter((r) => r.re.test(path));
     if (!candidates.length) return json({ error: { code: "introuvable", message: "Route inconnue." } }, 404);
     const r = candidates.find((c) => c.method === req.method);

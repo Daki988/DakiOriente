@@ -4,6 +4,7 @@ import { Brand } from "./Brand";
 import { DeviseSelect } from "./Devise";
 import { VILLES, villeHref } from "@/lib/catalogue";
 import { PAGES_LEGALES, lienLegal } from "@/lib/services";
+import { PHRASE_SIGNATURE } from "@/lib/pieges";
 
 const cols = [
   { t: "Plateforme", l: [["Orientation", "/orientation"], ["Métiers", "/metiers"], ["Formations", "/formations"], ["Établissements", "/etablissements"], ["Bourses", "/bourses"], ["Salons virtuels", "/salons"], ["Comparateur", "/comparateur"], ["Navilease", "/navilease"], ["NaviTravel", "/navitravel"]] },
@@ -19,7 +20,7 @@ export function Footer() {
         <div className="flex flex-col justify-between gap-10 lg:flex-row">
           <div className="flex max-w-xs flex-col gap-4">
             <Brand dark />
-            <p className="text-sm leading-relaxed text-[#a9b6e8]">De l&apos;orientation à la formation, jusqu&apos;au logement étudiant. Étudier au Maroc, depuis toute l&apos;Afrique.</p>
+            <p className="text-sm leading-relaxed text-[#a9b6e8]">De l&apos;orientation à la formation, jusqu&apos;au logement étudiant. Étudier au Maroc, depuis toute l&apos;Afrique. {PHRASE_SIGNATURE}</p>
             <DeviseSelect dark className="mt-2" />
             <p className="text-xs leading-relaxed text-[#7f8fcf]">Les montants sont en dirhams (MAD). La conversion utilise le taux du jour, majoré de 3 % par prudence.</p>
           </div>

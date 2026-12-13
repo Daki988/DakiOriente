@@ -390,6 +390,11 @@ await controle("alertes", "un élève ne détourne pas les alertes vers son adre
 await controle("alertes", "une école ne lit pas les adresses des alertes", () => ecole.get("/admin/alertes-equipe"));
 await controle("alertes", "une école ne modifie pas les alertes", () => ecole.put("/admin/alertes-equipe", { adresses: ["pirate@exemple.com"], evenements: {} }));
 await controle("alertes", "un visiteur ne lit pas les alertes", () => client("visiteur").get("/admin/alertes-equipe"));
+// Pièges anti-copie (lib/pieges.ts) : la fausse adresse d'export ne renvoie jamais de données, la fausse clé n'ouvre rien.
+const CLE_LEURRE = (await import("node:fs")).readFileSync(new URL("../src/lib/pieges.ts", import.meta.url), "utf8").match(/nvg_live_\w+/)[0];
+await controle("pieges", "la fausse adresse d'export ne renvoie aucune donnée", () => client("visiteur").get("/v1/export/catalogue"), [401], (r) => !JSON.stringify(r.data).includes("etablissement") || "données renvoyées");
+await controle("pieges", "la fausse clé n'ouvre pas le back-office", () => client("visiteur").get("/admin/utilisateurs", { headers: { authorization: "Bearer " + CLE_LEURRE } }));
+await controle("pieges", "la fausse clé ne gêne pas une route publique", () => client("visiteur").get("/sante?key=" + CLE_LEURRE), [200, 503]);
 // Photo de profil : lisible par soi-même, l'équipe, un parent lié et une école destinataire ; jamais par un autre compte.
 {
   const PNG1 = Buffer.from("89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d49444154789c6360000002000154a24f5d0000000049454e44ae426082", "hex");

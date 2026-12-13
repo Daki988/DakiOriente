@@ -20,6 +20,7 @@ export const EVENEMENTS = {
   choix: "École choisie par un élève admis",
   rendez_vous: "Demande de rendez-vous avec un conseiller",
   inscription: "Nouveau compte élève, étudiant ou parent",
+  intrusion: "Piège anti-copie déclenché (code du site fouillé)",
 } as const;
 export type Evenement = keyof typeof EVENEMENTS;
 
@@ -27,7 +28,7 @@ export type ReglagesAlertes = { adresses: string[]; evenements: Record<Evenement
 
 const DEFAUT: ReglagesAlertes = {
   adresses: ["tricya.mengue@navigoal.net", "francois.oyabi@navigoal.net", "daril.oyemba@navigoal.net"],
-  evenements: { candidature: true, preuve: true, verification: true, correction: true, choix: true, rendez_vous: true, inscription: false },
+  evenements: { candidature: true, preuve: true, verification: true, correction: true, choix: true, rendez_vous: true, inscription: false, intrusion: true },
 };
 
 export async function reglagesAlertes(): Promise<ReglagesAlertes> {

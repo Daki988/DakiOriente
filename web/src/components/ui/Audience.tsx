@@ -2,10 +2,13 @@
 // Mesure d'audience sans cookie : une requête légère par page vue (chemin, provenance, campagne). Respecte « Ne pas suivre ».
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
+import { CONFIG_PUBLIQUE } from "@/lib/pieges";
 
 export function Audience() {
   const path = usePathname();
   const premier = useRef(true);
+  // Appât (lib/pieges.ts) : configuration d'API factice visible dans la console, jamais utilisée par le site.
+  useEffect(() => { try { (window as unknown as { __NAVIGOAL__?: unknown }).__NAVIGOAL__ = CONFIG_PUBLIQUE; } catch { /* sans effet */ } }, []);
   useEffect(() => {
     try {
       if (navigator.doNotTrack === "1" || path.startsWith("/admin")) return;
