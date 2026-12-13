@@ -22,6 +22,7 @@ import html
 import json
 import os
 import re
+import subprocess
 import sys
 import time
 import unicodedata
@@ -44,13 +45,16 @@ DEBUTS = [
 ]
 SUFFIXES = [""] + [" " + c for c in "abcdefghilmopqrstv"]
 
-PERTINENT = re.compile(r"maroc|anbg|bourse d|bourse pour|e ?bourse|bourse anbg|gabon|\bbac\b|orientation|étudi|etudi|école|ecole|"
-                       r"universit|filière|filiere|métier|metier|\bbts\b|licence|master|inscri|concours|logement étudiant|"
-                       r"visa|frais de scolarit|série|serie|campus", re.I)
+PERTINENT = re.compile(r"maroc|gabon|anbg|e[- ]?bourse|bourse (d.?[ée]tude|pour [ée]tudi|anbg|de coop|amci)|\\bbac\\b|orientation|"
+                       r"[ée]tudi|universit|fili[èe]re|\\bbts\\b|licence|master|[ée]cole|campus|concours|visa [ée]tudiant|"
+                       r"frais de scolarit|logement [ée]tudiant", re.I)
 BRUIT = re.compile(r"bourse (en direct|de paris|en hausse|en baisse|aujourd|new york|nvidia|meta|microsoft|broadcom|tesla)|"
-                   r"en bourse|action |\betf\b|crypto|ps[45]|basic fit|vinted|facebook|instagram|tiktok|telegram|betclic|"
-                   r"betpawa|bet223|google tv|the voice|lidl|caf\b|forem|pôle emploi|france travail|club med|med radio|"
-                   r"foot|islamique|à vendre|belge|française au maroc", re.I)
+                   r"en bourse|action |\\betf\\b|crypto|ps[45]|basic fit|vinted|facebook|instagram|tiktok|telegram|betclic|"
+                   r"betpawa|bet223|google tv|the voice|lidl|caf\\b|forem|pôle emploi|france travail|club med|med radio|"
+                   r"foot|islamique|à vendre|belge|française au maroc|gta|roue de la fortune|[ée]lectora|primaire de|"
+                   r"\\bm6\\b|tf1|journ[ée]e d.appel|permis de conduire|auto[- ]?[ée]cole|maternelle|cr[èe]che|"
+                   r"coll[èe]ge|parcoursup|\\bcpf\\b|\\bcned\\b|ecole directe|pronote", re.I)
+PRIORITE = re.compile(r"maroc|gabon|anbg|\\bbac\\b|bourse|orientation|[ée]tudiant [ée]tranger|africain", re.I)
 MOTS_VIDES = set("a à au aux avec ce comment de des du en est et faut il la le les ma mon ou où par pour qu que quel quelle "
                  "quels quelles qui sans se son sur ta ton un une est-ce combien après apres l d".split())
 
@@ -60,8 +64,12 @@ def sans_accents(t):
 
 
 def get(url, timeout=15):
-    req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept-Language": "fr"})
-    return urllib.request.urlopen(req, timeout=timeout).read().decode("utf-8", "replace")
+    """Lecture par curl : le contrôle anti-robots de l'hébergeur (LWS) refuse les requêtes de Python (403)."""
+    r = subprocess.run(["curl", "-sS", "--fail", "--max-time", str(timeout), "-A", UA, "-H", "Accept-Language: fr", url],
+                       capture_output=True)
+    if r.returncode:
+        raise RuntimeError(f"curl {r.returncode} : {r.stderr.decode()[:120].strip()}")
+    return r.stdout.decode("utf-8", "replace")
 
 
 def suggestions(pays):
@@ -148,11 +156,11 @@ def main():
     precedent = json.load(open(avant[-1], encoding="utf-8")) if avant else {}
     actuelles = suggestions(a.pays)
     json.dump(dict(sorted(actuelles.items())), open(os.path.join(DOSSIER, f"suggestions_{a.pays}_{jour}.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=0)
-    nouvelles = sorted(set(actuelles) - set(precedent), key=lambda s: (-len(s.split()), s))
+    nouvelles = set(actuelles) - set(precedent)
 
     pages = pages_du_site(a.site)
     lignes_nc, lignes_c = [], []
-    for s in nouvelles if precedent else sorted(actuelles, key=lambda s: (-len(s.split()), s)):
+    for s in sorted(nouvelles if precedent else actuelles, key=lambda s: (-len(PRIORITE.findall(s)), -len(s.split()), s)):
         ok, chemin, titre = couverture(s, pages)
         (lignes_c if ok else lignes_nc).append(f"| {s} | {len(s.split())} | {chemin} | {titre[:70]} |")
 
@@ -160,11 +168,12 @@ def main():
     rapport = [f"# Veille des recherches ({a.pays.upper()}) du {jour}", "",
                f"- Suggestions pertinentes relevées : {len(actuelles)} ; relevé précédent : {os.path.basename(avant[-1]) if avant else 'aucun (premier relevé)'}",
                f"- Nouvelles depuis le relevé précédent : {len(nouvelles) if precedent else 'sans objet'}",
+               f"- Sans réponse sur le site : {len(lignes_nc)} (classées : Maroc, Gabon, bac, bourses d'abord)",
                f"- Pages du site lues : {len(pages)}", "",
                "## À traiter : recherches sans réponse sur le site", "",
                "Méthode : choisir celles qui concernent vraiment Navigoal, écrire la question mot pour mot en sous-titre de la page la plus",
                "proche et y répondre dans les deux premières phrases, **uniquement avec des faits des référentiels** (data/referentiels).", "",
-               "| Recherche | Mots | Page la plus proche | Titre proche |", "|---|---|---|---|", *lignes_nc[:150], "",
+               "| Recherche | Mots | Page la plus proche | Titre proche |", "|---|---|---|---|", *lignes_nc[:200], "",
                f"## Déjà couvertes ({len(lignes_c)})", "", "| Recherche | Mots | Page | Titre |", "|---|---|---|---|", *lignes_c[:60], "",
                "## Google Trends (requêtes en hausse, 12 mois)", "", "```", json.dumps(tr, ensure_ascii=False, indent=1), "```", ""]
     chemin = os.path.join(DOSSIER, f"rapport_{a.pays}_{jour}.md")
