@@ -226,7 +226,7 @@ export const GUIDES: Ressource[] = [
         "Les formulaires parlent de « CIN » : en tant qu'étranger, présente ton passeport et ta carte de séjour (ou son récépissé), et vérifie en agence qu'ils sont acceptés.",
         "Tarifs relevés sur les sites officiels des opérateurs le 20 novembre 2026. Ils changent (hausse à Rabat en juillet 2025) : vérifie avant de payer.",
       ] },
-      { titre: "Casablanca : tramway et busway", texte: ["Un seul titre pour le tram et le busway, avec correspondance gratuite sur tout le réseau (Casatramway, RATP Dev)."], liste: [
+      { titre: "Carte étudiant du tram de Casablanca : prix", texte: ["La carte étudiant du tram et du busway de Casablanca coûte 150 DH pour 30 jours de trajets illimités (moins de 26 ans), plus 15 DH pour la carte. Un seul titre pour le tram et le busway, avec correspondance gratuite sur tout le réseau (Casatramway, RATP Dev)."], liste: [
         "Ticket : 8 DH le voyage, 14 DH les deux. Carte rechargeable : 6 DH le voyage (carte à 15 DH, valable 5 ans).",
         "Abonnement mensuel tout public : 230 DH. Abonnement hebdomadaire : 60 DH.",
         "Abonnement étudiant (moins de 26 ans) : 150 DH pour 30 jours illimités à partir de la première validation, plus 15 DH pour la carte.",
@@ -237,7 +237,7 @@ export const GUIDES: Ressource[] = [
         "Ticket : 5 DH sur la plupart des lignes (6 à 8 DH en banlieue). Navette Casa-Port – aéroport Mohammed V (L001) : 50 DH.",
         "La carte étudiant Casabus (100 DH par mois + 100 DH d'inscription) est réservée à l'enseignement public. Dans une école privée, prends l'abonnement étudiant du tram et du busway.",
       ] },
-      { titre: "Rabat, Salé et Témara : tramway", liste: [
+      { titre: "Carte étudiant du tram de Rabat et Salé : prix", texte: ["L'abonnement étudiant « Irtiyah Talib » du tramway de Rabat, Salé et Témara coûte 160 DH par mois pour les moins de 26 ans. Il se demande le plus simplement dans l'application Tram Mobile."], liste: [
         "Ticket : 7 DH depuis le 1er juillet 2025, aussi dans l'application Tram Mobile. Ticket tram + bus ligne 30 (Témara) : 10 DH. Amende sans titre : 50 DH.",
         "Abonnement étudiant « Irtiyah Talib » (moins de 26 ans, public et privé) : 160 DH par mois, 450 DH le trimestre, 860 DH le semestre, 1 600 DH l'année.",
         "Tout public « Irtiyah » : 270 DH par mois.",
@@ -250,7 +250,7 @@ export const GUIDES: Ressource[] = [
         "Alsa propose aussi une carte étudiant à Tanger, Marrakech et Agadir (dossier, photo, attestation d'inscription, dépôt en agence). Prix non publiés sur le site officiel.",
         "Fès : nouveau réseau Issal Fès depuis décembre 2025. Meknès, Oujda, Kénitra : renseigne-toi auprès de l'opérateur en arrivant.",
       ] },
-      { titre: "Le train ONCF", liste: [
+      { titre: "Carte étudiant ONCF (train) : réduction et prix", texte: ["La carte étudiant de l'ONCF, la carte Attalib, donne 30 % de réduction en 2e classe pendant 12 mois aux étudiants de moins de 26 ans. Son prix n'est pas publié par l'ONCF : demande-le au guichet de la gare."], liste: [
         "Carte Attalib (étudiants de moins de 26 ans) : 30 % de réduction en 2e classe pendant 12 mois. À demander en gare : formulaire, pièce d'identité, photo, attestation d'inscription de l'année.",
         "Carte Jeune (16 à 30 ans) : 20 % de réduction pendant 12 mois, avec une pièce d'identité et une photo.",
         "Abonnement « Navette Étudiant » (moins de 28 ans, trajet domicile-études) par mois : Rabat–Kénitra 450 DH, Fès–Meknès 450 DH, Casablanca–Berrechid 400 DH, Casablanca–El Jadida 480 DH, Casablanca–Settat 620 DH. Moins cher sur 3, 6 ou 12 mois.",

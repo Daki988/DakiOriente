@@ -5,7 +5,7 @@ import Link from "@/components/ui/Link";
 import { SuivreBourse } from "@/components/ui/SuivreBourse";
 import { BOURSES, bourseById, paysEtudesLibelle, paysOrigineLibelle } from "@/lib/bourses";
 import { etabById } from "@/lib/data";
-import { filAriane } from "@/lib/seo";
+import { descriptionSeo, filAriane } from "@/lib/seo";
 import { SITE_URL } from "@/lib/site";
 
 export const generateStaticParams = () => BOURSES.map((b) => ({ id: b.id }));
@@ -16,7 +16,13 @@ export const generateMetadata = async (props: { params: Promise<{ id: string }> 
   // Sigle de l'organisme dans le titre : au Gabon, on cherche « bourse ANBG », « e bourse anbg » (suggestions Google, 13/12/2026).
   const sigle = /\b([A-Z]{3,6})\b/.exec(b.organisme)?.[1];
   const nom = sigle && !b.nom.includes(sigle) ? `${b.nom} (${sigle})` : b.nom;
-  return { title: `${nom}${nom.length > 40 ? "" : " : conditions et pièces"}`, description: `${b.organisme}. ${b.pour}`.slice(0, 158), alternates: { canonical: `/bourses/${b.id}/` } };
+  // Plateforme officielle de demande (ex. anbg.online, recherché tel quel au Gabon : Search Console, décembre 2026).
+  const site = (() => { try { return b.liens?.[0]?.url ? new URL(b.liens[0].url).hostname.replace(/^www\./, "") : null; } catch { return null; } })();
+  return { title: `${nom}${nom.length > 40 ? "" : " : conditions et pièces"}`, description: descriptionSeo(
+    `${b.organisme}. ${b.pour} Conditions, pièces à fournir et demande${site ? ` sur ${site}` : ""}.`,
+    `${b.organisme}. Conditions, pièces à fournir et demande${site ? ` sur ${site}` : ""}.`,
+    `${b.organisme}. ${b.pour}`,
+  ), alternates: { canonical: `/bourses/${b.id}/` } };
 };
 const dateLongue = (d: string) => new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
 

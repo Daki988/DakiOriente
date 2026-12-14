@@ -1,5 +1,5 @@
 import { DossierPublic } from "@/components/sections/DossierPublic";
-import { prefixePrix } from "@/lib/prix";
+import { prefixePrix, prixTexte } from "@/lib/prix";
 import type { Metadata } from "next";
 import Link from "@/components/ui/Link";
 import { QuestionWhatsApp } from "@/components/ui/QuestionWhatsApp";
@@ -37,10 +37,18 @@ export const generateMetadata = async (props: { params: Promise<{ id: string }> 
   const fil = nb ? `${nb} filière${nb > 1 ? "s" : ""}` : "Programmes";
   const label = e.label_libelle || labelById[e.label]?.libelle || "Établissement privé";
   const pays = destinationById[e.pays]?.nom ?? e.pays;
+  // Recherches « <école> prix », « <école> frais de scolarité » (Search Console, décembre 2026) : le montant publié par
+  // l'école, quand il existe, est donné dès la description (jamais de fourchette : « à partir de » + minimum).
+  const fp = e.frais_publies;
+  const nombre = (x: number) => x.toLocaleString("fr-FR").replace(/[\u202f\u00a0]/g, " ");
+  const sco = fp ? `Scolarité ${prixTexte([fp.min, fp.max], (x) => `${nombre(x)} DH`)} par an (tarif publié)` : null;
   const description = descriptionSeo(
-    `${e.nom} à ${v1} (${pays}) · ${label}. ${fil}, frais, admission, campus et logement étudiant. Candidature en ligne.`,
-    `${court} à ${v1} · ${label}. ${fil}, frais, admission, campus et logement. Candidature en ligne.`,
-    `${court} à ${villes[0]} · ${label}. ${fil}, frais, admission et logement étudiant.`,
+    sco && `${court} à ${v1} · ${label}. ${sco}. ${fil}, admission, logement étudiant. Candidature en ligne.`,
+    sco && `${court} à ${villes[0]} · ${label}. ${sco}. ${fil}, admission et logement.`,
+    sco && `${court} · ${sco}. ${fil}, admission et logement.`,
+    `${e.nom} à ${v1} (${pays}) · ${label}. Frais de scolarité, ${fil.toLowerCase()}, admission, campus et logement étudiant. Candidature en ligne.`,
+    `${court} à ${v1} · ${label}. Frais de scolarité, ${fil.toLowerCase()}, admission, campus et logement. Candidature en ligne.`,
+    `${court} à ${villes[0]} · ${label}. Frais de scolarité, ${fil.toLowerCase()}, admission et logement étudiant.`,
   );
   const image = e.photos[0]?.src ?? e.logo ?? undefined;
   return { title, description, alternates: { canonical: `/etablissements/${e.id}/` }, openGraph: { title, description, type: "website", images: image ? [image] : undefined } };
