@@ -182,5 +182,189 @@
     "credit": "Magharebia (Wikimedia Commons)",
     "licence": "CC BY 2.0",
     "page": "https://commons.wikimedia.org/wiki/File:Casablanca_tramway.jpg"
+  },
+  {
+    "id": "pays-gabon",
+    "src": "/images/pays-gabon.webp",
+    "alt": "Front de mer de Libreville, au Gabon",
+    "credit": "Shirmy25 (Wikimedia Commons)",
+    "licence": "CC BY-SA 4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Libreville_frond_de_mer.jpg"
+  },
+  {
+    "id": "pays-congo",
+    "src": "/images/pays-congo.webp",
+    "alt": "Vue aérienne d'un quartier de Brazzaville, au Congo",
+    "credit": "Prével EPOTA (Wikimedia Commons)",
+    "licence": "CC BY-SA 4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Quartier_OCH.jpg"
+  },
+  {
+    "id": "pays-cameroun",
+    "src": "/images/pays-cameroun.webp",
+    "alt": "Vue de Yaoundé depuis le marché central, au Cameroun",
+    "credit": "Bdx (Wikimedia Commons)",
+    "licence": "CC BY-SA 4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Yaound%C3%A9_view_from_central_market_(2014).JPG"
+  },
+  {
+    "id": "pays-burkina",
+    "src": "/images/pays-burkina.webp",
+    "alt": "Monument des Héros nationaux à Ouagadougou, au Burkina Faso",
+    "credit": "The black photographer (Wikimedia Commons)",
+    "licence": "CC0",
+    "page": "https://commons.wikimedia.org/wiki/File:Monument_aux_h%C3%A9ros_nationaux_-_Ouagadougou_-_2024.jpg"
+  },
+  {
+    "id": "pays-cote-ivoire",
+    "src": "/images/pays-cote-ivoire.webp",
+    "alt": "Le Plateau d'Abidjan au bord de la lagune, en Côte d'Ivoire",
+    "credit": "Aman ADO (Wikimedia Commons)",
+    "licence": "CC BY-SA 4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Abidjan_des_Lagune.jpg"
+  },
+  {
+    "id": "pays-mauritanie",
+    "src": "/images/pays-mauritanie.webp",
+    "alt": "Vue aérienne de Nouakchott, en Mauritanie",
+    "credit": "Laminesall96 (Wikimedia Commons)",
+    "licence": "CC BY-SA 4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:15-Nouakchott-eH-R0058185.jpg"
+  },
+  {
+    "id": "pays-comores",
+    "src": "/images/pays-comores.webp",
+    "alt": "Port de Moroni, aux Comores",
+    "credit": "Woodlouse (Flickr)",
+    "licence": "CC BY-SA 2.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Moroni_harbour_(2).jpg"
+  },
+  {
+    "id": "pays-djibouti",
+    "src": "/images/pays-djibouti.webp",
+    "alt": "Vue aérienne de la ville de Djibouti",
+    "credit": "Skilla1st (Wikimedia Commons)",
+    "licence": "CC BY-SA 4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:An_aerial_view_of_Djibouti_City.jpg"
+  },
+  {
+    "id": "pays-madagascar",
+    "src": "/images/pays-madagascar.webp",
+    "alt": "Lac Anosy au centre d'Antananarivo, à Madagascar",
+    "credit": "Sascha Grabow (Wikimedia Commons)",
+    "licence": "CC BY-SA 3.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Lake_Anosy,_Central_Antananarivo,_Capital_of_Madagascar,_Photo_by_Sascha_Grabow.jpg"
+  },
+  {
+    "id": "guide-etudier",
+    "src": "/images/guide-etudier.webp",
+    "alt": "Campus de l'Université Mohammed VI Polytechnique à Ben Guerir",
+    "credit": "Le360 (Wikimedia Commons)",
+    "licence": "CC BY 3.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Ben_Guerir_-_Mohammed_VI_Polytechnic_University_UM6P.jpg"
+  },
+  {
+    "id": "guide-frais",
+    "src": "/images/guide-frais.webp",
+    "alt": "Campus de l'Université Al Akhawayn à Ifrane",
+    "credit": "Anass Sedrati (Wikimedia Commons)",
+    "licence": "CC BY-SA 4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Al_Akhawayn_University_Campus_-_Ifrane_1.jpg"
+  },
+  {
+    "id": "guide-visa",
+    "src": "/images/guide-visa.webp",
+    "alt": "Hall de l'aéroport Mohammed V de Casablanca",
+    "credit": "Sharon Hahn Darlin (Flickr)",
+    "licence": "CC BY 2.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Casablanca_Mohammed_V_International_Airport,_Morocco_January_2024_-_Interior.jpg"
+  },
+  {
+    "id": "guide-logement",
+    "src": "/images/guide-logement.webp",
+    "alt": "Résidence étudiante",
+    "credit": "DaveM93 (Wikimedia Commons)",
+    "licence": "CC BY-SA 3.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Residence_IULM.jpg"
+  },
+  {
+    "id": "guide-filiere",
+    "src": "/images/guide-filiere.webp",
+    "alt": "Jeunes échangeant à la Bibliothèque nationale du Royaume du Maroc",
+    "credit": "Moushira (Wikimedia Commons)",
+    "licence": "CC BY-SA 3.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Moroccan_Bloggers_%40National_Library.jpg"
+  },
+  {
+    "id": "guide-labels",
+    "src": "/images/guide-labels.webp",
+    "alt": "Cérémonie de remise des diplômes",
+    "credit": "ahma, Wikimedia Malaysia (Wikimedia Commons)",
+    "licence": "CC0",
+    "page": "https://commons.wikimedia.org/wiki/File:42nd_IIUM_Convocation_Ceremony_2026_-_D5-S8_(021).JPG"
+  },
+  {
+    "id": "guide-budget",
+    "src": "/images/guide-budget.webp",
+    "alt": "Billet de 50 dirhams tenu devant une kasbah",
+    "credit": "Hskouri (Wikimedia Commons)",
+    "licence": "CC BY-SA 4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Amrhidil_50_dirhams.jpg"
+  },
+  {
+    "id": "guide-argent",
+    "src": "/images/guide-argent.webp",
+    "alt": "Agence Cash Plus de transfert d'argent à Rabat",
+    "credit": "Bertrand Soubeyrand (Wikimedia Commons)",
+    "licence": "CC BY-SA 4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Enseigne_Cash_plus_rabat_Maroc-photo_bertrand_SOUBEYRAND.jpg"
+  },
+  {
+    "id": "article-bourses",
+    "src": "/images/article-bourses.webp",
+    "alt": "Diplômés en toge lors d'une remise de diplômes",
+    "credit": "Mecuser1 (Wikimedia Commons)",
+    "licence": "CC BY-SA 3.0",
+    "page": "https://commons.wikimedia.org/wiki/File:11th_Graduation_Day.jpg"
+  },
+  {
+    "id": "article-serie",
+    "src": "/images/article-serie.webp",
+    "alt": "Lycée Ibn Sina à Rabat",
+    "credit": "Rachid Baya (Wikimedia Commons)",
+    "licence": "CC BY-SA 4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Lyc%C3%A9e_Ibn_Sina_Rabat.jpg"
+  },
+  {
+    "id": "article-maroc",
+    "src": "/images/article-maroc.webp",
+    "alt": "Tour Hassan et ses colonnes à Rabat",
+    "credit": "Carlos ZGZ (Flickr)",
+    "licence": "CC0",
+    "page": "https://commons.wikimedia.org/wiki/File:Hassan_Tower_and_columns_(Rabat,_Morocco)_(15126547404).jpg"
+  },
+  {
+    "id": "article-premiere",
+    "src": "/images/article-premiere.webp",
+    "alt": "Amphithéâtre rempli d'étudiants",
+    "credit": "Raguman V (Wikimedia Commons)",
+    "licence": "CC BY-SA 4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Audi565679.jpg"
+  },
+  {
+    "id": "article-ia",
+    "src": "/images/article-ia.webp",
+    "alt": "Jeunes lors d'une compétition de robotique",
+    "credit": "Alexey82kr (Wikimedia Commons)",
+    "licence": "CC BY-SA 4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:2018_%EB%8C%80%EC%A0%84%EB%A1%9C%EB%B4%87%EC%9C%B5%ED%95%A9%ED%8E%98%EC%8A%A4%ED%8B%B0%EB%B2%8C_3.jpg"
+  },
+  {
+    "id": "article-btp",
+    "src": "/images/article-btp.webp",
+    "alt": "Grues sur un chantier à Casablanca",
+    "credit": "Bengt Nyman (Flickr)",
+    "licence": "CC BY 2.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Casablanca_NZ7_3857_(40167825473).jpg"
   }
 ]

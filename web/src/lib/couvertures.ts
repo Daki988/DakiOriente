@@ -3,14 +3,15 @@
 import { mobilite, type Photo } from "@/lib/data";
 import { photo } from "@/lib/photos";
 
-const PAR_ARTICLE: Record<string, string> = { "bourses-2026": "laptop", "choisir-sa-serie": "education", "premiere-annee": "social", "ia-education": "data", "metiers-btp": "btp" };
+// Une photo propre à chaque article (décembre 2026) : aucune n'est reprise par un guide, une fiche ou un métier.
+const PAR_ARTICLE: Record<string, string> = { "bourses-2026": "article-bourses", "choisir-sa-serie": "article-serie", "etudier-au-maroc": "article-maroc", "premiere-annee": "article-premiere", "ia-education": "article-ia", "metiers-btp": "article-btp" };
 const PAR_CATEGORIE: Record<string, string> = { Bourses: "laptop", Orientation: "education", "Vie étudiante": "social", Innovation: "data", Métiers: "btp", International: "@Rabat" };
 
 export type Couverture = { src: string; alt: string; credit: string | null; licence: string | null; page: string | null };
 
 export function couverture(a: { slug: string; category: string; title: string; cover?: string | null }): Couverture {
   if (a.cover) return { src: a.cover, alt: a.title, credit: null, licence: null, page: null };
-  const id = (a.slug === "etudier-au-maroc" ? "@Rabat" : PAR_ARTICLE[a.slug]) ?? PAR_CATEGORIE[a.category] ?? "communaute";
+  const id = PAR_ARTICLE[a.slug] ?? PAR_CATEGORIE[a.category] ?? "communaute";
   if (id.startsWith("@")) {
     const v = mobilite[id.slice(1)]?.couverture as Photo | undefined;
     if (v) return { src: v.src, alt: `Vue de ${id.slice(1)}`, credit: v.credit, licence: v.licence, page: v.page };

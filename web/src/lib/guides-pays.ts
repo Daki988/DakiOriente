@@ -18,6 +18,8 @@ type Pays = {
   depuis: string;
   /** « du Gabon », « de Côte d'Ivoire », « des Comores » */
   du: string;
+  /** Photo créditée de web/public/images/credits.json (une par pays). */
+  photo: string;
   /** Gentilé au pluriel, avec majuscule : « Gabonais » */
   gens: string;
   /** Gentilé au singulier, minuscule : « gabonais » */
@@ -31,31 +33,31 @@ type Pays = {
 };
 
 const PAYS: Pays[] = [
-  { id: "GA", du: "du Gabon", slug: "etudier-au-maroc-gabon", le: "le Gabon", depuis: "depuis le Gabon", gens: "Gabonais", gentile: "gabonais", monnaie: "F CFA", dispenseDepuis: "5 septembre 2013",
+  { id: "GA", photo: "pays-gabon", du: "du Gabon", slug: "etudier-au-maroc-gabon", le: "le Gabon", depuis: "depuis le Gabon", gens: "Gabonais", gentile: "gabonais", monnaie: "F CFA", dispenseDepuis: "5 septembre 2013",
     q: { visa: "Visa Maroc pour les Gabonais : faut-il un visa ?", bourse: "Bourse Maroc Gabon : ANBG ou bourse de coopération ?", etudier: "Étudier au Maroc pour les Gabonais : comment faire ?" },
     titreRecherche: "Étudier au Maroc pour les Gabonais : visa, ANBG" },
-  { id: "CG", du: "du Congo", slug: "etudier-au-maroc-congo", le: "le Congo", depuis: "depuis le Congo (Brazzaville)", gens: "Congolais", gentile: "congolais", monnaie: "F CFA",
+  { id: "CG", photo: "pays-congo", du: "du Congo", slug: "etudier-au-maroc-congo", le: "le Congo", depuis: "depuis le Congo (Brazzaville)", gens: "Congolais", gentile: "congolais", monnaie: "F CFA",
     q: { visa: "Visa Maroc Congo Brazzaville : visa ou AEVM ?", bourse: "Bourse Maroc Congo Brazzaville : laquelle demander ?", etudier: "Étudiant congolais au Maroc : comment s'inscrire ?" },
     titreRecherche: "Étudiant congolais au Maroc : visa, AEVM, bourse" },
-  { id: "CM", du: "du Cameroun", slug: "etudier-au-maroc-cameroun", le: "le Cameroun", depuis: "depuis le Cameroun", gens: "Camerounais", gentile: "camerounais", monnaie: "F CFA",
+  { id: "CM", photo: "pays-cameroun", du: "du Cameroun", slug: "etudier-au-maroc-cameroun", le: "le Cameroun", depuis: "depuis le Cameroun", gens: "Camerounais", gentile: "camerounais", monnaie: "F CFA",
     q: { visa: "Visa Maroc pour les Camerounais : comment l'obtenir ?", bourse: "Bourse Maroc Cameroun : laquelle demander ?", prix: "Visa Maroc pour Camerounais : quel prix ?" },
     titreRecherche: "Visa Maroc pour Camerounais : étudier au Maroc" },
-  { id: "BF", du: "du Burkina Faso", slug: "etudier-au-maroc-burkina-faso", le: "le Burkina Faso", depuis: "depuis le Burkina Faso", gens: "Burkinabè", gentile: "burkinabè", monnaie: "F CFA", dispenseDepuis: "28 janvier 2021",
+  { id: "BF", photo: "pays-burkina", du: "du Burkina Faso", slug: "etudier-au-maroc-burkina-faso", le: "le Burkina Faso", depuis: "depuis le Burkina Faso", gens: "Burkinabè", gentile: "burkinabè", monnaie: "F CFA", dispenseDepuis: "28 janvier 2021",
     q: { visa: "Visa Maroc Burkina Faso : faut-il un visa ?", bourse: "Bourse marocaine au Burkina Faso : qui peut la demander ?" },
     titreRecherche: "Étudier au Maroc depuis le Burkina : visa, bourse" },
-  { id: "CI", du: "de Côte d'Ivoire", slug: "etudier-au-maroc-cote-d-ivoire", le: "la Côte d'Ivoire", depuis: "depuis la Côte d'Ivoire", gens: "Ivoiriens", gentile: "ivoirien", monnaie: "F CFA",
+  { id: "CI", photo: "pays-cote-ivoire", du: "de Côte d'Ivoire", slug: "etudier-au-maroc-cote-d-ivoire", le: "la Côte d'Ivoire", depuis: "depuis la Côte d'Ivoire", gens: "Ivoiriens", gentile: "ivoirien", monnaie: "F CFA",
     q: { visa: "Visa Maroc pour les Ivoiriens : comment l'obtenir ?", bourse: "Bourse d'étude Côte d'Ivoire Maroc : laquelle demander ?", etudier: "Étudiant ivoirien au Maroc : comment s'inscrire ?", prix: "Visa Maroc Côte d'Ivoire : c'est combien ?" },
     titreRecherche: "Visa Maroc Côte d'Ivoire pour étudier : prix" },
-  { id: "MR", du: "de Mauritanie", slug: "etudier-au-maroc-mauritanie", le: "la Mauritanie", depuis: "depuis la Mauritanie", gens: "Mauritaniens", gentile: "mauritanien", monnaie: "ouguiyas",
+  { id: "MR", photo: "pays-mauritanie", du: "de Mauritanie", slug: "etudier-au-maroc-mauritanie", le: "la Mauritanie", depuis: "depuis la Mauritanie", gens: "Mauritaniens", gentile: "mauritanien", monnaie: "ouguiyas",
     q: { visa: "Visa Maroc Mauritanie : comment l'obtenir pour étudier ?", bourse: "Bourse Maroc Mauritanie : laquelle demander ?" },
     titreRecherche: "Visa Maroc Mauritanie : étudier au Maroc" },
-  { id: "KM", du: "des Comores", slug: "etudier-au-maroc-comores", le: "les Comores", depuis: "depuis les Comores", gens: "Comoriens", gentile: "comorien", monnaie: "francs comoriens",
+  { id: "KM", photo: "pays-comores", du: "des Comores", slug: "etudier-au-maroc-comores", le: "les Comores", depuis: "depuis les Comores", gens: "Comoriens", gentile: "comorien", monnaie: "francs comoriens",
     q: { visa: "Visa Maroc Comores : comment l'obtenir pour étudier ?", bourse: "Bourse Comores Maroc : laquelle demander ?" },
     titreRecherche: "Bourse Comores Maroc : étudier au Maroc" },
-  { id: "DJ", du: "de Djibouti", slug: "etudier-au-maroc-djibouti", le: "Djibouti", depuis: "depuis Djibouti", gens: "Djiboutiens", gentile: "djiboutien", monnaie: "francs Djibouti",
+  { id: "DJ", photo: "pays-djibouti", du: "de Djibouti", slug: "etudier-au-maroc-djibouti", le: "Djibouti", depuis: "depuis Djibouti", gens: "Djiboutiens", gentile: "djiboutien", monnaie: "francs Djibouti",
     q: { visa: "Visa Maroc Djibouti : comment l'obtenir pour étudier ?", bourse: "Bourse Maroc Djibouti : laquelle demander ?" },
     titreRecherche: "Bourse Maroc Djibouti : étudier au Maroc" },
-  { id: "MG", du: "de Madagascar", slug: "etudier-au-maroc-madagascar", le: "Madagascar", depuis: "depuis Madagascar", gens: "Malgaches", gentile: "malgache", monnaie: "ariary",
+  { id: "MG", photo: "pays-madagascar", du: "de Madagascar", slug: "etudier-au-maroc-madagascar", le: "Madagascar", depuis: "depuis Madagascar", gens: "Malgaches", gentile: "malgache", monnaie: "ariary",
     q: { visa: "Visa Maroc pour les Malgaches : comment l'obtenir ?", bourse: "Bourse Maroc Madagascar : laquelle demander ?", etudier: "Étudiant malgache au Maroc : comment s'inscrire ?" },
     titreRecherche: "Étudiant malgache au Maroc : visa et bourse" },
 ];
@@ -201,7 +203,7 @@ function guide(p: Pays): Ressource {
     titreRecherche: p.titreRecherche,
     resume: `Pour les étudiants ${p.gens.toLowerCase()} : entrée au Maroc (${regime}), carte de séjour, bourses, coût des études en ${p.monnaie} et bac demandé.`,
     type: "guide", theme: "depuis", format: "page", publics: ["lyceen", "etudiant", "parent"],
-    href: `/ressources/${p.slug}/`, photo: "laptop", icone: "plane", couleur: "#1a47f5", lecture: 4,
+    href: `/ressources/${p.slug}/`, photo: p.photo, icone: "plane", couleur: "#1a47f5", lecture: 4,
     sections, sources,
   };
 }

@@ -73,7 +73,7 @@ const SANS_TARIF = etablissements.length - PUBLIENT.length;
 
 export const GUIDES: Ressource[] = [
   {
-    slug: "etudier-au-maroc", titre: "Étudier au Maroc : le guide complet", type: "guide", theme: "maroc", format: "page", publics: ["lyceen", "etudiant", "parent"], href: "/ressources/etudier-au-maroc/", photo: "laptop", icone: "map-pin", couleur: "#c1272d", lecture: 6,
+    slug: "etudier-au-maroc", titre: "Étudier au Maroc : le guide complet", type: "guide", theme: "maroc", format: "page", publics: ["lyceen", "etudiant", "parent"], href: "/ressources/etudier-au-maroc/", photo: "guide-etudier", icone: "map-pin", couleur: "#c1272d", lecture: 6,
     resume: "Système d'études, établissements privés, labels officiels, calendrier, villes et budget : l'essentiel avant de choisir.",
     sections: [
       { titre: "Pourquoi le Maroc ?", liste: MA.pourquoi.filter((t) => !/Libreville|Dakar/.test(t)) },
@@ -103,7 +103,7 @@ export const GUIDES: Ressource[] = [
     sources: MA.sources,
   },
   {
-    slug: "frais-scolarite-ecoles-privees-maroc", titre: "Frais de scolarité des écoles privées au Maroc", type: "guide", theme: "maroc", format: "page", publics: ["lyceen", "etudiant", "parent"], href: "/ressources/frais-scolarite-ecoles-privees-maroc/", photo: "finance", icone: "wallet", couleur: "#c1272d", lecture: 6,
+    slug: "frais-scolarite-ecoles-privees-maroc", titre: "Frais de scolarité des écoles privées au Maroc", type: "guide", theme: "maroc", format: "page", publics: ["lyceen", "etudiant", "parent"], href: "/ressources/frais-scolarite-ecoles-privees-maroc/", photo: "guide-frais", icone: "wallet", couleur: "#c1272d", lecture: 6,
     resume: `Ce que coûte vraiment une année : les tarifs publiés par ${PUBLIENT.length} écoles sur ${etablissements.length}, ce qui s'ajoute à la scolarité, et les questions à poser à celles qui ne publient rien.`,
     sections: [
       { titre: "L'essentiel", liste: [
@@ -156,7 +156,7 @@ export const GUIDES: Ressource[] = [
     ],
   },
   {
-    slug: "visa-carte-de-sejour", titre: "Visa et carte de séjour étudiant", type: "guide", theme: "demarches", format: "page", publics: ["lyceen", "etudiant", "parent"], href: "/ressources/visa-carte-de-sejour/", icone: "plane", couleur: "#1a47f5", lecture: 5,
+    slug: "visa-carte-de-sejour", titre: "Visa et carte de séjour étudiant", type: "guide", theme: "demarches", format: "page", publics: ["lyceen", "etudiant", "parent"], href: "/ressources/visa-carte-de-sejour/", photo: "guide-visa", icone: "plane", couleur: "#1a47f5", lecture: 5,
     resume: "Entrée au Maroc selon ta nationalité (sans visa, AEVM, e-Visa ou visa consulaire), puis carte de séjour étudiant.",
     sections: [
       { titre: "1. Avant le départ : le régime d'entrée", texte: [`Le régime dépend de ta nationalité. ${dispenses.length} pays d'Afrique sont dispensés de visa pour un séjour de moins de 90 jours (${dispenses.slice(0, 8).map((p) => p.nom).join(", ")}…). ${evisa.length ? `D'autres passent par l'e-Visa (${evisa.slice(0, 5).map((p) => p.nom).join(", ")}…), à demander en ligne sur acces-maroc.ma.` : ""} Les autres nationalités demandent un visa auprès de l'ambassade ou du consulat du Maroc.`, "Choisis ta nationalité dans l'outil ci-dessous pour connaître ta démarche."] },
@@ -177,7 +177,7 @@ export const GUIDES: Ressource[] = [
     sources: ["https://www.acces-maroc.ma", "https://www.consulat.ma", ...MA.sources],
   },
   {
-    slug: "logement-etudiant", titre: "Trouver un logement étudiant au Maroc", type: "guide", theme: "vie", format: "page", publics: ["etudiant", "parent"], href: "/ressources/logement-etudiant/", icone: "house", couleur: "#a55a00", lecture: 4,
+    slug: "logement-etudiant", titre: "Trouver un logement étudiant au Maroc", type: "guide", theme: "vie", format: "page", publics: ["etudiant", "parent"], href: "/ressources/logement-etudiant/", photo: "guide-logement", icone: "house", couleur: "#a55a00", lecture: 4,
     resume: "Types de logements, loyers, caution, contrat de bail et pièges à éviter quand on arrive de l'étranger.",
     sections: [
       { titre: "Les options", liste: ["Résidence étudiante privée : chambre ou studio meublé, charges souvent incluses, gardiennage ; idéal pour la première année.", "Studio ou appartement en location : plus d'autonomie, à proximité du campus ou d'une ligne de tramway.", "Colocation : loyer et charges partagés ; vérifie que le bail mentionne chaque colocataire.", "Chez l'habitant : chambre dans une famille, cadre rassurant pour les plus jeunes.", "Logement proposé par l'établissement : certaines écoles ont une résidence ou des partenaires (voir la fiche de l'école)."] },
@@ -188,7 +188,7 @@ export const GUIDES: Ressource[] = [
     ],
   },
   {
-    slug: "choisir-sa-filiere", titre: "Choisir sa filière en 6 étapes", type: "orientation", theme: "orientation", format: "page", publics: ["lyceen", "etudiant", "parent"], href: "/ressources/choisir-sa-filiere/", photo: "education", icone: "compass", couleur: "#0f8a46", lecture: 4,
+    slug: "choisir-sa-filiere", titre: "Choisir sa filière en 6 étapes", type: "orientation", theme: "orientation", format: "page", publics: ["lyceen", "etudiant", "parent"], href: "/ressources/choisir-sa-filiere/", photo: "guide-filiere", icone: "compass", couleur: "#0f8a46", lecture: 4,
     resume: "De tes centres d'intérêt au choix de l'école : une méthode simple pour décider en confiance.",
     sections: [
       { titre: "1. Connaître ton profil", texte: ["Commence par le test d'orientation Navigoal : il situe tes intérêts selon six profils (réaliste, investigateur, artistique, social, entreprenant, conventionnel) et propose des domaines compatibles."] },
@@ -200,7 +200,7 @@ export const GUIDES: Ressource[] = [
     ],
   },
   {
-    slug: "labels-reconnaissance-etat", titre: "Labels « Reconnu par l'État » et « Diplômes homologués » : ce qu'il faut savoir", type: "guide", theme: "maroc", format: "page", publics: ["lyceen", "etudiant", "parent"], href: "/ressources/labels-reconnaissance-etat/", icone: "shield-check", couleur: "#0f8a46", lecture: 3,
+    slug: "labels-reconnaissance-etat", titre: "Labels « Reconnu par l'État » et « Diplômes homologués » : ce qu'il faut savoir", type: "guide", theme: "maroc", format: "page", publics: ["lyceen", "etudiant", "parent"], href: "/ressources/labels-reconnaissance-etat/", photo: "guide-labels", icone: "shield-check", couleur: "#0f8a46", lecture: 3,
     resume: "Comprendre les labels officiels des établissements privés marocains et le statut de chaque filière.",
     sections: [
       { titre: "Les quatre labels", liste: LABELS.map((l) => `${l.libelle} : ${l.description}`) },
@@ -211,7 +211,7 @@ export const GUIDES: Ressource[] = [
     sources: ["Listes du ministère de l'Enseignement supérieur, de la Recherche scientifique et de l'Innovation (Maroc)", "Arrêtés d'accréditation publiés au Bulletin officiel"],
   },
   {
-    slug: "budget-etudiant", titre: "Préparer son budget étudiant au Maroc", type: "guide", theme: "vie", format: "page", publics: ["etudiant", "parent"], href: "/ressources/budget-etudiant/", photo: "finance", icone: "wallet", couleur: "#a55a00", lecture: 3,
+    slug: "budget-etudiant", titre: "Préparer son budget étudiant au Maroc", type: "guide", theme: "vie", format: "page", publics: ["etudiant", "parent"], href: "/ressources/budget-etudiant/", photo: "guide-budget", icone: "wallet", couleur: "#a55a00", lecture: 3,
     resume: "Frais de scolarité, coût de la vie mois par mois, installation et imprévus : les bons ordres de grandeur.",
     sections: [
       { titre: "Le coût de la vie par mois", liste: B.lignes.map((l) => `${l.poste} : ${aPartir(l)}${mad(l.min)}`).concat([`Total : ${aPartir(B.total_mensuel)}${mad(B.total_mensuel.min)} par mois. ${B.note}`]) },
@@ -278,7 +278,7 @@ export const GUIDES: Ressource[] = [
     ],
   },
   {
-    slug: "argent-banque-paiement-maroc", titre: "Payer, envoyer de l'argent et ouvrir un compte au Maroc", type: "guide", theme: "vie", format: "page", publics: ["etudiant", "parent"], href: "/ressources/argent-banque-paiement-maroc/", photo: "finance", icone: "credit-card", couleur: "#0f8a46", lecture: 6,
+    slug: "argent-banque-paiement-maroc", titre: "Payer, envoyer de l'argent et ouvrir un compte au Maroc", type: "guide", theme: "vie", format: "page", publics: ["etudiant", "parent"], href: "/ressources/argent-banque-paiement-maroc/", photo: "guide-argent", icone: "credit-card", couleur: "#0f8a46", lecture: 6,
     resume: "Cartes étrangères, paiement CMI, portefeuilles mobiles, transferts depuis la zone CFA, plafonds BEAC et comptes bancaires : ce qu'il faut savoir avant le départ.",
     sections: [
       { titre: "L'essentiel", liste: [
