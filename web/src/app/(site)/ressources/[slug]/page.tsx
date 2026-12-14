@@ -31,7 +31,7 @@ export const generateMetadata = async (props: { params: Promise<{ slug: string }
   const params = await props.params;
   const r = guideBySlug[params.slug] ?? outil(params.slug);
   if (!r) return {};
-  return { title: TITRES_RECHERCHE[r.slug] ? titreSeo(TITRES_RECHERCHE[r.slug], r.titre) : titreEditorial(r.titre), description: descriptionSeo(r.resume), alternates: { canonical: `/ressources/${r.slug}/` }, openGraph: { title: r.titre, description: r.resume, type: "article", images: [{ url: "/og.png", width: 1200, height: 630 }] } };
+  return { title: (TITRES_RECHERCHE[r.slug] ?? r.titreRecherche) ? titreSeo((TITRES_RECHERCHE[r.slug] ?? r.titreRecherche)!, r.titre) : titreEditorial(r.titre), description: descriptionSeo(r.resume), alternates: { canonical: `/ressources/${r.slug}/` }, openGraph: { title: r.titre, description: r.resume, type: "article", images: [{ url: "/og.png", width: 1200, height: 630 }] } };
 };
 
 export default async function RessourcePage(props: { params: Promise<{ slug: string }> }) {
@@ -70,6 +70,7 @@ export default async function RessourcePage(props: { params: Promise<{ slug: str
                     <h2 className="text-xl font-extrabold">{s.titre}</h2>
                     {s.texte?.map((t) => <p key={t} className="leading-relaxed text-ink-soft">{t}</p>)}
                     {s.liste && <ul className="flex flex-col gap-2">{s.liste.map((t) => <li key={t} className="flex items-start gap-2.5 text-ink-soft"><Check size={17} className="mt-0.5 shrink-0 text-[#0b7a3d]" /><span className="leading-relaxed">{t}</span></li>)}</ul>}
+                    {s.liens && <div className="flex flex-wrap gap-x-5 gap-y-2">{s.liens.map((l) => <Link key={l.href} href={l.href} className="flex min-h-[40px] items-center gap-1.5 text-sm font-bold text-brand-600">{l.libelle} <ArrowRight size={14} /></Link>)}</div>}
                   </section>
                 </Reveal>
               ))}

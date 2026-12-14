@@ -4,15 +4,16 @@ import { prefixePrix, prixTexte } from "./prix";
 import { CHIFFRES } from "./catalogue";
 import { LABELS, domaineById, etablissements, metiers, paysDetailById } from "./data";
 import { paysOrigine } from "./pays-origine";
+import { GUIDES_PAYS } from "./guides-pays";
 const aPartir = (v: { min: number; max: number }) => prefixePrix(v);
 
 export type TypeRessource = "guide" | "fiche-metier" | "orientation" | "outil";
 export type Format = "page" | "interactif" | "docx";
 export type Public = "lyceen" | "etudiant" | "parent";
-export type Section = { titre: string; texte?: string[]; liste?: string[] };
+export type Section = { titre: string; texte?: string[]; liste?: string[]; liens?: { href: string; libelle: string }[] };
 export type Ressource = {
   slug: string; titre: string; resume: string; type: TypeRessource; theme: string; format: Format; publics: Public[];
-  href: string; photo?: string; icone: string; couleur: string; lecture?: number; sections?: Section[]; sources?: string[]; fichier?: string;
+  href: string; photo?: string; icone: string; couleur: string; lecture?: number; titreRecherche?: string; sections?: Section[]; sources?: string[]; fichier?: string;
 };
 
 export const TYPES: { id: TypeRessource; libelle: string; icone: string }[] = [
@@ -26,6 +27,7 @@ export const PUBLICS: Record<Public, string> = { lyceen: "Lycéens", etudiant: "
 export const THEMES: { id: string; libelle: string; icone: string; couleur: string }[] = [
   { id: "maroc", libelle: "Étudier au Maroc", icone: "map-pin", couleur: "#c1272d" },
   { id: "demarches", libelle: "Visa et démarches", icone: "plane", couleur: "#1a47f5" },
+  { id: "depuis", libelle: "Étudier depuis ton pays", icone: "globe", couleur: "#1a47f5" },
   { id: "vie", libelle: "Logement et budget", icone: "house", couleur: "#a55a00" },
   { id: "orientation", libelle: "Orientation", icone: "compass", couleur: "#0f8a46" },
   { id: "candidature", libelle: "Candidature", icone: "file-check", couleur: "#6a3df0" },
@@ -96,6 +98,7 @@ export const GUIDES: Ressource[] = [
         "Bourse de coopération (ANBG avec le Maroc) et bourse AMCI : réservées aux établissements publics marocains, pas aux écoles privées.",
         "Bourses et réductions des écoles privées (mérite, situation sociale) : elles sont rassemblées sur la page Bourses de Navigoal.",
       ] },
+      { titre: "Guides par pays d'origine", texte: ["Visa, bourses, coût dans ta monnaie et bac demandé : un guide pour chaque pays."], liens: GUIDES_PAYS.map((g) => ({ href: g.href, libelle: g.titre.replace(/^Étudier au Maroc depuis /, "Depuis ").replace(/ : visa, bourses et coût$/, "") })) },
     ],
     sources: MA.sources,
   },
@@ -169,6 +172,7 @@ export const GUIDES: Ressource[] = [
       { titre: "Visa Maroc : documents à fournir pour un étudiant", texte: [
         "Les pièces les plus demandées sont le passeport valide, l'attestation d'inscription ou de préinscription de l'école, un justificatif de ressources et un justificatif d'hébergement, avec le diplôme du bac et les relevés de notes légalisés. La liste exacte est donnée par le consulat du Maroc de ton pays : vérifie-la avant le rendez-vous.",
       ] },
+      { titre: "Guides par pays d'origine", texte: ["Visa, bourses, coût dans ta monnaie et bac demandé : un guide pour chaque pays."], liens: GUIDES_PAYS.map((g) => ({ href: g.href, libelle: g.titre.replace(/^Étudier au Maroc depuis /, "Depuis ").replace(/ : visa, bourses et coût$/, "") })) },
     ],
     sources: ["https://www.acces-maroc.ma", "https://www.consulat.ma", ...MA.sources],
   },
@@ -329,6 +333,7 @@ export const GUIDES: Ressource[] = [
       "Relevé effectué par Navigoal le 20 novembre 2026.",
     ],
   },
+  ...GUIDES_PAYS,
 ];
 
 export const OUTILS: Ressource[] = [
