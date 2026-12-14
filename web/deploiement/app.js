@@ -183,6 +183,12 @@ async function ipDe(hotes, ip) {
   if (ok !== null) { verifies.set(cle, { ok, le: Date.now() }); if (verifies.size > 5000) verifies.delete(verifies.keys().next().value); }
   return ok !== false;
 }
+// Lectures des robots des assistants IA (bloc « Assistants IA » de /admin/audience) : outils/robots-ia.mjs cumule en
+// mémoire et écrit en base chaque minute. Module absent ou en panne : rien n'est compté, rien n'est bloqué.
+let robotsIa = null;
+const outilRobotsIa = path.join(__dirname, "outils", "robots-ia.mjs");
+if (fs.existsSync(outilRobotsIa)) import(require("url").pathToFileURL(outilRobotsIa).href).then((m) => (robotsIa = m)).catch((e) => console.error("[robots IA] module indisponible :", e.message));
+const noterRobotIa = (ua, url) => { try { robotsIa?.noterRobot(ua, url); } catch { /* */ } };
 async function robotRefuse(req) {
   const ua = String(req.headers["user-agent"] || "");
   if (LIBRES.test(req.url || "")) return false;
@@ -190,7 +196,9 @@ async function robotRefuse(req) {
   const famille = ADMIS.find((a) => a.ua.test(ua));
   if (famille) {
     const ip = String(req.headers["x-forwarded-for"] || req.socket.remoteAddress || "").split(",")[0].trim().replace(/^::ffff:/, "");
-    return !(famille.listes ? await ipDansListes(famille.listes, ip) : await ipDe(famille.hotes, ip));
+    const admis = famille.listes ? await ipDansListes(famille.listes, ip) : await ipDe(famille.hotes, ip);
+    if (admis && famille.listes) noterRobotIa(ua, req.url || "");
+    return !admis;
   }
   return ROBOT.test(ua);
 }

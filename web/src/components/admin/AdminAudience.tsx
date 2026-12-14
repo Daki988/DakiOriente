@@ -1,6 +1,6 @@
 "use client";
 // Tableau d'audience (maquette « Dossier et audience », écran 6) : visiteurs, pages vues, pays, pages, provenance, appareils, services.
-import { Download, Eye, Layers, Monitor, Radio, Smartphone, Tablet, UserPlus, Users } from "lucide-react";
+import { Bot, Download, Eye, Layers, Monitor, Radio, Smartphone, Tablet, UserPlus, Users } from "lucide-react";
 import { useState } from "react";
 import { Kpi, Loading, Panel } from "@/components/app/kit";
 import { useApi } from "@/hooks/useApi";
@@ -10,6 +10,7 @@ import { SERVICES } from "@/lib/services";
 import { Drapeau } from "@/components/ui/Drapeau";
 import Link from "@/components/ui/Link";
 import { AdminHeader, LoadError, ROLE_LABEL } from "./shared";
+import { ASSISTANTS } from "@/lib/assistants-ia";
 
 type Stats = {
   periode: string; depuis: string;
@@ -19,7 +20,7 @@ type Stats = {
 };
 const nf = (n: number) => n.toLocaleString("fr-FR").replace(/[  ]/g, " ");
 const PERIODES: [string, string][] = [["jour", "Aujourd'hui"], ["7j", "7 jours"], ["30j", "30 jours"], ["12m", "12 mois"]];
-const SOURCES: Record<string, string> = { direct: "Direct", google: "Recherche Google", "autres moteurs": "Autres moteurs", facebook: "Facebook", instagram: "Instagram", whatsapp: "WhatsApp", tiktok: "TikTok", youtube: "YouTube", linkedin: "LinkedIn", x: "X (Twitter)" };
+const SOURCES: Record<string, string> = { ...ASSISTANTS, direct: "Direct", google: "Recherche Google", "autres moteurs": "Autres moteurs", facebook: "Facebook", instagram: "Instagram", whatsapp: "WhatsApp", tiktok: "TikTok", youtube: "YouTube", linkedin: "LinkedIn", x: "X (Twitter)" };
 const APP: Record<string, [string, typeof Smartphone]> = { mobile: ["Téléphone", Smartphone], ordinateur: ["Ordinateur", Monitor], tablette: ["Tablette", Tablet] };
 const TITRES: [RegExp, string][] = [[/^\/$/, "Accueil"], [/^\/orientation\/$/, "Test d'orientation"], [/^\/etablissements\/$/, "Établissements"], [/^\/formations\/$/, "Formations"], [/^\/metiers\/$/, "Métiers"], [/^\/navilease\/$/, "Navilease"], [/^\/navilease\/residences\/$/, "Résidences universitaires"], [/^\/navitravel\/$/, "NaviTravel"], [/^\/devis\/$/, "Devis parents"], [/^\/parents\/$/, "Parents"], [/^\/pourquoi\/$/, "Pourquoi Navigoal"], [/^\/inscription\/$/, "Inscription"], [/^\/connexion\/$/, "Connexion"], [/^\/espace\//, "Espace élève"]];
 const FICHE = /^\/etablissements\/(?:[a-z]{2}-)?([^/]+)\/$/;
@@ -31,6 +32,43 @@ type Direct = {
 };
 const duree = (iso: string, le: string) => { const m = Math.max(0, Math.round((new Date(le).getTime() - new Date(iso).getTime()) / 60000)); return m < 1 ? "à l'instant" : m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")}`; };
 const Pays = ({ code }: { code: string | null }) => (code ? <Drapeau code={code} taille={18} className="shrink-0" /> : null);
+
+type Ia = {
+  assistants: { id: string; nom: string; visiteurs: number; entrees: number; lectures: number; index: number }[];
+  total: { visiteurs: number; lectures: number; index: number }; pages: { chemin: string; n: number }[];
+};
+
+/** Assistants IA : visiteurs arrivés depuis un assistant, et pages ouvertes par leurs robots (question d'un utilisateur, ou indexation). */
+function AssistantsIa({ periode }: { periode: string }) {
+  const s = useApi<Ia>(`/admin/audience/ia?periode=${periode}`);
+  const d = s.data;
+  return (
+    <Panel title="Assistants IA" icon={Bot} tone="blue">
+      {!d ? (s.error ? <p className="text-sm text-ink-mute">Données indisponibles.</p> : <Loading />) : (
+        <div className="flex flex-col gap-4">
+          <div className="grid grid-cols-3 gap-3 text-center">
+            <div className="rounded-xl bg-[#f6f8fe] p-3"><b className="block text-xl">{nf(d.total.visiteurs)}</b><span className="text-xs text-ink-mute">visiteurs envoyés</span></div>
+            <div className="rounded-xl bg-[#f6f8fe] p-3"><b className="block text-xl">{nf(d.total.lectures)}</b><span className="text-xs text-ink-mute">pages lues pour une question</span></div>
+            <div className="rounded-xl bg-[#f6f8fe] p-3"><b className="block text-xl">{nf(d.total.index)}</b><span className="text-xs text-ink-mute">pages indexées</span></div>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-[13px]">
+              <thead><tr className="text-left text-xs text-ink-mute"><th className="pb-1.5 font-semibold">Assistant</th><th className="pb-1.5 text-right font-semibold">Visiteurs</th><th className="pb-1.5 text-right font-semibold">Pages lues</th><th className="pb-1.5 text-right font-semibold">Indexées</th></tr></thead>
+              <tbody>{d.assistants.map((a) => <tr key={a.id} className="border-t border-[#eef1f8]"><td className="py-1.5 font-semibold">{a.nom}</td><td className="py-1.5 text-right">{nf(a.visiteurs)}</td><td className="py-1.5 text-right">{["chatgpt", "perplexity", "claude"].includes(a.id) ? nf(a.lectures) : "–"}</td><td className="py-1.5 text-right">{["chatgpt", "perplexity", "claude"].includes(a.id) ? nf(a.index) : "–"}</td></tr>)}</tbody>
+            </table>
+          </div>
+          {d.pages.length > 0 && (
+            <div className="flex flex-col gap-1.5">
+              <b className="text-[13px]">Pages les plus lues pour répondre aux questions</b>
+              {d.pages.map((x) => <div key={x.chemin} className="flex items-center justify-between gap-3 text-[13px]"><a href={x.chemin} target="_blank" rel="noopener" className="min-w-0 truncate first-letter:uppercase hover:text-brand-600" title={x.chemin}>{titre(x.chemin)}</a><b>{nf(x.n)}</b></div>)}
+            </div>
+          )}
+          <p className="text-xs text-ink-mute">« Pages lues » : un utilisateur a posé une question à l&apos;assistant, qui a ouvert la page pour répondre (robots ChatGPT-User, Perplexity-User, Claude-User, adresse vérifiée). Gemini et Copilot passent par les robots de Google et de Bing, impossibles à distinguer : leurs citations sont dans la Search Console et dans Bing Webmaster Tools (« AI Performance »). Une page déjà gardée par le cache de l&apos;hébergeur (5 min) n&apos;est pas comptée.</p>
+        </div>
+      )}
+    </Panel>
+  );
+}
 
 /** Visiteurs en ce moment (activité dans les 3 dernières minutes), actualisé toutes les 15 secondes. */
 function EnDirect() {
@@ -153,6 +191,7 @@ export function AdminAudience() {
               </Panel>
             </div>
           </div>
+          <AssistantsIa periode={periode} />
           <Panel title="Par service">
             <div className="grid gap-4 sm:grid-cols-3">
               {Object.values(SERVICES).map((sv) => { const v = d.services.find((x) => x.service === sv.id)?.vues ?? 0; return <div key={sv.id} className="border-l-4 pl-3" style={{ borderColor: sv.c }}><b>{sv.nom}</b><span className="block text-xs text-ink-mute">{nf(v)} pages vues · {Math.round((v / totServ) * 100)} %</span></div>; })}

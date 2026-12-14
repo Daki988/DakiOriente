@@ -698,6 +698,18 @@ export const pageViews = pgTable("page_views", {
   connected: boolean("connected").notNull().default(false),
 }, (t) => [index("pv_day_idx").on(t.day), index("pv_at_idx").on(t.at)]);
 
+// Pages lues par les robots des assistants IA (décembre 2026) : un compteur par jour, assistant, usage et page.
+// « lecture » = un utilisateur a posé une question et l'assistant a ouvert la page (ChatGPT-User, Perplexity-User,
+// Claude-User) ; « index » = indexation pour la recherche de l'assistant (OAI-SearchBot, PerplexityBot, Claude-SearchBot).
+// Écrit par app.js (outils/robots-ia.mjs) après vérification de l'adresse ; pages déjà en cache Varnish non comptées.
+export const robotsIa = pgTable("robots_ia", {
+  day: text("day").notNull(),
+  robot: text("robot").notNull(), // chatgpt | perplexity | claude
+  usage: text("usage").notNull(), // lecture | index
+  path: text("path").notNull(),
+  n: integer("n").notNull().default(0),
+}, (t) => [primaryKey({ columns: [t.day, t.robot, t.usage, t.path] })]);
+
 // Présence en direct (tableau « En ce moment » de l'audience) : une ligne par visiteur anonyme, mise à jour à chaque page
 // et toutes les minutes tant que l'onglet est ouvert ; lignes de plus d'une heure supprimées.
 export const presences = pgTable("presences", {

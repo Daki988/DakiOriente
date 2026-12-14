@@ -61,6 +61,7 @@ import * as acces from "../services/acces";
 import * as offres from "../services/offres";
 import * as dossier from "../services/dossier";
 import * as audience from "../services/audience";
+import * as robotsIa from "../services/robots-ia";
 import * as naviProfil from "../services/navi-profil";
 import { ACQ_COOKIE } from "@/lib/campagne";
 
@@ -564,6 +565,10 @@ route("POST", "/vu", "Audience", "Page vue (mesure d'audience sans cookie)", "pu
   try { await limiter(`vu:${ipClient(req.headers) || "inconnue"}`, 600, 3600, "trop"); } catch { return new Response(null, { status: 204 }); }
   await audience.enregistrer(req, await body().catch(() => ({})), user ? { id: user.id, role: user.role } : null); return new Response(null, { status: 204 }); });
 route("GET", "/admin/audience", "Audience", "Statistiques d'audience (?periode=jour|7j|30j|12m&service=&pays=)", ["admin"], async ({ me, query }) => audience.statistiques(me, { periode: query.get("periode"), service: query.get("service"), pays: query.get("pays") }));
+route("GET", "/admin/audience/ia", "Audience", "Assistants IA : visiteurs venus d'un assistant et pages lues par leurs robots (?periode=)", ["admin"], async ({ me, query }) => {
+  const jours = ({ jour: 1, "7j": 7, "30j": 30, "12m": 365 } as Record<string, number>)[query.get("periode") ?? "30j"] ?? 30;
+  return robotsIa.statistiquesIa(me, new Date(Date.now() - (jours - 1) * 864e5).toISOString().slice(0, 10));
+});
 route("GET", "/admin/audience/direct", "Audience", "Visiteurs en ce moment (pays, provenance, page, appareil, compte)", ["admin"], async ({ me }) => audience.direct(me));
 route("GET", "/admin/audience/export.csv", "Audience", "Export CSV de l'audience", ["admin"], async ({ me, query }) => file(new TextEncoder().encode("\uFEFF" + audience.csv(await audience.statistiques(me, { periode: query.get("periode"), service: query.get("service"), pays: query.get("pays") }))), "text/csv; charset=utf-8", `audience-${new Date().toISOString().slice(0, 10)}.csv`, false));
 route("GET", "/admin/offres", "Offres", "Catalogue, abonnements et encaissements", ["admin"], async ({ me }) => offres.overview(me));

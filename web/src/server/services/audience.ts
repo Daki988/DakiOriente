@@ -4,6 +4,7 @@ import { and, count, countDistinct, desc, eq, gte, lt, sql } from "drizzle-orm";
 import { db, schema } from "../db";
 import { sha256 } from "../auth/tokens";
 import { forbidden } from "../lib/errors";
+import { assistantDe } from "../../lib/assistants-ia";
 import { ipClient, paysDeIp } from "../lib/geoip";
 
 type User = typeof schema.users.$inferSelect;
@@ -15,11 +16,13 @@ const appareil = (ua: string) => (/ipad|tablet|(android(?!.*mobile))/i.test(ua) 
 
 /** Provenance : paramètre utm_source, sinon domaine du site d'origine ; « interne » pour une navigation dans le site. */
 function provenance(ref: string, utm: string | null, hote: string) {
-  if (utm) return utm.toLowerCase().replace(/[^a-z0-9_.-]/g, "").slice(0, 40) || "campagne";
+  if (utm) return assistantDe(utm) ?? (utm.toLowerCase().replace(/[^a-z0-9_.-]/g, "").slice(0, 40) || "campagne");
   if (!ref) return "direct";
   let h = "";
   try { h = new URL(ref).hostname.replace(/^www\./, ""); } catch { return "direct"; }
   if (!h || h === hote.replace(/^www\./, "") || h.endsWith("navigoal.net") || h === "localhost") return "interne";
+  const ia = assistantDe(h);
+  if (ia) return ia;
   if (/google\./.test(h)) return "google";
   if (/bing\.|duckduckgo|yahoo\.|ecosia|qwant/.test(h)) return "autres moteurs";
   if (/facebook|fb\.|messenger/.test(h)) return "facebook";

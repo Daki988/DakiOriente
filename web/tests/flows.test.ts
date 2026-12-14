@@ -405,6 +405,39 @@ describe("alertes e-mail de l'équipe", () => {
   });
 });
 
+describe("assistants IA (audience)", () => {
+  it("reconnaît les assistants, compte les pages lues par leurs robots et réserve les chiffres à l'admin", async () => {
+    const { assistantDe, robotIa, pageComptee } = await import("@/lib/assistants-ia");
+    expect(assistantDe("chatgpt.com")).toBe("chatgpt");
+    expect(assistantDe("www.perplexity.ai")).toBe("perplexity");
+    expect(assistantDe("gemini.google.com")).toBe("gemini");
+    expect(assistantDe("google.com")).toBeNull();
+    expect(robotIa("Mozilla/5.0 AppleWebKit/537.36; compatible; ChatGPT-User/1.0")).toEqual({ robot: "chatgpt", usage: "lecture" });
+    expect(robotIa("Mozilla/5.0 (compatible; PerplexityBot/1.0)")).toEqual({ robot: "perplexity", usage: "index" });
+    expect(robotIa("Mozilla/5.0 Chrome/131")).toBeNull();
+    expect(pageComptee("/_next/static/a.js")).toBeNull();
+    expect(pageComptee("/logo.png")).toBeNull();
+    expect(pageComptee("/etablissements/ma-uir?x=1")).toBe("/etablissements/ma-uir/");
+    const ia = await import("@/server/services/robots-ia");
+    ia.noterRobot("Claude-User/1.0", "/ressources/etudier-au-maroc-gabon/");
+    ia.noterRobot("Claude-User/1.0", "/ressources/etudier-au-maroc-gabon/");
+    ia.noterRobot("Claude-SearchBot/1.0", "/etablissements/");
+    ia.noterRobot("Mozilla/5.0 Chrome/131", "/etablissements/");
+    await ia.ecrire();
+    ia.noterRobot("Claude-User/1.0", "/ressources/etudier-au-maroc-gabon/");
+    await ia.ecrire();
+    const jour = new Date().toISOString().slice(0, 10);
+    await db.insert(schema.pageViews).values({ day: jour, path: "/", service: "navigoal", source: "chatgpt.com", device: "mobile", visitor: "v-ia-test" });
+    const st = await ia.statistiquesIa(adminU, jour);
+    const claude = st.assistants.find((a) => a.id === "claude")!;
+    expect(claude.lectures).toBe(3);
+    expect(claude.index).toBe(1);
+    expect(st.assistants.find((a) => a.id === "chatgpt")!.visiteurs).toBeGreaterThanOrEqual(1);
+    expect(st.pages[0]).toEqual({ chemin: "/ressources/etudier-au-maroc-gabon/", n: 3 });
+    await expect(ia.statistiquesIa(student, jour)).rejects.toThrow();
+  });
+});
+
 describe("Navilease", () => {
   let hid = "", bid = "";
   it("annonce : brouillon → modération → publication, adresse masquée", async () => {
