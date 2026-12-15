@@ -150,6 +150,9 @@ export default async function EtabPage(props: { params: Promise<{ id: string }> 
   const reactivite = (await reactivitesPubliques().catch(() => ({})) as Awaited<ReturnType<typeof reactivitesPubliques>>)[params.id] ?? null;
   const confirmed = (live?.programs ?? []).filter((p) => p.feesConfirmed || !p.indicative);
   const e = etabDetail(params.id);
+  // Fiches du Sénégal (pays masqué depuis le 5/11/2026) : encore lues par Google, renvoyées vers la liste des écoles
+  // (décision de l'utilisateur du 15/12/2026) plutôt qu'une page introuvable.
+  if (!e && /^sn-/i.test(params.id)) permanentRedirect("/etablissements/");
   if (!e) notFound();
   if (e.id !== params.id) permanentRedirect(`/etablissements/${e.id}/`); // ancien campus regroupé
   const P = paysDetailById[e.pays];
