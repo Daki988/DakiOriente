@@ -7,6 +7,7 @@ import { Radar } from "@/components/sections/Radar";
 import { domStyle } from "@/components/ui/Cards";
 import { EtabLogo } from "@/components/ui/EtabLogo";
 import { CODES, normalize, profileOf, rankDomaines, rankMetiers } from "@/lib/riasec";
+import { profilTranche } from "@/lib/test";
 import { etabById, niveauLabel, riasec } from "@/lib/data";
 import { apiUrl } from "@/lib/api";
 import type { Reco } from "../Dashboard";
@@ -21,6 +22,10 @@ export function OrientationProfile({ scores, top, date, guest = false, onRestart
   const ranked = useMemo(() => rankMetiers(scores), [scores]);
   const doms = useMemo(() => rankDomaines(ranked.slice(0, 40)).slice(0, 5), [ranked]);
   const prof = profileOf(top);
+  // Honnêteté du résultat (19/12/2026) : deux tiers des profils se jouent à un point près entre la 2e et la
+  // 3e dimension. Quand c'est le cas, on le dit au lieu d'annoncer un profil net.
+  const net = useMemo(() => profilTranche(values), [values]);
+  const nom = (c: string) => riasec.find((r) => r.code === c)?.nom ?? c;
   if (!prof) return null;
   const share = () => navigator.share?.({ title: "Mon profil d'orientation Navigoal", text: `Mon profil : ${prof.titre}`, url: location.origin + "/orientation" }).catch(() => {});
 
@@ -48,6 +53,12 @@ export function OrientationProfile({ scores, top, date, guest = false, onRestart
               <span className="text-[12px] font-bold uppercase text-ink-mute">Profil dominant · {prof.codes} ({prof.noms.join(", ")})</span>
               <h2 className="text-2xl font-extrabold leading-tight tracking-tight sm:text-[30px]">{prof.titre}</h2>
               <p className="text-sm leading-relaxed text-ink-soft">{prof.description}</p>
+              {!net.tranche && (
+                <p className="rounded-xl bg-[#fff7dd] px-3.5 py-2.5 text-[13.5px] leading-relaxed text-[#8a4b00]">
+                  <strong>Ton profil n&apos;est pas encore tranché.</strong> « {nom(net.second)} » et « {nom(net.alternative)} » sont presque à égalité :
+                  une seule réponse différente aurait inversé les deux. Explore les deux pistes plutôt qu&apos;une seule, et refais le test dans quelques semaines.
+                </p>
+              )}
             </div>
           </div>
           <div className="flex flex-col gap-2.5">

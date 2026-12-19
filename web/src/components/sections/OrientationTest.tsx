@@ -13,6 +13,13 @@ import { VILLES_ETUDES, domaineById, etabById, formationById, metiers, niveauLab
 
 const PALETTE = [["#eef4ff", "#1a47f5"], ["#f1edff", "#6a3df0"], ["#ffecef", "#d42a50"], ["#e8f8ef", "#0f8a46"]];
 const CODES = ["R", "I", "A", "S", "E", "C"];
+/**
+ * ATTENTION (19/12/2026) : le composant `OrientationTest` de ce fichier n'est utilisé NULLE PART. La page
+ * `/orientation` rend `components/espace/orientation/OrientationTest`, qui affiche le résultat avec
+ * `OrientationProfile`. Seule la constante ci-dessous sert encore (FormationDetail, FormationSearch,
+ * CompatCard, Comparateur). Ne pas corriger le calcul ni l'affichage ici en croyant toucher le vrai test :
+ * c'est l'erreur que j'ai faite ce jour-là. À supprimer une fois PROFILE_KEY déplacée dans lib/test.ts.
+ */
 export const PROFILE_KEY = "navigoal-profil";
 
 function computeResult(answers: (number | null)[]) {
