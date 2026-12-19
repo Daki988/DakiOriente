@@ -47,6 +47,16 @@ export default function CreditsPage() {
       </div>
       <Table titre="Métiers" lignes={metiers} intro="Une photo par fiche métier, relevée sur Openverse (Wikimedia Commons, Flickr, Rawpixel…)." />
       <Table titre="Domaines et pages générales" lignes={generales} intro="Illustrations des domaines, de l'accueil et des pages de présentation." />
+      <section className="flex flex-col gap-2">
+        <h2 className="h-section">Données</h2>
+        <p className="max-w-3xl text-ink-soft">
+          Les profils d&apos;intérêts (codes RIASEC) de nos fiches métiers sont repris d&apos;
+          <a href="https://www.onetonline.org/" target="_blank" rel="noopener noreferrer" className="font-bold text-brand-600">O*NET OnLine</a>, base publique du
+          département du Travail des États-Unis (U.S. Department of Labor / Employment and Training Administration), sous licence{" "}
+          <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer" className="font-bold text-brand-600">CC BY 4.0</a>. Relevé du 19 décembre 2026.
+          Navigoal les a rapprochés de ses 96 métiers ; deux métiers sans profil publié gardent un code établi par notre équipe.
+        </p>
+      </section>
     </div>
   );
 }

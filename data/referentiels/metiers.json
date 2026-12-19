@@ -3,7 +3,16 @@
     "referentiel": "metiers",
     "version": "1.0.0",
     "date": "2026-10-08",
-    "plateforme": "Navigoal"
+    "plateforme": "Navigoal",
+    "riasec_source": {
+      "origine": "O*NET OnLine (U.S. Department of Labor / Employment and Training Administration)",
+      "licence": "CC BY 4.0",
+      "lien": "https://www.onetonline.org/",
+      "releve_le": "2026-12-19",
+      "methode": "scripts/onet_correspondance.py puis scripts/onet_riasec.py --appliquer",
+      "correspondance": "data/sources/onet/correspondance.csv (une ligne par métier : occupation retenue, code O*NET, code Holland relevé)",
+      "non_couverts": "2 métiers sans section Interests chez O*NET gardent le code posé à la main."
+    }
   },
   "items": [
     {
@@ -11,8 +20,8 @@
       "nom": "Médecin généraliste",
       "domaine": "dom-sante",
       "riasec": [
-        "I",
-        "S"
+        "S",
+        "I"
       ],
       "niveau_min": "niv-bac7",
       "description": "Diagnostique, soigne et suit les patients ; oriente vers les spécialistes.",
@@ -41,8 +50,8 @@
       "nom": "Médecin spécialiste (pédiatre, chirurgien, cardiologue...)",
       "domaine": "dom-sante",
       "riasec": [
-        "I",
-        "S"
+        "S",
+        "I"
       ],
       "niveau_min": "niv-bac8",
       "description": "Prend en charge des pathologies relevant d'une spécialité médicale ou chirurgicale.",
@@ -70,6 +79,7 @@
       "domaine": "dom-sante",
       "riasec": [
         "I",
+        "S",
         "C"
       ],
       "niveau_min": "niv-bac7",
@@ -98,8 +108,9 @@
       "nom": "Chirurgien-dentiste",
       "domaine": "dom-sante",
       "riasec": [
+        "I",
         "R",
-        "I"
+        "S"
       ],
       "niveau_min": "niv-bac7",
       "description": "Prévient et soigne les maladies de la bouche et des dents.",
@@ -126,7 +137,8 @@
       "domaine": "dom-sante",
       "riasec": [
         "S",
-        "R"
+        "C",
+        "I"
       ],
       "niveau_min": "niv-bac3",
       "description": "Dispense les soins prescrits, surveille l'état des patients et assure leur confort.",
@@ -156,7 +168,7 @@
       "domaine": "dom-sante",
       "riasec": [
         "S",
-        "I"
+        "R"
       ],
       "niveau_min": "niv-bac3",
       "description": "Suit la grossesse, réalise les accouchements et accompagne la mère et le nouveau-né.",
@@ -183,8 +195,9 @@
       "nom": "Technicien de laboratoire médical",
       "domaine": "dom-sante",
       "riasec": [
+        "R",
         "I",
-        "R"
+        "C"
       ],
       "niveau_min": "niv-bac3",
       "description": "Réalise les analyses biologiques qui aident au diagnostic.",
@@ -213,6 +226,7 @@
       "domaine": "dom-sante",
       "riasec": [
         "S",
+        "I",
         "R"
       ],
       "niveau_min": "niv-bac3",
@@ -296,8 +310,8 @@
       "nom": "Développeur web et mobile",
       "domaine": "dom-numerique",
       "riasec": [
-        "I",
-        "R"
+        "C",
+        "I"
       ],
       "niveau_min": "niv-bac2",
       "description": "Conçoit et développe des sites, applications et API.",
@@ -428,8 +442,9 @@
       "nom": "Administrateur systèmes et réseaux",
       "domaine": "dom-numerique",
       "riasec": [
+        "C",
         "R",
-        "C"
+        "I"
       ],
       "niveau_min": "niv-bac2",
       "description": "Installe et maintient l'infrastructure informatique d'une organisation.",
@@ -457,8 +472,8 @@
       "nom": "Expert en cybersécurité",
       "domaine": "dom-numerique",
       "riasec": [
-        "I",
-        "C"
+        "C",
+        "I"
       ],
       "niveau_min": "niv-bac5",
       "description": "Protège les systèmes d'information contre les attaques.",
@@ -489,8 +504,9 @@
       "nom": "Ingénieur télécoms",
       "domaine": "dom-numerique",
       "riasec": [
-        "I",
-        "R"
+        "C",
+        "R",
+        "I"
       ],
       "niveau_min": "niv-bac5",
       "description": "Conçoit et optimise les réseaux de télécommunications (mobile, fibre, satellite).",
@@ -518,8 +534,9 @@
       "nom": "UX/UI designer",
       "domaine": "dom-numerique",
       "riasec": [
+        "I",
         "A",
-        "I"
+        "C"
       ],
       "niveau_min": "niv-bac3",
       "description": "Conçoit des interfaces simples et agréables, centrées sur les utilisateurs.",
@@ -579,8 +596,9 @@
       "nom": "Technicien support informatique",
       "domaine": "dom-numerique",
       "riasec": [
+        "C",
         "R",
-        "S"
+        "I"
       ],
       "niveau_min": "niv-bac2",
       "description": "Assiste les utilisateurs et dépanne postes, logiciels et réseaux.",
@@ -608,7 +626,8 @@
       "domaine": "dom-ingenierie",
       "riasec": [
         "R",
-        "C"
+        "C",
+        "I"
       ],
       "niveau_min": "niv-bac2",
       "description": "Installe, contrôle et dépanne les équipements électriques.",
@@ -636,6 +655,7 @@
       "domaine": "dom-ingenierie",
       "riasec": [
         "R",
+        "C",
         "I"
       ],
       "niveau_min": "niv-bac2",
@@ -665,8 +685,9 @@
       "nom": "Ingénieur électricien / énergéticien",
       "domaine": "dom-ingenierie",
       "riasec": [
+        "R",
         "I",
-        "R"
+        "C"
       ],
       "niveau_min": "niv-bac5",
       "description": "Conçoit des installations électriques et des systèmes de production d'énergie.",
@@ -696,8 +717,9 @@
       "nom": "Ingénieur mécanique",
       "domaine": "dom-ingenierie",
       "riasec": [
+        "R",
         "I",
-        "R"
+        "C"
       ],
       "niveau_min": "niv-bac5",
       "description": "Conçoit et améliore des machines, véhicules et systèmes mécaniques.",
@@ -727,8 +749,9 @@
       "nom": "Ingénieur génie industriel / méthodes",
       "domaine": "dom-ingenierie",
       "riasec": [
+        "C",
         "I",
-        "C"
+        "R"
       ],
       "niveau_min": "niv-bac5",
       "description": "Optimise les procédés de production, la qualité et la logistique.",
@@ -756,8 +779,9 @@
       "nom": "Ingénieur procédés / chimiste",
       "domaine": "dom-ingenierie",
       "riasec": [
+        "R",
         "I",
-        "R"
+        "C"
       ],
       "niveau_min": "niv-bac5",
       "description": "Conçoit et pilote des procédés de transformation chimique.",
@@ -784,8 +808,9 @@
       "nom": "Automaticien / roboticien",
       "domaine": "dom-ingenierie",
       "riasec": [
+        "R",
         "I",
-        "R"
+        "C"
       ],
       "niveau_min": "niv-bac3",
       "description": "Programme et règle les systèmes automatisés et robots.",
@@ -813,7 +838,9 @@
       "nom": "Mécanicien / technicien automobile",
       "domaine": "dom-ingenierie",
       "riasec": [
-        "R"
+        "R",
+        "C",
+        "I"
       ],
       "niveau_min": "niv-bac2",
       "description": "Entretient et répare les véhicules.",
@@ -840,7 +867,7 @@
       "domaine": "dom-ingenierie",
       "riasec": [
         "R",
-        "A"
+        "C"
       ],
       "niveau_min": "niv-bac3",
       "description": "Organise la production textile et de vêtements.",
@@ -868,7 +895,8 @@
       "domaine": "dom-btp",
       "riasec": [
         "R",
-        "I"
+        "I",
+        "C"
       ],
       "niveau_min": "niv-bac5",
       "description": "Conçoit et supervise la construction de bâtiments, routes et ouvrages d'art.",
@@ -898,8 +926,9 @@
       "nom": "Conducteur de travaux",
       "domaine": "dom-btp",
       "riasec": [
-        "R",
-        "E"
+        "E",
+        "C",
+        "R"
       ],
       "niveau_min": "niv-bac2",
       "description": "Organise et suit l'exécution d'un chantier.",
@@ -926,8 +955,9 @@
       "nom": "Architecte",
       "domaine": "dom-btp",
       "riasec": [
-        "A",
-        "I"
+        "R",
+        "C",
+        "A"
       ],
       "niveau_min": "niv-bac5",
       "description": "Conçoit des bâtiments fonctionnels et esthétiques et suit leur réalisation.",
@@ -956,7 +986,8 @@
       "domaine": "dom-btp",
       "riasec": [
         "I",
-        "A"
+        "E",
+        "C"
       ],
       "niveau_min": "niv-bac5",
       "description": "Planifie l'aménagement des villes et territoires.",
@@ -984,8 +1015,9 @@
       "nom": "Géomètre-topographe",
       "domaine": "dom-btp",
       "riasec": [
+        "C",
         "R",
-        "C"
+        "I"
       ],
       "niveau_min": "niv-bac2",
       "description": "Mesure et cartographie les terrains.",
@@ -1013,6 +1045,7 @@
       "domaine": "dom-btp",
       "riasec": [
         "R",
+        "C",
         "A"
       ],
       "niveau_min": "niv-bac2",
@@ -1039,7 +1072,8 @@
       "domaine": "dom-energie-mines",
       "riasec": [
         "I",
-        "R"
+        "R",
+        "C"
       ],
       "niveau_min": "niv-bac5",
       "description": "Étudie le sous-sol pour rechercher des ressources ou sécuriser des projets.",
@@ -1067,7 +1101,8 @@
       "domaine": "dom-energie-mines",
       "riasec": [
         "R",
-        "I"
+        "I",
+        "C"
       ],
       "niveau_min": "niv-bac5",
       "description": "Planifie et dirige l'exploitation des gisements miniers.",
@@ -1093,8 +1128,9 @@
       "nom": "Ingénieur pétrolier / gazier",
       "domaine": "dom-energie-mines",
       "riasec": [
+        "R",
         "I",
-        "R"
+        "C"
       ],
       "niveau_min": "niv-bac5",
       "description": "Intervient dans l'exploration, le forage et la production d'hydrocarbures.",
@@ -1121,7 +1157,7 @@
       "domaine": "dom-energie-mines",
       "riasec": [
         "R",
-        "I"
+        "C"
       ],
       "niveau_min": "niv-bac2",
       "description": "Installe et entretient des centrales solaires et éoliennes.",
@@ -1148,8 +1184,8 @@
       "nom": "Ingénieur agronome",
       "domaine": "dom-agri-env",
       "riasec": [
-        "I",
-        "R"
+        "R",
+        "I"
       ],
       "niveau_min": "niv-bac5",
       "description": "Améliore la production agricole et accompagne les exploitants.",
@@ -1179,7 +1215,8 @@
       "domaine": "dom-agri-env",
       "riasec": [
         "R",
-        "S"
+        "I",
+        "C"
       ],
       "niveau_min": "niv-bac2",
       "description": "Appuie techniquement les agriculteurs et éleveurs.",
@@ -1206,7 +1243,8 @@
       "domaine": "dom-agri-env",
       "riasec": [
         "E",
-        "R"
+        "R",
+        "C"
       ],
       "niveau_min": "niv-bac",
       "description": "Crée et gère une exploitation ou une entreprise agroalimentaire.",
@@ -1234,7 +1272,8 @@
       "domaine": "dom-agri-env",
       "riasec": [
         "R",
-        "I"
+        "I",
+        "C"
       ],
       "niveau_min": "niv-bac5",
       "description": "Gère durablement les forêts, la faune et les aires protégées.",
@@ -1263,7 +1302,8 @@
       "domaine": "dom-agri-env",
       "riasec": [
         "I",
-        "S"
+        "R",
+        "C"
       ],
       "niveau_min": "niv-bac5",
       "description": "Évalue l'impact environnemental des projets et pilote les démarches durables.",
@@ -1290,7 +1330,8 @@
       "nom": "Technicien des pêches et de l'aquaculture",
       "domaine": "dom-agri-env",
       "riasec": [
-        "R"
+        "R",
+        "C"
       ],
       "niveau_min": "niv-bac2",
       "description": "Accompagne la gestion durable des ressources halieutiques.",
@@ -1377,8 +1418,9 @@
       "nom": "Actuaire",
       "domaine": "dom-finance",
       "riasec": [
+        "C",
         "I",
-        "C"
+        "E"
       ],
       "niveau_min": "niv-bac5",
       "description": "Évalue les risques financiers pour les assurances et la protection sociale.",
@@ -1405,7 +1447,7 @@
       "domaine": "dom-finance",
       "riasec": [
         "C",
-        "I"
+        "E"
       ],
       "niveau_min": "niv-bac2",
       "description": "Enregistre les opérations et établit les états financiers.",
@@ -1436,7 +1478,8 @@
       "domaine": "dom-finance",
       "riasec": [
         "C",
-        "E"
+        "E",
+        "I"
       ],
       "niveau_min": "niv-bac5",
       "description": "Certifie les comptes et conseille les dirigeants.",
@@ -1463,8 +1506,9 @@
       "nom": "Auditeur",
       "domaine": "dom-finance",
       "riasec": [
-        "I",
-        "C"
+        "C",
+        "E",
+        "I"
       ],
       "niveau_min": "niv-bac5",
       "description": "Vérifie la fiabilité des comptes et des procédures.",
@@ -1492,8 +1536,8 @@
       "nom": "Contrôleur de gestion",
       "domaine": "dom-finance",
       "riasec": [
-        "C",
-        "I"
+        "E",
+        "C"
       ],
       "niveau_min": "niv-bac5",
       "description": "Pilote la performance financière et construit les budgets.",
@@ -1520,8 +1564,9 @@
       "nom": "Analyste financier",
       "domaine": "dom-finance",
       "riasec": [
-        "I",
-        "C"
+        "C",
+        "E",
+        "I"
       ],
       "niveau_min": "niv-bac5",
       "description": "Évalue la santé financière des entreprises et les opportunités d'investissement.",
@@ -1550,6 +1595,7 @@
       "nom": "Chargé de clientèle bancaire",
       "domaine": "dom-finance",
       "riasec": [
+        "C",
         "E",
         "S"
       ],
@@ -1638,8 +1684,9 @@
       "nom": "Responsable des ressources humaines",
       "domaine": "dom-gestion",
       "riasec": [
-        "S",
-        "E"
+        "E",
+        "C",
+        "S"
       ],
       "niveau_min": "niv-bac5",
       "description": "Recrute, forme et accompagne les collaborateurs.",
@@ -1668,6 +1715,7 @@
       "domaine": "dom-gestion",
       "riasec": [
         "C",
+        "E",
         "S"
       ],
       "niveau_min": "niv-bac2",
@@ -1694,7 +1742,7 @@
       "domaine": "dom-gestion",
       "riasec": [
         "E",
-        "A"
+        "C"
       ],
       "niveau_min": "niv-bac",
       "description": "Crée et développe sa propre entreprise.",
@@ -1725,8 +1773,9 @@
       "nom": "Consultant en management / stratégie",
       "domaine": "dom-gestion",
       "riasec": [
-        "E",
-        "I"
+        "C",
+        "I",
+        "E"
       ],
       "niveau_min": "niv-bac5",
       "description": "Accompagne les organisations dans leurs transformations.",
@@ -1754,7 +1803,7 @@
       "domaine": "dom-commerce",
       "riasec": [
         "E",
-        "S"
+        "C"
       ],
       "niveau_min": "niv-bac2",
       "description": "Prospecte, négocie et fidélise des clients.",
@@ -1784,7 +1833,7 @@
       "domaine": "dom-commerce",
       "riasec": [
         "E",
-        "A"
+        "C"
       ],
       "niveau_min": "niv-bac5",
       "description": "Définit la stratégie de marque et de produit.",
@@ -1813,8 +1862,9 @@
       "nom": "Community manager / spécialiste marketing digital",
       "domaine": "dom-commerce",
       "riasec": [
-        "A",
-        "E"
+        "E",
+        "C",
+        "I"
       ],
       "niveau_min": "niv-bac2",
       "description": "Anime les communautés en ligne et pilote les campagnes digitales.",
@@ -1843,8 +1893,8 @@
       "nom": "E-commerçant / gestionnaire e-commerce",
       "domaine": "dom-commerce",
       "riasec": [
-        "E",
-        "C"
+        "C",
+        "E"
       ],
       "niveau_min": "niv-bac2",
       "description": "Gère une boutique en ligne et ses ventes.",
@@ -1872,7 +1922,8 @@
       "domaine": "dom-transport-logistique",
       "riasec": [
         "C",
-        "E"
+        "E",
+        "I"
       ],
       "niveau_min": "niv-bac3",
       "description": "Organise les flux de marchandises de l'approvisionnement à la livraison.",
@@ -1930,6 +1981,7 @@
       "domaine": "dom-transport-logistique",
       "riasec": [
         "R",
+        "C",
         "E"
       ],
       "niveau_min": "niv-bac3",
@@ -1956,8 +2008,9 @@
       "nom": "Contrôleur aérien",
       "domaine": "dom-transport-logistique",
       "riasec": [
+        "C",
         "R",
-        "C"
+        "E"
       ],
       "niveau_min": "niv-bac3",
       "description": "Guide les avions et garantit la sécurité du trafic aérien.",
@@ -1984,6 +2037,7 @@
       "domaine": "dom-transport-logistique",
       "riasec": [
         "R",
+        "C",
         "I"
       ],
       "niveau_min": "niv-bac2",
@@ -2012,7 +2066,8 @@
       "domaine": "dom-droit",
       "riasec": [
         "E",
-        "S"
+        "C",
+        "I"
       ],
       "niveau_min": "niv-bac5",
       "description": "Conseille et défend ses clients devant les juridictions.",
@@ -2040,7 +2095,8 @@
       "nom": "Magistrat",
       "domaine": "dom-droit",
       "riasec": [
-        "I",
+        "E",
+        "C",
         "S"
       ],
       "niveau_min": "niv-bac5",
@@ -2093,8 +2149,9 @@
       "nom": "Juriste d'entreprise",
       "domaine": "dom-droit",
       "riasec": [
-        "I",
-        "C"
+        "E",
+        "C",
+        "I"
       ],
       "niveau_min": "niv-bac5",
       "description": "Sécurise juridiquement les activités de l'entreprise.",
@@ -2149,8 +2206,8 @@
       "nom": "Diplomate",
       "domaine": "dom-admin-publique",
       "riasec": [
-        "E",
-        "S"
+        "I",
+        "A"
       ],
       "niveau_min": "niv-bac5",
       "description": "Représente son pays et défend ses intérêts à l'étranger.",
@@ -2207,8 +2264,7 @@
       "nom": "Professeur de collège / lycée",
       "domaine": "dom-education",
       "riasec": [
-        "S",
-        "A"
+        "S"
       ],
       "niveau_min": "niv-bac3",
       "description": "Enseigne une discipline et accompagne les élèves.",
@@ -2240,8 +2296,7 @@
       "nom": "Instituteur / professeur des écoles",
       "domaine": "dom-education",
       "riasec": [
-        "S",
-        "A"
+        "S"
       ],
       "niveau_min": "niv-bac2",
       "description": "Enseigne les apprentissages fondamentaux aux enfants.",
@@ -2267,7 +2322,8 @@
       "domaine": "dom-education",
       "riasec": [
         "S",
-        "I"
+        "C",
+        "E"
       ],
       "niveau_min": "niv-bac5",
       "description": "Aide les jeunes à construire leur projet scolaire et professionnel.",
@@ -2325,8 +2381,7 @@
       "nom": "Travailleur social / assistant social",
       "domaine": "dom-shs",
       "riasec": [
-        "S",
-        "E"
+        "S"
       ],
       "niveau_min": "niv-bac3",
       "description": "Accompagne les personnes et familles en difficulté.",
@@ -2354,7 +2409,8 @@
       "domaine": "dom-shs",
       "riasec": [
         "I",
-        "S"
+        "S",
+        "A"
       ],
       "niveau_min": "niv-bac5",
       "description": "Étudie les comportements sociaux pour éclairer les décisions.",
@@ -2379,8 +2435,9 @@
       "nom": "Traducteur / interprète",
       "domaine": "dom-lettres-langues",
       "riasec": [
+        "C",
         "A",
-        "C"
+        "S"
       ],
       "niveau_min": "niv-bac5",
       "description": "Traduit des documents ou interprète des échanges oraux.",
@@ -2410,7 +2467,8 @@
       "domaine": "dom-lettres-langues",
       "riasec": [
         "C",
-        "S"
+        "S",
+        "I"
       ],
       "niveau_min": "niv-bac3",
       "description": "Gère les fonds documentaires et accompagne les usagers.",
@@ -2436,6 +2494,7 @@
       "domaine": "dom-securite-defense",
       "riasec": [
         "S",
+        "E",
         "R"
       ],
       "niveau_min": "niv-bac3",
@@ -2464,7 +2523,7 @@
       "domaine": "dom-securite-defense",
       "riasec": [
         "E",
-        "R"
+        "C"
       ],
       "niveau_min": "niv-bac3",
       "description": "Commande des unités chargées de la défense et de la sécurité.",
@@ -2491,7 +2550,8 @@
       "domaine": "dom-communication",
       "riasec": [
         "A",
-        "S"
+        "I",
+        "E"
       ],
       "niveau_min": "niv-bac3",
       "description": "Recherche, vérifie et diffuse l'information.",
@@ -2520,8 +2580,9 @@
       "nom": "Chargé de communication",
       "domaine": "dom-communication",
       "riasec": [
+        "E",
         "A",
-        "E"
+        "S"
       ],
       "niveau_min": "niv-bac3",
       "description": "Conçoit et met en œuvre la communication d'une organisation.",
@@ -2551,7 +2612,7 @@
       "domaine": "dom-arts-design",
       "riasec": [
         "A",
-        "R"
+        "C"
       ],
       "niveau_min": "niv-bac2",
       "description": "Réalise et monte des contenus audiovisuels.",
@@ -2578,7 +2639,8 @@
       "nom": "Graphiste / designer",
       "domaine": "dom-arts-design",
       "riasec": [
-        "A"
+        "A",
+        "C"
       ],
       "niveau_min": "niv-bac2",
       "description": "Crée des identités visuelles et supports graphiques.",
@@ -2604,7 +2666,8 @@
       "nom": "Artiste plasticien",
       "domaine": "dom-arts-design",
       "riasec": [
-        "A"
+        "A",
+        "R"
       ],
       "niveau_min": "niv-bac",
       "description": "Crée des œuvres d'art (peinture, sculpture, installation).",
@@ -2630,7 +2693,8 @@
       "nom": "Gestionnaire du patrimoine culturel / médiateur culturel",
       "domaine": "dom-arts-design",
       "riasec": [
-        "A",
+        "C",
+        "E",
         "S"
       ],
       "niveau_min": "niv-bac5",
@@ -2658,7 +2722,8 @@
       "domaine": "dom-arts-design",
       "riasec": [
         "A",
-        "R"
+        "R",
+        "E"
       ],
       "niveau_min": "niv-bac2",
       "description": "Conçoit des vêtements et accessoires de mode.",
@@ -2686,6 +2751,7 @@
       "domaine": "dom-tourisme",
       "riasec": [
         "E",
+        "C",
         "S"
       ],
       "niveau_min": "niv-bac3",
@@ -2741,8 +2807,9 @@
       "nom": "Chef cuisinier",
       "domaine": "dom-tourisme",
       "riasec": [
+        "E",
         "R",
-        "A"
+        "C"
       ],
       "niveau_min": "niv-bac2",
       "description": "Conçoit les menus et dirige la cuisine.",
