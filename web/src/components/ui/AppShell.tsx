@@ -15,8 +15,12 @@ import { api } from "@/lib/api";
 import { useEcoleAdmin } from "@/lib/ecole-admin";
 import type { ClientUser } from "@/server/session-ui";
 
-type Item = { href: string; Icon: LucideIcon; t: string; m?: string; badge?: "notif" | "msg"; group?: string };
+// `quand` : rubrique montrée seulement une fois qu'elle a un contenu (décision du 19/12/2026, voir
+// services/menu-eleve.ts). Sans `quand`, l'entrée est toujours là.
+type CleMenu = "voeux" | "paiements" | "logement" | "invitations" | "avis" | "rappels" | "rendezVous" | "test";
+type Item = { href: string; Icon: LucideIcon; t: string; m?: string; badge?: "notif" | "msg"; group?: string; quand?: CleMenu };
 const RDV: Item = { href: "/rendez-vous", Icon: CalendarClock, t: "Rendez-vous", group: "Compte" };
+const RDV_SI: Item = { ...RDV, quand: "rendezVous" };
 const MSG: Item = { href: "/messages", Icon: MessageCircle, t: "Messages", badge: "msg", group: "Compte" };
 const NOTIF: Item = { href: "/notifications", Icon: Bell, t: "Notifications", badge: "notif", group: "Compte" };
 const SETTINGS: Item = { href: "/compte", Icon: Settings2, t: "Paramètres", group: "Compte" };
@@ -24,11 +28,12 @@ type Menu = { label: string; tint: string; items: Item[]; tabs: string[] };
 const MENUS: Record<string, Menu> = {
   etudiant: { label: "Espace étudiant", tint: "bg-brand-50 text-brand-700", tabs: ["/espace", "/orientation", "/espace/candidatures", "/messages"], items: [
     { href: "/espace", Icon: LayoutDashboard, t: "Tableau de bord", m: "Accueil" }, { href: "/espace/profil", Icon: UserRound, t: "Mon profil", m: "Profil" },
-    { href: "/orientation", Icon: Compass, t: "Mon orientation", m: "Orientation" }, { href: "/espace/orientation", Icon: Sparkles, t: "Mon profil d'orientation" },
+    { href: "/orientation", Icon: Compass, t: "Mon orientation", m: "Orientation" }, { href: "/espace/orientation", Icon: Sparkles, t: "Mon profil d'orientation", quand: "test" },
     { href: "/metiers", Icon: Briefcase, t: "Métiers", group: "Explorer" }, { href: "/formations", Icon: GraduationCap, t: "Formations", group: "Explorer" }, { href: "/etablissements", Icon: Building2, t: "Établissements", group: "Explorer" },
-    { href: "/espace/candidatures", Icon: FileText, t: "Mes candidatures", m: "Candidatures", group: "Mes démarches" }, { href: "/espace/documents", Icon: Folder, t: "Mes documents", group: "Mes démarches" },
-    { href: "/espace/paiements", Icon: Wallet, t: "Paiements", group: "Mes démarches" }, { href: "/espace/bourses", Icon: HandCoins, t: "Bourses pour toi", group: "Mes démarches" }, { href: "/espace/rappels", Icon: BellRing, t: "Rappels de paiement", group: "Mes démarches" }, { href: "/espace/logement", Icon: KeyRound, t: "Mon logement", group: "Mes démarches" },
-    { href: "/espace/conseiller", Icon: Headset, t: "Conseiller", group: "Mes démarches" }, { href: "/espace/invitations", Icon: MailOpen, t: "Invitations des écoles", group: "Mes démarches" }, { href: "/espace/avis", Icon: MessageSquareQuote, t: "Mes avis sur les écoles", group: "Mes démarches" }, RDV, MSG, NOTIF, SETTINGS] },
+    { href: "/devis", Icon: Calculator, t: "Combien ça coûte", group: "Explorer" }, { href: "/bourses", Icon: HandCoins, t: "Bourses", group: "Explorer" },
+    { href: "/espace/candidatures", Icon: FileText, t: "Ma liste de vœux", m: "Mes vœux", group: "Mes démarches" }, { href: "/espace/documents", Icon: Folder, t: "Mes documents", group: "Mes démarches", quand: "voeux" },
+    { href: "/espace/paiements", Icon: Wallet, t: "Paiements", group: "Mes démarches", quand: "paiements" }, { href: "/espace/bourses", Icon: HandCoins, t: "Bourses pour toi", group: "Mes démarches", quand: "test" }, { href: "/espace/rappels", Icon: BellRing, t: "Rappels de paiement", group: "Mes démarches", quand: "rappels" }, { href: "/espace/logement", Icon: KeyRound, t: "Mon logement", group: "Mes démarches", quand: "logement" },
+    { href: "/espace/conseiller", Icon: Headset, t: "Conseiller", group: "Mes démarches" }, { href: "/espace/invitations", Icon: MailOpen, t: "Invitations des écoles", group: "Mes démarches", quand: "invitations" }, { href: "/espace/avis", Icon: MessageSquareQuote, t: "Mes avis sur les écoles", group: "Mes démarches", quand: "avis" }, RDV_SI, MSG, NOTIF, SETTINGS] },
   parent: { label: "Espace parent", tint: "bg-sun-100 text-[#a55a00]", tabs: ["/parent", "/parent/enfants", "/parent/paiements", "/messages"], items: [
     { href: "/parent", Icon: LayoutDashboard, t: "Vue d'ensemble", m: "Accueil" }, { href: "/parent/enfants", Icon: UsersRound, t: "Mes enfants", m: "Enfants" }, { href: "/devis", Icon: Calculator, t: "Devis & budget" },
     { href: "/parent/accompagnement", Icon: Gem, t: "Frais de dossier" }, { href: "/parent/paiements", Icon: Wallet, t: "Paiements" }, { href: "/parent/bourses", Icon: HandCoins, t: "Bourses" }, { href: "/parent/rappels", Icon: BellRing, t: "Rappels de paiement" }, { href: "/parent/salons", Icon: Presentation, t: "Salons : accords" }, { href: "/parent/logement", Icon: KeyRound, t: "Logement" }, { href: "/parent/conseiller", Icon: Headset, t: "Conseiller" }, RDV, MSG, NOTIF, SETTINGS] },
@@ -62,7 +67,10 @@ export function AppShell({ user, children }: { user: ClientUser | null; children
     { href: "/admin/accompagnement", Icon: ArrowLeft, t: "Retour au back-office" },
     ...MENUS.etablissement.items.filter((i) => i.href.startsWith("/etablissement")).map((i) => ({ ...i, group: i.group ?? "Pour l'école" })),
   ] } : MENUS[user.role]) : null;
-  const items = menu?.items ?? GUEST;
+  // Rubriques vides masquées tant qu'elles n'ont pas de contenu : le menu d'un nouvel élève passe de 20 à
+  // 13 entrées (mesuré), et s'étoffe à mesure qu'il avance. Elles arrivent juste après le premier rendu (voir plus bas).
+  const [rubriques, setRubriques] = useState<Record<string, boolean> | null>(null);
+  const items = (menu?.items ?? GUEST).filter((i) => !i.quand || !!rubriques?.[i.quand]);
   const suffixe = (href: string) => (gereEcole && href.startsWith("/etablissement") ? `${href}${href.includes("?") ? "&" : "?"}eid=${encodeURIComponent(ecoleAdmin!.eid)}` : href);
   const tabs = menu ? menu.tabs.map((h) => items.find((i) => i.href === h)!).filter(Boolean) : GUEST.slice(0, 4);
   const [counts, setCounts] = useState({ notif: 0, msg: 0 });
@@ -72,8 +80,14 @@ export function AppShell({ user, children }: { user: ClientUser | null; children
     if (!user) return;
     const load = async () => {
       try {
-        const [n, c] = await Promise.all([api<{ unread: number }>("/notifications"), api<{ unread: number }[]>("/conversations")]);
+        const eleve = user.role === "eleve" || user.role === "etudiant";
+        const [n, c, m] = await Promise.all([
+          api<{ unread: number }>("/notifications"),
+          api<{ unread: number }[]>("/conversations"),
+          eleve ? api<Record<string, boolean>>("/moi/menu").catch(() => null) : Promise.resolve(null),
+        ]);
         setCounts({ notif: n.unread, msg: c.reduce((a, x) => a + x.unread, 0) });
+        if (m) setRubriques(m);
       } catch { /* hors ligne */ }
     };
     load();
@@ -125,7 +139,7 @@ export function AppShell({ user, children }: { user: ClientUser | null; children
             {user && ["eleve", "etudiant", "parent"].includes(user.role) && (
               <div className="mt-auto flex flex-col gap-2 rounded-[18px] bg-gradient-to-br from-brand-600 to-brand-400 p-4 text-white">
                 <b>Besoin d&apos;aide ?</b><span className="text-xs text-brand-100">Échange avec un conseiller d&apos;orientation.</span>
-                <Link href={user.role === "parent" ? "/parent/conseiller" : "/espace/conseiller"} className="btn-sun btn-shine py-2 text-[13px]">Prendre rendez-vous</Link>
+                <Link href={user.role === "parent" ? "/parent/conseiller" : rubriques?.test ? "/espace/conseiller" : "/orientation"} className="btn-sun btn-shine py-2 text-[13px]">{user.role !== "parent" && !rubriques?.test ? "Faire le test d'orientation" : "Prendre rendez-vous"}</Link>
               </div>
             )}
             {!user && <div className="mt-auto flex flex-col gap-2"><Link href="/connexion" className="btn-ghost">Se connecter</Link><Link href="/inscription" className="btn-primary">Créer un compte</Link></div>}

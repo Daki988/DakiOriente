@@ -1,4 +1,5 @@
 // API REST Navigoal (/api/...). Une table de routes unique sert au routage et à la documentation OpenAPI.
+import { menuEleve } from "../services/menu-eleve";
 import { piegeDeclenche, signalerPiege } from "../services/pieges";
 import * as cachets from "../services/cachets-devis";
 import * as bourses from "../services/bourses";
@@ -214,6 +215,7 @@ route("POST", "/moi/photo", "Compte", "Changer ma photo de profil (multipart : f
 route("DELETE", "/moi/photo", "Compte", "Retirer ma photo de profil choisie", "user", async ({ me }) => photoProfil.retirerPhoto(me));
 route("GET", "/utilisateurs/:id/photo", "Compte", "Photo de profil d'un compte (soi-même, équipe, parent lié, école destinataire)", "user", async ({ me, params, query }) => { const f = await photoProfil.lirePhoto(me, params.id); return new Response(f.data as BodyInit, { headers: { "Content-Type": f.contentType, "Cache-Control": query.get("v") ? "private, max-age=86400" : "private, no-cache", "X-Content-Type-Options": "nosniff" } }); });
 route("PATCH", "/moi", "Compte", "Mettre à jour le profil", "user", async ({ me, body }) => accounts.updateProfile(me.id, await body()));
+route("GET", "/moi/menu", "Compte", "Rubriques du menu à montrer à un élève (celles qui ont un contenu)", "user", async ({ me }) => menuEleve(me));
 route("POST", "/moi/mot-de-passe", "Compte", "Changer de mot de passe", "user", async ({ me, body }) => { const b = await body(); const t = (await cookies()).get(SESSION_COOKIE)?.value; await accounts.changePassword(me.id, b.actuel, b.nouveau, t ? sha256(t) : undefined); return ok; });
 route("GET", "/moi/parrainage", "Compte", "Mon code de parrainage et mes amis inscrits", STUDENT, async ({ me }) => campaign.myReferral(me));
 route("GET", "/moi/tuteurs", "Compte", "Parents/tuteurs liés", STUDENT, async ({ me }) => guardians.guardiansOf(me.id));

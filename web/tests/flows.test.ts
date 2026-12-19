@@ -233,6 +233,37 @@ describe("calendrier des candidatures", () => {
   });
 });
 
+describe("menu de l'élève : rubriques révélées par l'usage", () => {
+  it("un nouvel élève n'a aucune rubrique conditionnelle ; un vœu ouvre documents et paiements", async () => {
+    const { menuEleve } = await import("@/server/services/menu-eleve");
+    const eleve = await accounts.register({ role: "etudiant", firstName: "Nina", lastName: "Obame", email: "nina.menu@test.local", password: "Motdepasse1", birthYear: year - 18, country: "GA", acceptTerms: true });
+
+    // Jour de l'inscription : tout est vide, donc tout est masqué.
+    const neuf = await menuEleve(await reload(eleve.id));
+    expect(neuf).toEqual({ voeux: false, paiements: false, logement: false, invitations: false, avis: false, rappels: false, rendezVous: false, test: false });
+
+    // Un premier vœu ouvre « Mes documents » et « Paiements », rien d'autre.
+    const prog = (await etab.listPrograms("ma-upm")).find((x) => x.homologated && x.campuses.length <= 1)!;
+    await apps.createDraft(await reload(eleve.id), prog.id);
+    const avecVoeu = await menuEleve(await reload(eleve.id));
+    expect(avecVoeu.voeux).toBe(true);
+    expect(avecVoeu.paiements).toBe(true);
+    expect(avecVoeu.logement).toBe(false);
+    expect(avecVoeu.avis).toBe(false);
+    expect(avecVoeu.invitations).toBe(false);
+
+    // Une demande de rendez-vous ouvre la page « Rendez-vous » (le rendez-vous conseiller est payant :
+    // on règle en espèces, validées à la main par l'équipe).
+    const counselor = await import("@/server/services/counselor");
+    await counselor.requestAppointment(await reload(eleve.id), { topic: "Conseil d'orientation", channel: "visio", moyen: "especes" });
+    expect((await menuEleve(await reload(eleve.id))).rendezVous).toBe(true);
+
+    // Un autre rôle ne reçoit rien : la requête ne tourne pas pour lui.
+    const parent = await accounts.register({ role: "parent", firstName: "Paul", lastName: "Obame", email: "paul.menu@test.local", password: "Motdepasse1", acceptTerms: true });
+    expect((await menuEleve(await reload(parent.id))).voeux).toBe(false);
+  });
+});
+
 describe("liste de vœux : dossier unique, frais de dossier, validation groupée, choix de l'école", () => {
   it("de la liste de vœux à l'attestation, et invitation chez le conseiller si tout est refusé", async () => {
     const accomp = await import("@/server/services/accompagnement");
