@@ -10,7 +10,7 @@
 import { describe, expect, it } from "vitest";
 import { appliquerFreins, budgetSuffisant, COURT_FREIN, dureeAcceptable, FREINS, LIBELLE_FREIN, serieConseillee } from "@/lib/reco-filtres";
 
-import { CODES_RIASEC, MAX_DIM, QUESTIONS, SECONDES_MIN_PAR_QUESTION, fiabilite, profilTranche } from "@/lib/test";
+import { AISANCE, CODES_RIASEC, MAX_DIM, NIVEAUX, QUESTIONS, SECONDES_MIN_PAR_QUESTION, ecartsAisance, fiabilite, profilTranche, trancherParAisance } from "@/lib/test";
 import { computeResult } from "@/lib/riasec";
 
 /** Points qu'un choix donne à une dimension : 2 au premier code, 1 au second. */
@@ -153,5 +153,52 @@ describe("réponses données au hasard : repérées, jamais refusées", () => {
     const scores = computeResult(a).values;
     const sansLaDerniere = computeResult(a.map((x, i) => (i === N - 1 ? null : x))).values;
     expect(scores).not.toEqual(sansLaDerniere);
+  });
+});
+
+describe("aisance perçue : un départage, jamais un filtre", () => {
+  it("un item par dimension, trois niveaux de 0 à 2", () => {
+    expect(AISANCE.map((i) => i.code).sort()).toEqual([...CODES_RIASEC].sort());
+    expect(NIVEAUX.map((n) => n.v)).toEqual([0, 1, 2]);
+    for (const i of AISANCE) expect(i.t.length).toBeGreaterThan(20); // une phrase concrète, pas un mot
+  });
+
+  it("un profil tranché n'est jamais réordonné par l'aisance", () => {
+    // S très haut, A second et nettement devant I : le classement est net.
+    const scores = { R: 25, I: 40, A: 80, S: 100, E: 30, C: 25 };
+    expect(profilTranche(scores).tranche).toBe(true);
+    const t = trancherParAisance(scores, { A: 0, I: 2 }); // pourtant l'élève se dit nul en A et bon en I
+    expect(t.departage).toBe(false);
+    expect(t.second).toBe("A");
+  });
+
+  it("un profil non tranché est départagé par l'aisance, et seulement vers le haut", () => {
+    const scores = { R: 25, I: 70, A: 70, S: 100, E: 30, C: 25 }; // I et A à égalité
+    expect(profilTranche(scores).tranche).toBe(false);
+    const base = profilTranche(scores);
+    const mieux = trancherParAisance(scores, { [base.second]: 0, [base.alternative]: 2 });
+    expect(mieux.departage).toBe(true);
+    expect(mieux.second).toBe(base.alternative);
+    // Aisance égale, ou plus faible sur l'alternative : rien ne bouge.
+    expect(trancherParAisance(scores, { [base.second]: 1, [base.alternative]: 1 }).departage).toBe(false);
+    expect(trancherParAisance(scores, { [base.second]: 2, [base.alternative]: 0 }).departage).toBe(false);
+  });
+
+  it("sans aisance déclarée, le classement est celui de l'intérêt seul", () => {
+    const scores = { R: 25, I: 70, A: 70, S: 100, E: 30, C: 25 };
+    for (const a of [null, undefined, {}]) {
+      const t = trancherParAisance(scores, a);
+      expect(t.departage).toBe(false);
+      expect(t.second).toBe(profilTranche(scores).second);
+    }
+  });
+
+  it("les écarts nommés sont les dimensions de tête où l'élève ne se sent pas prêt", () => {
+    const scores = { R: 25, I: 60, A: 80, S: 100, E: 30, C: 25 }; // tête : S, A, I
+    expect(ecartsAisance(scores, { S: 2, A: 0, I: 1 })).toEqual(["A", "I"]);
+    expect(ecartsAisance(scores, { S: 2, A: 2, I: 2 })).toEqual([]);
+    expect(ecartsAisance(scores, null)).toEqual([]);
+    // Une dimension basse n'est jamais citée, même déclarée faible : ce n'est pas un écart, c'est cohérent.
+    expect(ecartsAisance(scores, { R: 0, E: 0, C: 0, S: 2, A: 2, I: 2 })).toEqual([]);
   });
 });

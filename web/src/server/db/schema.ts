@@ -70,7 +70,7 @@ export const profiles = pgTable("profiles", {
   interests: jsonb("interests").$type<string[]>().notNull().default([]),
   goals: text("goals"),
   preferences: jsonb("preferences").$type<{ pays?: string[]; villes?: string[]; budgetAnnuel?: number; devise?: string; dureeMaxAnnees?: number; logement?: { budget?: number; type?: string; colocation?: boolean } }>().notNull().default({}),
-  riasec: jsonb("riasec").$type<{ scores: Record<string, number>; top: string[] } | null>(),
+  riasec: jsonb("riasec").$type<{ scores: Record<string, number>; top: string[]; aisance?: Record<string, number> | null } | null>(),
   // « Mes attentes » : résultats, projet, financement (filtres Premium et vivier de candidats).
   average: doublePrecision("average"), // moyenne /20 (bac ou terminale)
   mention: text("mention"),
@@ -342,6 +342,9 @@ export const orientationResults = pgTable("orientation_results", {
   // Durée de la passation en secondes (mesurée par le navigateur, nulle avant le 20/12/2026) : sert au
   // seul contrôle de vraisemblance du test (`fiabilite` de lib/test.ts).
   secondes: integer("secondes"),
+  // Aisance perçue : une note de 0 à 2 par dimension RIASEC (voir AISANCE dans lib/test.ts). Facultative —
+  // l'élève peut passer cette partie, et les passations d'avant le 20/12/2026 n'en ont pas.
+  aisance: jsonb("aisance").$type<Record<string, number> | null>(),
   createdAt: createdAt(),
 });
 

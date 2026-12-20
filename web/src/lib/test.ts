@@ -122,3 +122,68 @@ export function fiabilite(answers: (number | null)[], secondes?: number | null) 
   }
   return { fiable: raisons.length === 0, raisons };
 }
+
+// ---------------------------------------------------------------------------
+// Aisance perçue (20/12/2026)
+//
+// Les dix questions ci-dessus ne mesurent qu'une chose : ce qui INTÉRESSE l'élève. Holland distingue
+// l'intérêt du sentiment de compétence, et les deux ne vont pas toujours ensemble : un élève peut aimer
+// les sciences sans se sentir capable, ou tenir des comptes sans y prendre plaisir. Six items, un par
+// dimension, trois niveaux.
+//
+// DÉCISION : l'aisance n'entre PAS dans les recommandations (`recommend()` de services/orientation.ts
+// n'en sait rien). À 16 ans, « je me sens à l'aise » mesure surtout la confiance en soi, pas la capacité ;
+// elle est connue pour être tirée vers le bas chez les filles sur les items techniques. La laisser minorer
+// une piste reviendrait à écarter des élèves des filières où on leur a appris à se croire moins bonnes.
+// Elle sert à deux choses, toutes deux dites en clair à l'élève :
+//  1) départager les deux pistes quand le profil n'est pas tranché (voir `trancherParAisance`) ;
+//  2) nommer les écarts « ça t'intéresse mais tu ne t'y sens pas prêt·e » — qui est exactement ce que des
+//     études servent à combler (`ecartsAisance`).
+
+/** Item d'aisance : une phrase concrète rattachée à UNE dimension. */
+export type ItemAisance = { code: (typeof CODES_RIASEC)[number]; t: string; icon: string };
+
+export const AISANCE: ItemAisance[] = [
+  { code: "R", t: "Me servir d'outils, démonter un appareil et le remonter", icon: "wrench" },
+  { code: "I", t: "Chercher pourquoi quelque chose ne marche pas, jusqu'à comprendre", icon: "brain" },
+  { code: "A", t: "Inventer quelque chose à partir de rien : un dessin, un texte, un morceau", icon: "palette" },
+  { code: "S", t: "Réexpliquer une leçon à quelqu'un qui n'a pas compris", icon: "heart-handshake" },
+  { code: "E", t: "Parler devant la classe, convaincre, entraîner un groupe", icon: "megaphone" },
+  { code: "C", t: "Tenir des comptes, classer, ne rien oublier dans une liste", icon: "clipboard-list" },
+];
+
+/** Les trois niveaux proposés. `v` est ce qui est enregistré. */
+export const NIVEAUX = [
+  { v: 0, t: "Pas vraiment" },
+  { v: 1, t: "Un peu" },
+  { v: 2, t: "Oui, à l'aise" },
+] as const;
+
+/** Réponses d'aisance : une note de 0 à 2 par dimension. Les dimensions non répondues sont absentes. */
+export type Aisance = Partial<Record<(typeof CODES_RIASEC)[number], number>>;
+
+export const AISANCE_MAX = 2;
+
+/**
+ * Profil non tranché (la 2e et la 3e dimension se tiennent en un point) : l'aisance départage, et on le dit.
+ * Un profil tranché n'est jamais touché — l'intérêt reste la mesure, l'aisance n'est qu'un départage.
+ */
+export function trancherParAisance(scores: Record<string, number>, aisance?: Aisance | null) {
+  const base = profilTranche(scores);
+  if (base.tranche || !aisance) return { ...base, departage: false as const };
+  const a = aisance[base.second as (typeof CODES_RIASEC)[number]];
+  const b = aisance[base.alternative as (typeof CODES_RIASEC)[number]];
+  if (a == null || b == null || b <= a) return { ...base, departage: false as const };
+  return { ...base, second: base.alternative, alternative: base.second, departage: true as const };
+}
+
+/**
+ * Dimensions qui intéressent l'élève sans qu'il s'y sente prêt : intérêt dans les trois premières places
+ * et aisance au plus « un peu ». C'est ce qu'une formation apprend — le dire évite qu'un élève raye une
+ * piste parce qu'il ne sait pas encore la faire.
+ */
+export function ecartsAisance(scores: Record<string, number>, aisance?: Aisance | null) {
+  if (!aisance) return [];
+  const tri = [...CODES_RIASEC].sort((x, y) => (scores[y] ?? 0) - (scores[x] ?? 0)).slice(0, 3);
+  return tri.filter((c) => (aisance[c] ?? AISANCE_MAX) < AISANCE_MAX);
+}

@@ -580,6 +580,23 @@ describe("back-office et recommandations", () => {
     expect(horsSerie.formations.some((f) => f.freins.includes("serie"))).toBe(true);
     await accounts.updateProfile(student.id, { serie: "" });
   });
+  it("aisance perçue : enregistrée telle quelle, facultative, hors des recommandations", async () => {
+    // Enregistrée sur le résultat ET sur le profil, pour que Navi et l'équipe la lisent.
+    await orient.saveResult(student.id, [1, 2], { I: 20, C: 15, R: 10, A: 5, S: 5, E: 5 }, ["I", "C", "R"], 120, { I: 2, C: 1, R: 0 });
+    const [dernier] = await orient.history(student.id);
+    expect(dernier.aisance).toEqual({ I: 2, C: 1, R: 0 });
+    expect(dernier.secondes).toBe(120);
+    const avec = await orient.recommend(student.id);
+    // Passée (aucune réponse) : rien n'est enregistré, et les recommandations sont identiques.
+    await orient.saveResult(student.id, [1, 2], { I: 20, C: 15, R: 10, A: 5, S: 5, E: 5 }, ["I", "C", "R"], 120, {});
+    const [sans] = await orient.history(student.id);
+    expect(sans.aisance).toBeNull();
+    const apres = await orient.recommend(student.id);
+    expect(apres.metiers.map((m) => m.id)).toEqual(avec.metiers.map((m) => m.id));
+    // Hors barème : refusé plutôt que rogné en silence.
+    await expect(orient.saveResult(student.id, [1, 2], { I: 20 }, ["I"], 120, { I: 3 })).rejects.toThrow();
+    await expect(orient.saveResult(student.id, [1, 2], { I: 20 }, ["I"], 120, { Z: 1 })).rejects.toThrow();
+  });
   it("saisies invalides refusées proprement (audit fonctionnel)", async () => {
     await expect(orient.saveResult(student.id, { q0: 2 }, { I: 3 }, ["I"])).rejects.toThrow();
     await expect(orient.saveResult(student.id, [1], { I: 3 }, ["Z"])).rejects.toThrow();

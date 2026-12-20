@@ -7,7 +7,7 @@ import { Radar } from "@/components/sections/Radar";
 import { domStyle } from "@/components/ui/Cards";
 import { EtabLogo } from "@/components/ui/EtabLogo";
 import { CODES, normalize, profileOf, rankDomaines, rankMetiers } from "@/lib/riasec";
-import { profilTranche } from "@/lib/test";
+import { AISANCE, NIVEAUX, ecartsAisance, trancherParAisance, type Aisance } from "@/lib/test";
 import { etabById, niveauLabel, riasec } from "@/lib/data";
 import { apiUrl } from "@/lib/api";
 import type { Reco } from "../Dashboard";
@@ -17,14 +17,16 @@ const PHOTO: Record<string, string> = { R: "16850260", I: "3938022", A: "3880749
 const TRAIT_TONES = ["bg-[#f1edff] text-[#6a3df0]", "bg-brand-50 text-brand-700", "bg-[#e8f8ef] text-[#0b7a3d]", "bg-sun-100 text-[#a55a00]", "bg-[#ffecef] text-[#b8213f]"];
 
 /** Page « Mon profil d'orientation » (planche) : profil dominant, traits, domaines et métiers recommandés, rapport. */
-export function OrientationProfile({ scores, top, date, guest = false, onRestart, reco, fiable }: { scores: Record<string, number>; top: string[]; date: string | null; guest?: boolean; onRestart?: () => void; reco?: Reco; fiable?: { fiable: boolean; raisons: string[] } }) {
+export function OrientationProfile({ scores, top, date, guest = false, onRestart, reco, fiable, aisance }: { scores: Record<string, number>; top: string[]; date: string | null; guest?: boolean; onRestart?: () => void; reco?: Reco; fiable?: { fiable: boolean; raisons: string[] }; aisance?: Aisance | null }) {
   const values = useMemo(() => normalize(scores), [scores]);
   const ranked = useMemo(() => rankMetiers(scores), [scores]);
   const doms = useMemo(() => rankDomaines(ranked.slice(0, 40)).slice(0, 5), [ranked]);
   const prof = profileOf(top);
   // Honnêteté du résultat (19/12/2026) : deux tiers des profils se jouent à un point près entre la 2e et la
   // 3e dimension. Quand c'est le cas, on le dit au lieu d'annoncer un profil net.
-  const net = useMemo(() => profilTranche(values), [values]);
+  // Profil non tranché : l'aisance perçue départage les deux pistes, et `departage` le dit en clair.
+  const net = useMemo(() => trancherParAisance(values, aisance), [values, aisance]);
+  const ecarts = useMemo(() => ecartsAisance(values, aisance), [values, aisance]);
   const nom = (c: string) => riasec.find((r) => r.code === c)?.nom ?? c;
   if (!prof) return null;
   const share = () => navigator.share?.({ title: "Mon profil d'orientation Navigoal", text: `Mon profil : ${prof.titre}`, url: location.origin + "/orientation" }).catch(() => {});
@@ -68,7 +70,8 @@ export function OrientationProfile({ scores, top, date, guest = false, onRestart
               {!net.tranche && (
                 <p className="rounded-xl bg-[#fff7dd] px-3.5 py-2.5 text-[13.5px] leading-relaxed text-[#8a4b00]">
                   <strong>Ton profil n&apos;est pas encore tranché.</strong> « {nom(net.second)} » et « {nom(net.alternative)} » sont presque à égalité :
-                  une seule réponse différente aurait inversé les deux. Explore les deux pistes plutôt qu&apos;une seule, et refais le test dans quelques semaines.
+                  une seule réponse différente aurait inversé les deux.{net.departage ? ` Nous avons mis « ${nom(net.second)} » devant parce que tu t'y sens plus à l'aise — c'est un départage, pas une mesure.` : ""} Explore
+                  les deux pistes plutôt qu&apos;une seule, et refais le test dans quelques semaines.
                 </p>
               )}
             </div>
@@ -88,6 +91,39 @@ export function OrientationProfile({ scores, top, date, guest = false, onRestart
                 </li>); })}
             </ul>
           </div>
+          {aisance && (
+            <div className="flex flex-col gap-3 border-t border-[#eef1f8] pt-4">
+              <div className="flex flex-col gap-1">
+                <b>Ce qui t&apos;intéresse et ce pour quoi tu te sens prêt·e</b>
+                <p className="text-[13px] leading-relaxed text-ink-mute">
+                  Deux mesures différentes. L&apos;aisance que tu déclares ne retire aucune piste de tes recommandations : à ton âge
+                  elle dit surtout la confiance, pas la capacité, et c&apos;est exactement ce que des études font grandir.
+                </p>
+              </div>
+              <ul className="flex flex-col gap-2">
+                {AISANCE.map((it) => {
+                  const v = aisance[it.code];
+                  return (
+                    <li key={it.code} className="flex items-center gap-3 text-sm">
+                      <span className="w-28 shrink-0 font-bold text-ink-soft">{nom(it.code)}</span>
+                      <span className="flex flex-1 gap-1.5">
+                        {[0, 1, 2].map((k) => (
+                          <span key={k} className={`h-2 flex-1 rounded-full ${v != null && v >= k && v > 0 ? "bg-[#0b7a3d]" : "bg-[#e8edfa]"}`} />
+                        ))}
+                      </span>
+                      <span className="w-24 text-right text-xs font-bold text-ink-mute">{v == null ? "Non répondu" : NIVEAUX.find((n) => n.v === v)?.t}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+              {ecarts.length > 0 && (
+                <p className="rounded-xl bg-brand-50 px-3.5 py-2.5 text-[13.5px] leading-relaxed text-brand-700">
+                  <strong>Ça t&apos;intéresse, et tu ne t&apos;y sens pas encore prêt·e :</strong> {ecarts.map(nom).join(", ")}.
+                  Ce n&apos;est pas un obstacle — c&apos;est précisément ce qu&apos;une formation t&apos;apprend. Parles-en à un conseiller plutôt que de rayer la piste.
+                </p>
+              )}
+            </div>
+          )}
         </motion.section>
 
         <motion.section initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="card flex flex-col gap-2 rounded-3xl p-4 sm:p-6">

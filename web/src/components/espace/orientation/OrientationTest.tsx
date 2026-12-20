@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, ArrowRight, Check, Images, Sparkles, Timer } from "lucide-react";
 import { useEffect, useState } from "react";
-import { QUESTIONS, fiabilite } from "@/lib/test";
+import { AISANCE, NIVEAUX, QUESTIONS, fiabilite, type Aisance } from "@/lib/test";
 import { RESULT_KEY, computeResult } from "@/lib/riasec";
 import { TestIcon } from "@/components/ui/TestIcon";
 import { useSession } from "@/components/app/Session";
@@ -18,7 +18,7 @@ export function OrientationTest() {
   const user = useSession();
   const router = useRouter();
   const student = !!user && (user.role === "eleve" || user.role === "etudiant");
-  const [step, setStep] = useState<"intro" | "test" | "result">("intro");
+  const [step, setStep] = useState<"intro" | "test" | "aisance" | "result">("intro");
   const [i, setI] = useState(0);
   const [dir, setDir] = useState(1);
   const [answers, setAnswers] = useState<(number | null)[]>(() => QUESTIONS.map(() => null));
@@ -28,6 +28,7 @@ export function OrientationTest() {
   // Remise à zéro à chaque « Commencer » ; nulle pour un test repris d'une visite précédente.
   const [debut, setDebut] = useState<number | null>(null);
   const [duree, setDuree] = useState<number | null>(null);
+  const [aisance, setAisance] = useState<Aisance>({});
   // Après « Y aller » vers une question oubliée : on enchaîne les questions manquantes puis on revient à la fin
   const [retour, setRetour] = useState(false);
   const N = QUESTIONS.length;
@@ -39,7 +40,7 @@ export function OrientationTest() {
     } catch { /* stockage indisponible */ }
   }, [N]);
 
-  const start = () => { setAnswers(QUESTIONS.map(() => null)); setI(0); setDir(1); setRetour(false); setDebut(Date.now()); setStep("test"); window.scrollTo({ top: 0 }); };
+  const start = () => { setAnswers(QUESTIONS.map(() => null)); setI(0); setDir(1); setRetour(false); setAisance({}); setDuree(null); setDebut(Date.now()); setStep("test"); window.scrollTo({ top: 0 }); };
   const aller = (k: number) => { setDir(k > i ? 1 : -1); setI(k); };
   const choose = (k: number) => {
     const next = [...answers]; next[i] = k; setAnswers(next);
@@ -49,15 +50,22 @@ export function OrientationTest() {
     // Avance automatique, sauf si la question a déjà changé entre-temps (clic sur « Suivant ») : sinon on sauterait une question
     if (cible !== i && cible < N) setTimeout(() => { setDir(cible > i ? 1 : -1); setI((x) => (x === i ? cible : x)); }, 420);
   };
-  const finish = async () => {
+  // La durée est figée à la fin des dix questions : le temps passé sur l'aisance ne doit pas masquer un
+  // questionnaire bouclé à la va-vite (voir `fiabilite`).
+  const versAisance = () => {
+    setDuree(debut ? Math.round((Date.now() - debut) / 1000) : null);
+    setStep("aisance"); window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+  const finish = async (ais: Aisance) => {
     const r = computeResult(answers);
     const date = new Date().toISOString();
-    const secondes = debut ? Math.round((Date.now() - debut) / 1000) : null;
-    setDuree(secondes);
-    try { localStorage.setItem(RESULT_KEY, JSON.stringify({ answers, top: r.top, values: r.values, date, secondes })); } catch { /* ignore */ }
+    const secondes = duree;
+    const envoi = Object.keys(ais).length ? ais : null;
+    setAisance(ais);
+    try { localStorage.setItem(RESULT_KEY, JSON.stringify({ answers, top: r.top, values: r.values, date, secondes, aisance: envoi })); } catch { /* ignore */ }
     if (student) {
       setSaving(true);
-      try { await api("/orientation/resultats", { body: { answers, scores: r.values, top: r.top, secondes } }); router.push("/espace/orientation?nouveau=1"); return; }
+      try { await api("/orientation/resultats", { body: { answers, scores: r.values, top: r.top, secondes, aisance: envoi } }); router.push("/espace/orientation?nouveau=1"); return; }
       catch { /* hors ligne : résultat affiché localement */ } finally { setSaving(false); }
     }
     setSaved({ date }); setStep("result"); window.scrollTo({ top: 0, behavior: "smooth" });
@@ -65,7 +73,7 @@ export function OrientationTest() {
 
   if (step === "result") {
     const r = computeResult(answers);
-    return <OrientationProfile scores={r.values} top={r.top} date={saved?.date ?? null} guest={!student} onRestart={start} fiable={fiabilite(answers, duree)} />;
+    return <OrientationProfile scores={r.values} top={r.top} date={saved?.date ?? null} guest={!student} onRestart={start} fiable={fiabilite(answers, duree)} aisance={Object.keys(aisance).length ? aisance : null} />;
   }
 
   if (step === "intro")
@@ -76,7 +84,7 @@ export function OrientationTest() {
           <div className="relative flex flex-col gap-4 p-5 sm:p-10">
             <span className="text-[12px] font-extrabold uppercase tracking-[.16em] text-brand-600">Modèle RIASEC · lycée et études supérieures</span>
             <h2 className="text-2xl font-extrabold leading-tight tracking-tight sm:text-4xl">Quelle activité te ressemble le plus ?</h2>
-            <p className="leading-relaxed text-ink-soft">{N} questions en images sur tes goûts et ta façon de travailler. Résultat : ton profil dominant, tes traits principaux, les domaines et les métiers recommandés, puis les formations des établissements au Maroc qui te correspondent.</p>
+            <p className="leading-relaxed text-ink-soft">{N} questions en images sur tes goûts et ta façon de travailler, puis six phrases sur ce que tu sais déjà faire (facultatif). Résultat : ton profil dominant, tes traits principaux, les domaines et les métiers recommandés, puis les formations des établissements au Maroc qui te correspondent.</p>
             <div className="flex flex-wrap gap-2 text-sm font-semibold"><span className="chip bg-brand-50 text-brand-700"><Timer size={14} /> 5 minutes</span><span className="chip bg-[#e8f8ef] text-[#0b7a3d]"><Check size={14} /> Gratuit</span><span className="chip bg-sun-100 text-[#a55a00]"><Images size={14} /> Choix illustrés</span></div>
             <div className="flex flex-col gap-2 sm:flex-row">
               <button onClick={start} className="btn-primary btn-shine min-h-[48px] px-7 text-base">{saved ? "Repasser le test" : "Commencer le test"} <ArrowRight size={18} /></button>
@@ -94,6 +102,52 @@ export function OrientationTest() {
         <p className="text-xs text-ink-mute">Photos : Pexels (licence libre). Ce test est une aide à la réflexion : parles-en avec tes parents, tes professeurs ou un conseiller Navigoal.</p>
       </div>
     );
+
+  if (step === "aisance") {
+    const complet = AISANCE.every((it) => aisance[it.code] !== undefined);
+    return (
+      <div className="flex flex-col gap-4 sm:gap-5">
+        <div><h1 className="text-[24px] font-extrabold tracking-tight sm:text-3xl">Presque fini</h1><p className="text-sm text-ink-mute sm:text-base">Six phrases sur ce que tu sais déjà faire. Rien à réviser : réponds comme tu le sens.</p></div>
+        <div className="card flex flex-col gap-5 rounded-[24px] p-4 sm:gap-6 sm:p-8">
+          <div className="flex flex-col gap-1.5">
+            <span className="text-[12px] font-extrabold uppercase tracking-[.16em] text-brand-600">Deuxième partie · facultative</span>
+            <h2 className="text-xl font-extrabold tracking-tight sm:text-2xl">Tu te sens à l&apos;aise pour…</h2>
+            <p className="text-sm leading-relaxed text-ink-soft">
+              Les questions précédentes disaient ce qui t&apos;<b>intéresse</b>. Celles-ci disent ce pour quoi tu te sens
+              <b> prêt·e</b> aujourd&apos;hui — ce n&apos;est pas la même chose, et ce qui manque, des études sont justement là pour te l&apos;apprendre.
+              Tes réponses ici ne retirent aucune piste de tes recommandations.
+            </p>
+          </div>
+          <ul className="flex flex-col gap-3">
+            {AISANCE.map((it) => (
+              <li key={it.code} className="flex flex-col gap-2.5 rounded-[18px] border-[1.5px] border-slate-200 p-3 sm:flex-row sm:items-center sm:gap-4 sm:p-4">
+                <span className="flex items-center gap-3 sm:flex-1">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600"><TestIcon name={it.icon} size={22} /></span>
+                  <span className="text-[14px] font-bold leading-snug sm:text-[15px]">{it.t}</span>
+                </span>
+                <span className="flex gap-2" role="radiogroup" aria-label={it.t}>
+                  {NIVEAUX.map((n) => {
+                    const sel = aisance[it.code] === n.v;
+                    return (
+                      <button key={n.v} type="button" role="radio" aria-checked={sel}
+                        onClick={() => setAisance((x) => ({ ...x, [it.code]: n.v }))}
+                        className={`min-h-[40px] flex-1 whitespace-nowrap rounded-xl px-3 text-[13px] font-extrabold transition-colors sm:flex-none ${sel ? "bg-brand-600 text-white" : "bg-[#f3f6fd] text-ink-soft hover:bg-brand-50"}`}>{n.t}</button>
+                    );
+                  })}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <button type="button" onClick={() => finish({})} disabled={saving} className="btn-ghost min-h-[44px] disabled:opacity-40">Passer cette partie</button>
+            <button type="button" onClick={() => finish(aisance)} disabled={saving} className="btn-sun btn-shine min-h-[44px] disabled:opacity-40">
+              {saving ? "Enregistrement…" : complet ? "Voir mon profil" : "Voir mon profil sans tout remplir"} <Sparkles size={16} />
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   const q = QUESTIONS[i];
   const answered = answers.filter((a) => a !== null).length;
@@ -156,7 +210,7 @@ export function OrientationTest() {
           <button disabled={i === 0} onClick={() => aller(i - 1)} className="btn-ghost min-h-[44px] disabled:opacity-40"><ArrowLeft size={16} /> Précédent</button>
           {i < N - 1
             ? <button disabled={answers[i] === null} onClick={() => aller(i + 1)} className="btn-primary min-h-[44px] disabled:opacity-40">Suivant <ArrowRight size={16} /></button>
-            : <button disabled={answers.some((a) => a === null) || saving} onClick={finish} className="btn-sun btn-shine min-h-[44px] disabled:opacity-40">{saving ? "Enregistrement…" : "Voir mon profil"} <Sparkles size={16} /></button>}
+            : <button disabled={answers.some((a) => a === null)} onClick={versAisance} className="btn-primary min-h-[44px] disabled:opacity-40">Continuer <ArrowRight size={16} /></button>}
         </div>
       </div>
     </div>

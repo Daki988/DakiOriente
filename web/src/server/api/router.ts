@@ -241,7 +241,7 @@ route("GET", "/documents/:id/fichier", "Documents", "Télécharger un document (
 route("DELETE", "/documents/:id", "Documents", "Supprimer un document", "user", async ({ me, params }) => { await docs.removeDocument(me, params.id); return ok; });
 
 // ---------------------------------------------------------------- Orientation
-route("POST", "/orientation/resultats", "Orientation", "Enregistrer un résultat de test RIASEC", "user", async ({ me, body }) => { const b = await body(); return orient.saveResult(me.id, b.answers, b.scores, b.top, b.secondes); });
+route("POST", "/orientation/resultats", "Orientation", "Enregistrer un résultat de test RIASEC", "user", async ({ me, body }) => { const b = await body(); return orient.saveResult(me.id, b.answers, b.scores, b.top, b.secondes, b.aisance); });
 route("GET", "/orientation/resultats", "Orientation", "Historique des tests", "user", async ({ me }) => orient.history(me.id));
 route("GET", "/orientation/rapport.pdf", "Orientation", "Rapport du dernier test d'orientation (PDF)", "user", async ({ me }) => {
   const [last] = await orient.history(me.id);

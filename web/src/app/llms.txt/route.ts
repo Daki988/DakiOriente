@@ -26,7 +26,7 @@ export function GET() {
     "",
     "## Commencer",
     "",
-    lien("Test d'orientation gratuit", "/orientation/", "10 questions en images, profil RIASEC, métiers et formations recommandés"),
+    lien("Test d'orientation gratuit", "/orientation/", "10 questions en images et six phrases sur ce que tu sais faire, profil RIASEC, métiers et formations recommandés"),
     lien("Écoles et universités privées au Maroc", "/etablissements/", "statut officiel, filières accréditées, frais, campus"),
     lien("Formations", "/formations/", `${formations.filter((f) => f.etablissements.some((x) => etabById[x])).length} formations et les écoles qui les proposent`),
     lien("Métiers", "/metiers/", `${metiers.length} fiches métiers : missions, études, formations`),

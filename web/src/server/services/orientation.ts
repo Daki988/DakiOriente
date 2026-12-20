@@ -17,12 +17,15 @@ const resultSchema = z.object({
   // Durée de la passation, mesurée par le navigateur. On la borne : elle ne sert qu'à repérer un test
   // bouclé en quelques secondes, et une valeur absurde ne doit pas entrer en base.
   secondes: z.number().int().min(0).max(86400).nullish(),
+  // Aisance perçue : 0 à 2 par dimension, facultative (l'élève peut passer cette partie).
+  aisance: z.partialRecord(CODE, z.number().int().min(0).max(2)).nullish(),
 });
 
-export async function saveResult(userId: string, rawAnswers: unknown, rawScores: unknown, rawTop: unknown, rawSecondes?: unknown) {
-  const { answers, scores, top, secondes } = resultSchema.parse({ answers: rawAnswers, scores: rawScores, top: rawTop, secondes: rawSecondes });
-  const [r] = await db.insert(schema.orientationResults).values({ userId, answers, scores, top, secondes: secondes ?? null }).returning();
-  await db.insert(schema.profiles).values({ userId, riasec: { scores, top } }).onConflictDoUpdate({ target: schema.profiles.userId, set: { riasec: { scores, top } } });
+export async function saveResult(userId: string, rawAnswers: unknown, rawScores: unknown, rawTop: unknown, rawSecondes?: unknown, rawAisance?: unknown) {
+  const { answers, scores, top, secondes, aisance } = resultSchema.parse({ answers: rawAnswers, scores: rawScores, top: rawTop, secondes: rawSecondes, aisance: rawAisance });
+  const ais = aisance && Object.keys(aisance).length ? aisance : null;
+  const [r] = await db.insert(schema.orientationResults).values({ userId, answers, scores, top, secondes: secondes ?? null, aisance: ais }).returning();
+  await db.insert(schema.profiles).values({ userId, riasec: { scores, top, aisance: ais } }).onConflictDoUpdate({ target: schema.profiles.userId, set: { riasec: { scores, top, aisance: ais } } });
   return r;
 }
 
