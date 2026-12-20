@@ -8,6 +8,7 @@
 //
 // Ces tests échouent si l'un des deux revient, par exemple en ajoutant une question.
 import { describe, expect, it } from "vitest";
+import { appliquerFreins, budgetSuffisant, COURT_FREIN, dureeAcceptable, FREINS, LIBELLE_FREIN, serieConseillee } from "@/lib/reco-filtres";
 
 import { CODES_RIASEC, MAX_DIM, QUESTIONS, profilTranche } from "@/lib/test";
 
@@ -68,5 +69,39 @@ describe("test d'orientation : un profil serré est annoncé comme tel", () => {
     const pas = 75 / MAX_DIM;
     expect(profilTranche({ R: 10, I: 100, A: 60, S: 60 + pas, E: 10, C: 10 }).tranche).toBe(false);
     expect(profilTranche({ R: 10, I: 100, A: 60, S: 60 + pas * 2, E: 10, C: 10 }).tranche).toBe(true);
+  });
+});
+
+describe("freins d'une recommandation (série, durée, budget)", () => {
+  it("sans information sur l'élève, aucun frein n'est inventé", () => {
+    expect(serieConseillee({ MA: ["C"] }, null)).toBe(true);        // série non renseignée
+    expect(serieConseillee({}, "A1")).toBe(true);                   // formation sans série conseillée
+    expect(dureeAcceptable(5, null)).toBe(true);                    // durée non renseignée
+    expect(budgetSuffisant(null, 80000)).toBe(true);                // budget non renseigné
+    expect(budgetSuffisant(50000, null)).toBe(true);                // école qui ne publie pas ses tarifs
+  });
+
+  it("chaque frein se déclenche sur un fait, pas sur une estimation", () => {
+    expect(serieConseillee({ MA: ["C", "D"] }, "A1")).toBe(false);
+    expect(serieConseillee({ MA: ["C", "D"] }, "C")).toBe(true);
+    expect(dureeAcceptable(5, 3)).toBe(false);
+    expect(dureeAcceptable(3, 3)).toBe(true);
+    expect(budgetSuffisant(60000, 80000)).toBe(false);
+    expect(budgetSuffisant(80000, 80000)).toBe(true);
+  });
+
+  it("les freins minorent sans exclure, et le budget pèse plus que la durée", () => {
+    expect(appliquerFreins(90, [])).toBe(90);
+    expect(appliquerFreins(90, ["duree"])).toBe(81);
+    expect(appliquerFreins(90, ["serie"])).toBeLessThan(appliquerFreins(90, ["duree"]));
+    expect(appliquerFreins(90, ["budget"])).toBeLessThan(appliquerFreins(90, ["serie"]));
+    expect(appliquerFreins(90, ["budget", "serie", "duree"])).toBeGreaterThan(0); // jamais zéro : la piste reste visible
+  });
+
+  it("chaque frein a une étiquette courte et une phrase complète", () => {
+    for (const f of FREINS) {
+      expect(COURT_FREIN[f].length).toBeGreaterThan(5);
+      expect(LIBELLE_FREIN[f].length).toBeGreaterThan(COURT_FREIN[f].length);
+    }
   });
 });

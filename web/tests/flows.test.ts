@@ -547,6 +547,38 @@ describe("back-office et recommandations", () => {
     expect(r.metiers.length).toBeGreaterThan(3);
     expect(r.offres.length).toBeGreaterThan(0);
   });
+  it("freins : la série, la durée et le budget changent le classement, et sont dits", async () => {
+    await orient.saveResult(student.id, [1, 2], { I: 20, C: 15, R: 10, A: 5, S: 5, E: 5 }, ["I", "C", "R"]);
+    const avant = await orient.recommend(student.id);
+    expect(avant.formations.every((f) => f.freins.length === 0)).toBe(true); // profil sans série ni budget : aucun frein inventé
+
+    // Durée : une formation plus longue que ce que l'élève accepte recule, sans disparaître.
+    const longue = avant.formations.find((f) => f.score > 0);
+    await accounts.updateProfile(student.id, { preferences: { dureeMaxAnnees: 1 } }); // plus courte que toute formation
+    const apres = await orient.recommend(student.id);
+    const f2 = apres.formations.find((f) => f.id === longue!.id)!;
+    expect(f2.freins).toContain("duree");
+    expect(f2.score).toBeLessThan(longue!.score);
+    expect(apres.formations.length).toBe(avant.formations.length); // minoré, pas filtré
+
+    // Budget : seule une scolarité PUBLIÉE peut déclencher le frein.
+    await accounts.updateProfile(student.id, { preferences: { dureeMaxAnnees: 9, budgetAnnuel: 1, devise: "MAD" } });
+    const pauvre = await orient.recommend(student.id);
+    const cout = (o: { etablissement: { id: string; pays: string; ville: string } }) => orient.coutAnnuelMin(o.etablissement.id, o.etablissement.pays, o.etablissement.ville);
+    const cher = avant.offres.find((o) => cout(o) !== null); // école qui publie sa scolarité
+    expect(cher).toBeTruthy();
+    const apresBudget = pauvre.offres.find((o) => o.programId === cher!.programId);
+    expect(apresBudget === undefined || apresBudget.freins.includes("budget")).toBe(true); // reculée, ou signalée
+    expect(pauvre.offres.every((o) => !o.freins.includes("budget"))).toBe(true); // les offres de tête tiennent dans le budget
+    expect(pauvre.offres.every((o) => cout(o) === null)).toBe(true); // ne restent que les écoles sans tarif publié : on ne les écarte pas sur une estimation
+
+    // Série : une série que personne ne conseille pénalise la formation et le métier qu'elle seule dessert.
+    await accounts.updateProfile(student.id, { serie: "SERIE-INEXISTANTE", preferences: { budgetAnnuel: 0 } });
+    const horsSerie = await orient.recommend(student.id);
+    expect(horsSerie.formations.every((f) => f.freins.includes("serie") || f.serieOk)).toBe(true);
+    expect(horsSerie.formations.some((f) => f.freins.includes("serie"))).toBe(true);
+    await accounts.updateProfile(student.id, { serie: "" });
+  });
   it("saisies invalides refusées proprement (audit fonctionnel)", async () => {
     await expect(orient.saveResult(student.id, { q0: 2 }, { I: 3 }, ["I"])).rejects.toThrow();
     await expect(orient.saveResult(student.id, [1], { I: 3 }, ["Z"])).rejects.toThrow();

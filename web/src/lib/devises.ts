@@ -20,6 +20,18 @@ export function convertir(mad: number, devise: string, taux: Taux = TAUX_SECOURS
   return Math.ceil(brut / pas) * pas;
 }
 
+/**
+ * Montant converti en dirhams pour un CALCUL (comparer un budget à un coût), sans marge ni arrondi.
+ * À ne pas confondre avec `convertirDe`, qui prépare un montant à AFFICHER : celle-ci renvoie `null`
+ * quand la devise est déjà le dirham, ce qui faisait disparaître en silence le budget d'un élève déjà
+ * exprimé en MAD. Renvoie `null` seulement si la devise est inconnue.
+ */
+export function enMad(montant: number, devise = "MAD", taux: Taux = TAUX_SECOURS): number | null {
+  if (devise === "MAD") return montant;
+  const t = taux.taux[devise];
+  return t ? montant / t : null;
+}
+
 const CFA = new Set(["XOF", "XAF"]);
 /** Montant exprimé dans la devise `source` (MAD, XOF…) converti dans la devise cible ; null si inutile (même devise, ou F CFA ↔ F CFA à parité). */
 export function convertirDe(montant: number, source: string, cible: string, taux: Taux = TAUX_SECOURS): number | null {

@@ -10,16 +10,38 @@ import { LabelChip, domStyle } from "@/components/ui/Cards";
 import { Alert, Empty, StatusBadge, Tabs, dateFr } from "@/components/app/kit";
 import { useUser } from "@/components/app/Session";
 import { useApi } from "@/hooks/useApi";
-import { etabById, type Label } from "@/lib/data";
+import { etabById, serieById, type Label } from "@/lib/data";
+import { COURT_FREIN, LIBELLE_FREIN, type Frein } from "@/lib/reco-filtres";
+import { symbole } from "@/lib/devises";
 import { profileCompletion } from "./completion";
 import { AppProgress } from "./AppProgress";
 import { ParrainageCard } from "./Parrainage";
 
+/** Ce qui rend une piste moins réaliste pour cet élève : dit sur la carte, pas seulement déduit du rang. */
+/** Ce qui a joué en plus du profil, dit une fois au-dessus de la liste : la liste a changé, l'élève doit savoir pourquoi. */
+function Ajustements({ a }: { a?: Reco["ajustements"] }) {
+  if (!a) return null;
+  const quoi = [a.serie && `ta série (${serieById[a.serie]?.code ?? a.serie})`, a.dureeMax && `${a.dureeMax} ans d'études au plus`, a.budget && `ton budget (${a.budget.montant.toLocaleString("fr-FR")} ${symbole(a.budget.devise)} par an)`].filter(Boolean);
+  if (!quoi.length) return null;
+  return (
+    <p className="rounded-xl bg-[#f6f8fd] px-3 py-2 text-xs text-ink-soft">
+      Classement ajusté à {quoi.join(", ")}{a.recules > 0 && <> — <b>{a.recules} offre{a.recules > 1 ? "s" : ""}</b> {a.recules > 1 ? "sont passées" : "est passée"} derrière</>}.{" "}
+      <Link href="/espace/profil" className="font-bold text-brand-600">Modifier</Link>
+    </p>
+  );
+}
+
+function Freins({ f }: { f?: Frein[] }) {
+  if (!f?.length) return null;
+  return <span className="mt-1 flex flex-wrap gap-1">{f.map((x) => <span key={x} className="chip bg-[#fff3e0] py-0 text-[11px] text-[#a55a00]" title={LIBELLE_FREIN[x]}>{COURT_FREIN[x]}</span>)}</span>;
+}
+
 export type Reco = {
   profil: string[];
-  metiers: { id: string; nom: string; domaine: string; score: number }[];
-  formations: { id: string; intitule: string; domaine: string; score: number; serieOk: boolean }[];
-  offres: { programId: string; title: string; formationId: string; campuses: string[]; homologated: boolean; statut: string | null; score: number; etablissement: { id: string; nom: string; sigle: string; ville: string; logo: string | null; label: string | null } }[];
+  ajustements: { serie: string | null; dureeMax: number | null; budget: { montant: number; devise: string } | null; recules: number };
+  metiers: { id: string; nom: string; domaine: string; score: number; freins: Frein[] }[];
+  formations: { id: string; intitule: string; domaine: string; score: number; serieOk: boolean; freins: Frein[] }[];
+  offres: { programId: string; title: string; formationId: string; campuses: string[]; homologated: boolean; statut: string | null; score: number; freins: Frein[]; etablissement: { id: string; nom: string; sigle: string; ville: string; logo: string | null; label: string | null } }[];
   etablissements: { etablissement: { id: string; nom: string; sigle: string; ville: string; logo: string | null; label: string | null }; score: number; formations: number }[];
 };
 type Me = { profile: { level: string | null; serie: string | null; currentSchool: string | null; skills: string[]; riasec: { top: string[] } | null; preferences: { villes?: string[] } } | null; country: string | null; city: string | null; birthYear: number | null };
@@ -135,6 +157,7 @@ export function Dashboard() {
               <>
                 <Tabs value={tab} onChange={setTab} items={[["formations", <span key="f" className="flex items-center gap-1.5"><GraduationCap size={14} />Formations</span>], ["metiers", <span key="m" className="flex items-center gap-1.5"><Briefcase size={14} />Métiers</span>], ["etablissements", <span key="e" className="flex items-center gap-1.5"><Building2 size={14} />Établissements</span>]]} />
                 {reco.loading && <p className="py-6 text-sm text-ink-mute">Calcul de tes recommandations…</p>}
+                <Ajustements a={r?.ajustements} />
                 {r && tab === "formations" && (r.offres.length ? (
                   <div className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-3">
                     {r.offres.slice(0, 6).map((o) => {
@@ -147,6 +170,7 @@ export function Dashboard() {
                             <span className="truncate text-xs text-ink-mute">{o.etablissement.nom}</span>
                             <span className="flex items-center gap-1 text-xs text-ink-mute"><MapPin size={11} />{o.campuses.length > 1 ? `${o.campuses.length} campus` : o.etablissement.ville}{o.statut === "recente" && <span className="ml-1 chip bg-brand-50 py-0 text-brand-700">Accrédité</span>}</span>
                             <span className="mt-1"><Compat v={o.score} /></span>
+                            <Freins f={o.freins} />
                           </span>
                         </Link>
                       );
@@ -158,7 +182,7 @@ export function Dashboard() {
                     {r.metiers.slice(0, 6).map((m) => { const st = domStyle(m.domaine); const I = st.icon; return (
                       <Link key={m.id} href={`/metiers/${m.id}/`} className="flex min-w-0 items-center gap-3 rounded-2xl border border-[#eef1f8] p-3 transition hover:border-brand-200 hover:shadow-card">
                         <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl text-white" style={{ background: st.solid }}><I size={22} /></span>
-                        <span className="flex min-w-0 flex-col gap-1"><b className="truncate text-[13.5px]">{m.nom}</b><Compat v={m.score} /></span>
+                        <span className="flex min-w-0 flex-col gap-1"><b className="truncate text-[13.5px]">{m.nom}</b><Compat v={m.score} /><Freins f={m.freins} /></span>
                       </Link>); })}
                   </div>
                 )}

@@ -69,7 +69,7 @@ export const profiles = pgTable("profiles", {
   skills: jsonb("skills").$type<string[]>().notNull().default([]),
   interests: jsonb("interests").$type<string[]>().notNull().default([]),
   goals: text("goals"),
-  preferences: jsonb("preferences").$type<{ pays?: string[]; villes?: string[]; budgetAnnuel?: number; devise?: string; logement?: { budget?: number; type?: string; colocation?: boolean } }>().notNull().default({}),
+  preferences: jsonb("preferences").$type<{ pays?: string[]; villes?: string[]; budgetAnnuel?: number; devise?: string; dureeMaxAnnees?: number; logement?: { budget?: number; type?: string; colocation?: boolean } }>().notNull().default({}),
   riasec: jsonb("riasec").$type<{ scores: Record<string, number>; top: string[] } | null>(),
   // « Mes attentes » : résultats, projet, financement (filtres Premium et vivier de candidats).
   average: doublePrecision("average"), // moyenne /20 (bac ou terminale)

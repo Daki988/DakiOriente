@@ -16,7 +16,7 @@ import { assertMember, myEstablishments } from "./establishments";
 import { isMinor } from "./accounts";
 import { etabById, formationById, type Etablissement } from "@/lib/data";
 import { COUTS } from "@/lib/devis";
-import { convertirDe } from "@/lib/devises";
+import { enMad } from "@/lib/devises";
 
 type User = typeof schema.users.$inferSelect;
 const S = schema.salons, I = schema.salonInscriptions, Q = schema.salonQuestions, F = schema.salonFiches;
@@ -355,7 +355,7 @@ export async function criteresSatisfaits(userId: string, e: Etablissement): Prom
   if (p?.serie && fs.some((f) => (f.series_recommandees[e.pays] ?? []).includes(p.serie!))) ok.add("admission");
   const budget = p?.preferences?.budgetAnnuel;
   if (budget) {
-    const mad = convertirDe(budget, p!.preferences.devise ?? "MAD", "MAD");
+    const mad = enMad(budget, p!.preferences.devise ?? "MAD"); // enMad et non convertirDe : celle-ci rend null en MAD→MAD
     const seuil = e.frais_publies?.min ?? COUTS[e.pays]?.scolarite_annuelle?.[e.type]?.min;
     if (mad != null && seuil != null && mad >= seuil) ok.add("budget");
   }
