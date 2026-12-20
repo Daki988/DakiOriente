@@ -6,6 +6,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, ArrowRight, Check, Images, Sparkles, Timer } from "lucide-react";
 import { useEffect, useState } from "react";
 import { AISANCE, NIVEAUX, QUESTIONS, fiabilite, type Aisance } from "@/lib/test";
+import { APRES_ETUDES, type ApresEtudes } from "@/lib/apres-etudes";
 import { RESULT_KEY, computeResult } from "@/lib/riasec";
 import { TestIcon } from "@/components/ui/TestIcon";
 import { useSession } from "@/components/app/Session";
@@ -29,6 +30,7 @@ export function OrientationTest() {
   const [debut, setDebut] = useState<number | null>(null);
   const [duree, setDuree] = useState<number | null>(null);
   const [aisance, setAisance] = useState<Aisance>({});
+  const [apres, setApres] = useState<ApresEtudes | "">("");
   // Après « Y aller » vers une question oubliée : on enchaîne les questions manquantes puis on revient à la fin
   const [retour, setRetour] = useState(false);
   const N = QUESTIONS.length;
@@ -40,7 +42,7 @@ export function OrientationTest() {
     } catch { /* stockage indisponible */ }
   }, [N]);
 
-  const start = () => { setAnswers(QUESTIONS.map(() => null)); setI(0); setDir(1); setRetour(false); setAisance({}); setDuree(null); setDebut(Date.now()); setStep("test"); window.scrollTo({ top: 0 }); };
+  const start = () => { setAnswers(QUESTIONS.map(() => null)); setI(0); setDir(1); setRetour(false); setAisance({}); setApres(""); setDuree(null); setDebut(Date.now()); setStep("test"); window.scrollTo({ top: 0 }); };
   const aller = (k: number) => { setDir(k > i ? 1 : -1); setI(k); };
   const choose = (k: number) => {
     const next = [...answers]; next[i] = k; setAnswers(next);
@@ -65,7 +67,13 @@ export function OrientationTest() {
     try { localStorage.setItem(RESULT_KEY, JSON.stringify({ answers, top: r.top, values: r.values, date, secondes, aisance: envoi })); } catch { /* ignore */ }
     if (student) {
       setSaving(true);
-      try { await api("/orientation/resultats", { body: { answers, scores: r.values, top: r.top, secondes, aisance: envoi } }); router.push("/espace/orientation?nouveau=1"); return; }
+      try {
+        await api("/orientation/resultats", { body: { answers, scores: r.values, top: r.top, secondes, aisance: envoi } });
+        // Projet d'après-études : une préférence du profil, pas un résultat de test. Son échec ne doit
+        // jamais faire perdre le résultat, donc elle part à part et son erreur est ignorée.
+        if (apres) await api("/moi", { method: "PATCH", body: { preferences: { apresEtudes: apres } } }).catch(() => {});
+        router.push("/espace/orientation?nouveau=1"); return;
+      }
       catch { /* hors ligne : résultat affiché localement */ } finally { setSaving(false); }
     }
     setSaved({ date }); setStep("result"); window.scrollTo({ top: 0, behavior: "smooth" });
@@ -138,6 +146,22 @@ export function OrientationTest() {
               </li>
             ))}
           </ul>
+          <div className="flex flex-col gap-2.5 border-t border-[#eef1f8] pt-5">
+            <b>Et après tes études, tu te vois travailler où ?</b>
+            <p className="text-[13px] leading-relaxed text-ink-mute">
+              C&apos;est la première question des parents, et elle change les démarches à prévoir. Ta réponse ne retire aucune piste :
+              elle sert à Navi et au conseiller qui te suivra.
+            </p>
+            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Après tes études, tu te vois travailler où ?">
+              {APRES_ETUDES.map((o) => {
+                const sel = apres === o.v;
+                return (
+                  <button key={o.v} type="button" role="radio" aria-checked={sel} onClick={() => setApres((x) => (x === o.v ? "" : o.v))}
+                    className={`min-h-[40px] rounded-xl px-3.5 text-[13px] font-extrabold transition-colors ${sel ? "bg-brand-600 text-white" : "bg-[#f3f6fd] text-ink-soft hover:bg-brand-50"}`}>{o.t}</button>
+                );
+              })}
+            </div>
+          </div>
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <button type="button" onClick={() => finish({})} disabled={saving} className="btn-ghost min-h-[44px] disabled:opacity-40">Passer cette partie</button>
             <button type="button" onClick={() => finish(aisance)} disabled={saving} className="btn-sun btn-shine min-h-[44px] disabled:opacity-40">

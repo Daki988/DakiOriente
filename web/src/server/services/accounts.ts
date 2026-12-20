@@ -240,6 +240,8 @@ export const profileSchema = z.object({
   preferences: z.object({
     pays: z.array(z.string()).optional(), villes: z.array(z.string()).optional(), budgetAnnuel: z.number().optional(), devise: z.string().optional(),
     dureeMaxAnnees: z.number().int().min(1).max(10).optional(),
+    // "" retire la réponse : sans cela, un élève ne pourrait plus revenir sur ce qu'il a déclaré.
+    apresEtudes: z.enum(["origine", "etudes", "ailleurs", "indecis", ""]).optional(),
     logement: z.object({ budget: z.number().optional(), devise: z.string().max(3).optional(), type: z.string().optional(), colocation: z.boolean().optional() }).optional(),
   }).optional(),
 });

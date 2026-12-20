@@ -5,6 +5,7 @@ import { and, desc, eq, inArray } from "drizzle-orm";
 import { db, schema } from "../db";
 import { admissionLabel, etabById, formationById, metierById, niveauLabel, riasec, serieById } from "@/lib/data";
 import { nomPays } from "@/lib/pays-origine";
+import { libelleApresEtudes } from "@/lib/apres-etudes";
 import { childrenOf } from "./guardians";
 
 type User = typeof schema.users.$inferSelect;
@@ -40,6 +41,7 @@ export async function profilEleve(userId: string) {
     rentree_souhaitee: p?.startYear ?? null,
     villes_souhaitees: p?.preferences?.villes ?? [],
     budget_annuel: p?.preferences?.budgetAnnuel ? `${p.preferences.budgetAnnuel} ${p.preferences.devise ?? "MAD"}` : null,
+    apres_etudes: libelleApresEtudes(p?.preferences?.apresEtudes),
     financement: Object.entries(p?.funding ?? {}).filter(([, v]) => v).map(([k]) => FIN[k] ?? k),
     favoris: {
       ecoles: fav("etablissement", (id) => etabById[id]?.sigle || etabById[id]?.nom),
@@ -58,6 +60,7 @@ export function resumeProfil(p: ProfilEleve) {
   if (p.niveau || serie) l.push(`Niveau : ${[p.niveau, serie && `série ${serie}`].filter(Boolean).join(", ")}`);
   if (p.resultats) l.push(`Résultats : ${p.resultats.moyenne_sur_20}/20${p.resultats.mention ? `, ${p.resultats.mention}` : ""}${p.resultats.annee_bac ? `, bac ${p.resultats.annee_bac}` : ""}${p.resultats.verifiee ? " (vérifiée sur le relevé)" : " (déclarée)"}`);
   if (p.test_orientation) l.push(`Test d'orientation : ${p.test_orientation.profil.join(", ")}`);
+  if (p.apres_etudes) l.push(`Après ses études : ${p.apres_etudes.toLowerCase()}`);
   if (p.metiers_vises.length) l.push(`Métiers visés : ${p.metiers_vises.join(", ")}`);
   if (p.centres_interet.length) l.push(`Centres d'intérêt : ${p.centres_interet.join(", ")}`);
   if (p.projet) l.push(`Projet : ${p.projet}`);

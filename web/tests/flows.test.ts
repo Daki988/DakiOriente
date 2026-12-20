@@ -597,6 +597,24 @@ describe("back-office et recommandations", () => {
     await expect(orient.saveResult(student.id, [1, 2], { I: 20 }, ["I"], 120, { I: 3 })).rejects.toThrow();
     await expect(orient.saveResult(student.id, [1, 2], { I: 20 }, ["I"], 120, { Z: 1 })).rejects.toThrow();
   });
+  it("après les études : enregistré, retirable, sans effet sur les recommandations", async () => {
+    const { libelleApresEtudes } = await import("@/lib/apres-etudes");
+    await orient.saveResult(student.id, [1, 2], { I: 20, C: 15, R: 10, A: 5, S: 5, E: 5 }, ["I", "C", "R"]);
+    const avant = await orient.recommend(student.id);
+    await accounts.updateProfile(student.id, { preferences: { villes: ["Rabat"] } });
+    const m1 = await accounts.updateProfile(student.id, { preferences: { apresEtudes: "origine" } });
+    expect(m1.profile?.preferences.apresEtudes).toBe("origine");
+    expect(m1.profile?.preferences.villes).toEqual(["Rabat"]); // fusion : la réponse n'écrase pas le reste
+    expect(libelleApresEtudes("origine")).toBe("Rentrer travailler dans mon pays");
+    // Aucun effet sur le classement : nous n'avons pas de données d'emploi par pays.
+    const apres = await orient.recommend(student.id);
+    expect(apres.metiers.map((m) => m.id)).toEqual(avant.metiers.map((m) => m.id));
+    // L'élève peut revenir sur sa réponse.
+    const m2 = await accounts.updateProfile(student.id, { preferences: { apresEtudes: "" } });
+    expect(m2.profile?.preferences.apresEtudes).toBe("");
+    expect(libelleApresEtudes("")).toBeNull();
+    await expect(accounts.updateProfile(student.id, { preferences: { apresEtudes: "canada" as never } })).rejects.toThrow();
+  });
   it("saisies invalides refusées proprement (audit fonctionnel)", async () => {
     await expect(orient.saveResult(student.id, { q0: 2 }, { I: 3 }, ["I"])).rejects.toThrow();
     await expect(orient.saveResult(student.id, [1], { I: 3 }, ["Z"])).rejects.toThrow();

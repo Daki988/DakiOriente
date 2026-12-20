@@ -13,9 +13,10 @@ import { convertirDe, devisePays, formatMontant, symbole } from "@/lib/devises";
 import { profileCompletion } from "./completion";
 import { SuiviNavi } from "./SuiviNavi";
 import { ChoixLycee } from "@/components/shared/ChoixLycee";
+import { APRES_ETUDES } from "@/lib/apres-etudes";
 
 type Me = { firstName: string; lastName: string; email: string | null; phone: string | null; birthYear: number | null; country: string | null; city: string | null; emailVerifiedAt: string | null; phoneVerifiedAt: string | null;
-  profile: { level: string | null; serie: string | null; currentSchool: string | null; diploma: string | null; skills: string[]; interests: string[]; goals: string | null; riasec: { top: string[] } | null; preferences: { pays?: string[]; villes?: string[]; budgetAnnuel?: number; devise?: string; dureeMaxAnnees?: number; logement?: { budget?: number; type?: string; colocation?: boolean } } } | null };
+  profile: { level: string | null; serie: string | null; currentSchool: string | null; diploma: string | null; skills: string[]; interests: string[]; goals: string | null; riasec: { top: string[] } | null; preferences: { pays?: string[]; villes?: string[]; budgetAnnuel?: number; devise?: string; dureeMaxAnnees?: number; apresEtudes?: string; logement?: { budget?: number; type?: string; colocation?: boolean } } } | null };
 type Guardian = { link: { id: string; status: string; consentAt: string | null; inviteEmail: string | null; invitePhone: string | null; relation: string }; parent: { firstName: string; lastName: string } | null }[];
 const LEVELS: [string, string][] = [["3e", "3e / fin de collège"], ["2nde", "Seconde"], ["1re", "Première"], ["terminale", "Terminale"], ["bachelier", "Bachelier·ère"], ["bac+1", "Bac+1"], ["bac+2", "Bac+2"], ["bac+3", "Bac+3"], ["bac+4", "Bac+4 / 5"]];
 
@@ -35,7 +36,7 @@ export function Profile() {
     const d = me.data;
     if (!d) return;
     const p = d.profile;
-    setF({ firstName: d.firstName, lastName: d.lastName, birthYear: d.birthYear ? String(d.birthYear) : "", country: d.country ?? "", city: d.city ?? "", level: p?.level ?? "", serie: p?.serie ?? "", currentSchool: p?.currentSchool ?? "", diploma: p?.diploma ?? "", goals: p?.goals ?? "", budgetAnnuel: p?.preferences.budgetAnnuel ? String(p.preferences.budgetAnnuel) : "", logementBudget: p?.preferences.logement?.budget ? String(p.preferences.logement.budget) : "", logementType: p?.preferences.logement?.type ?? "", dureeMax: p?.preferences.dureeMaxAnnees ? String(p.preferences.dureeMaxAnnees) : "" });
+    setF({ firstName: d.firstName, lastName: d.lastName, birthYear: d.birthYear ? String(d.birthYear) : "", country: d.country ?? "", city: d.city ?? "", level: p?.level ?? "", serie: p?.serie ?? "", currentSchool: p?.currentSchool ?? "", diploma: p?.diploma ?? "", goals: p?.goals ?? "", budgetAnnuel: p?.preferences.budgetAnnuel ? String(p.preferences.budgetAnnuel) : "", logementBudget: p?.preferences.logement?.budget ? String(p.preferences.logement.budget) : "", logementType: p?.preferences.logement?.type ?? "", dureeMax: p?.preferences.dureeMaxAnnees ? String(p.preferences.dureeMaxAnnees) : "", apresEtudes: p?.preferences.apresEtudes ?? "" });
     setSkills(p?.skills ?? []); setPrefVilles(p?.preferences.villes ?? []); setColoc(!!p?.preferences.logement?.colocation);
   }, [me.data]);
   // Budget logement dans la devise du pays de l'élève (F CFA pour le Gabon), équivalent en dirhams affiché dessous.
@@ -56,7 +57,7 @@ export function Profile() {
       await api("/moi", { method: "PATCH", body: {
         firstName: f.firstName, lastName: f.lastName, birthYear: f.birthYear ? Number(f.birthYear) : undefined, country: f.country || undefined, city: f.city || undefined,
         level: f.level || undefined, serie: f.serie || undefined, currentSchool: f.currentSchool || undefined, diploma: f.diploma || undefined, goals: f.goals || undefined, skills,
-        preferences: { villes: prefVilles, dureeMaxAnnees: f.dureeMax ? Number(f.dureeMax) : undefined, logement: { budget: f.logementBudget ? Number(f.logementBudget) : undefined, devise: deviseLogement, type: f.logementType || undefined, colocation: coloc } },
+        preferences: { villes: prefVilles, dureeMaxAnnees: f.dureeMax ? Number(f.dureeMax) : undefined, apresEtudes: (f.apresEtudes ?? "") as never, logement: { budget: f.logementBudget ? Number(f.logementBudget) : undefined, devise: deviseLogement, type: f.logementType || undefined, colocation: coloc } },
       } });
       toast("Profil enregistré");
       me.reload();
@@ -105,6 +106,7 @@ export function Profile() {
               <Field label="Durée d'études envisagée" hint="BTS et DUT : 2 ans. Licence : 3 ans. Master ou ingénieur : 5 ans. Une formation plus longue passe derrière dans tes recommandations.">{(i) => <Select id={i} value={f.dureeMax ?? ""} onChange={set("dureeMax")} placeholder="Peu importe" options={[["2", "2 ans au plus"], ["3", "3 ans au plus"], ["5", "5 ans au plus"]]} />}</Field>
               <Field label="Type de logement">{(i) => <Select id={i} value={f.logementType ?? ""} onChange={set("logementType")} placeholder="Indifférent" options={[["studio", "Studio"], ["chambre", "Chambre"], ["colocation", "Colocation"], ["residence", "Résidence"]]} />}</Field>
             </div>
+            <Field label="Après tes études, tu te vois travailler où ?" hint="Cette réponse ne change pas tes recommandations : elle sert à Navi et au conseiller qui te suivra.">{(i) => <Select id={i} value={f.apresEtudes ?? ""} onChange={set("apresEtudes")} placeholder="Je préfère ne pas répondre" options={APRES_ETUDES.map((o) => [o.v, o.t] as [string, string])} />}</Field>
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={coloc} onChange={(e) => setColoc(e.target.checked)} className="h-4 w-4 accent-brand-600" />J&apos;accepte la colocation</label>
           </Panel>
           <FormError error={save.error} />
