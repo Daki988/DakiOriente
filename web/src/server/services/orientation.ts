@@ -116,6 +116,9 @@ export async function recommend(userId: string, opts: { limit?: number } = {}) {
       programId: p.id, title: p.title, formationId: p.formationId, campuses: p.campuses, homologated: p.homologated, statut: p.homologation?.statut ?? null,
       etablissement: { id: e.id, nom: e.nom, sigle: e.sigle, pays: e.pays, ville: e.ville, logo: e.logo, label: e.label },
       freins,
+      // Signalé, jamais pénalisé : sans ce drapeau, une école qui cache ses tarifs passe devant une école
+      // qui les publie dès que le budget serre — l'opacité serait récompensée par notre propre classement.
+      tarifConnu: cout !== null,
       score: appliquerFreins(Math.min(99, (formScore.get(p.formationId) ?? 0) + (inPref(e, p.campuses) ? 3 : 0)), freins.includes("budget") ? ["budget"] : []),
     };
   }).sort((a, b) => b.score - a.score || a.etablissement.nom.localeCompare(b.etablissement.nom));

@@ -41,7 +41,7 @@ export type Reco = {
   ajustements: { serie: string | null; dureeMax: number | null; budget: { montant: number; devise: string } | null; recules: number };
   metiers: { id: string; nom: string; domaine: string; score: number; freins: Frein[] }[];
   formations: { id: string; intitule: string; domaine: string; score: number; serieOk: boolean; freins: Frein[] }[];
-  offres: { programId: string; title: string; formationId: string; campuses: string[]; homologated: boolean; statut: string | null; score: number; freins: Frein[]; etablissement: { id: string; nom: string; sigle: string; ville: string; logo: string | null; label: string | null } }[];
+  offres: { programId: string; title: string; formationId: string; campuses: string[]; homologated: boolean; statut: string | null; score: number; freins: Frein[]; tarifConnu: boolean; etablissement: { id: string; nom: string; sigle: string; ville: string; logo: string | null; label: string | null } }[];
   etablissements: { etablissement: { id: string; nom: string; sigle: string; ville: string; logo: string | null; label: string | null }; score: number; formations: number }[];
 };
 type Me = { profile: { level: string | null; serie: string | null; currentSchool: string | null; skills: string[]; riasec: { top: string[] } | null; preferences: { villes?: string[] } } | null; country: string | null; city: string | null; birthYear: number | null };
@@ -171,6 +171,7 @@ export function Dashboard() {
                             <span className="flex items-center gap-1 text-xs text-ink-mute"><MapPin size={11} />{o.campuses.length > 1 ? `${o.campuses.length} campus` : o.etablissement.ville}{o.statut === "recente" && <span className="ml-1 chip bg-brand-50 py-0 text-brand-700">Accrédité</span>}</span>
                             <span className="mt-1"><Compat v={o.score} /></span>
                             <Freins f={o.freins} />
+                            {r.ajustements.budget && !o.tarifConnu && <span className="mt-1 chip w-fit bg-[#f1f4fb] py-0 text-[11px] text-ink-mute" title="Nous ne comparons un budget qu'à un tarif publié : cette école n'a pas été écartée, elle n'a pas pu être vérifiée.">Scolarité non publiée</span>}
                           </span>
                         </Link>
                       );

@@ -571,6 +571,7 @@ describe("back-office et recommandations", () => {
     expect(apresBudget === undefined || apresBudget.freins.includes("budget")).toBe(true); // reculée, ou signalée
     expect(pauvre.offres.every((o) => !o.freins.includes("budget"))).toBe(true); // les offres de tête tiennent dans le budget
     expect(pauvre.offres.every((o) => cout(o) === null)).toBe(true); // ne restent que les écoles sans tarif publié : on ne les écarte pas sur une estimation
+    expect(pauvre.offres.every((o) => o.tarifConnu === (cout(o) !== null))).toBe(true); // la mention « scolarité non publiée » dit exactement ce qu'on n'a pas pu vérifier
 
     // Série : une série que personne ne conseille pénalise la formation et le métier qu'elle seule dessert.
     await accounts.updateProfile(student.id, { serie: "SERIE-INEXISTANTE", preferences: { budgetAnnuel: 0 } });
