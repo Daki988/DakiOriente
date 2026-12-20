@@ -17,7 +17,7 @@ const PHOTO: Record<string, string> = { R: "16850260", I: "3938022", A: "3880749
 const TRAIT_TONES = ["bg-[#f1edff] text-[#6a3df0]", "bg-brand-50 text-brand-700", "bg-[#e8f8ef] text-[#0b7a3d]", "bg-sun-100 text-[#a55a00]", "bg-[#ffecef] text-[#b8213f]"];
 
 /** Page « Mon profil d'orientation » (planche) : profil dominant, traits, domaines et métiers recommandés, rapport. */
-export function OrientationProfile({ scores, top, date, guest = false, onRestart, reco }: { scores: Record<string, number>; top: string[]; date: string | null; guest?: boolean; onRestart?: () => void; reco?: Reco }) {
+export function OrientationProfile({ scores, top, date, guest = false, onRestart, reco, fiable }: { scores: Record<string, number>; top: string[]; date: string | null; guest?: boolean; onRestart?: () => void; reco?: Reco; fiable?: { fiable: boolean; raisons: string[] } }) {
   const values = useMemo(() => normalize(scores), [scores]);
   const ranked = useMemo(() => rankMetiers(scores), [scores]);
   const doms = useMemo(() => rankDomaines(ranked.slice(0, 40)).slice(0, 5), [ranked]);
@@ -43,6 +43,18 @@ export function OrientationProfile({ scores, top, date, guest = false, onRestart
           <button onClick={share} className="btn-ghost min-h-[44px] sm:hidden" aria-label="Partager"><Share2 size={16} /></button>
         </div>
       </div>
+
+      {fiable && !fiable.fiable && (
+        <section className="card flex flex-col gap-2 rounded-2xl border-l-4 border-l-[#a55a00] p-4 sm:p-5">
+          <b className="text-[#a55a00]">Ce résultat est à prendre avec des pincettes</b>
+          <p className="text-sm leading-relaxed text-ink-soft">
+            Tes réponses portent {fiable.raisons.length > 1 ? "deux signes qui reviennent" : "un signe qui revient"} souvent quand on répond
+            vite : {fiable.raisons.join(" et ")}. Ton profil est affiché
+            quand même — nous ne décidons pas à ta place —, mais prends dix minutes au calme et refais le test : il vaut ce que valent tes réponses.
+          </p>
+          <div>{onRestart ? <button onClick={onRestart} className="btn-ghost min-h-[44px]"><RotateCcw size={16} /> Refaire le test</button> : <Link href="/orientation" className="btn-ghost min-h-[44px]"><RotateCcw size={16} /> Refaire le test</Link>}</div>
+        </section>
+      )}
 
       <div className="grid gap-5 lg:grid-cols-[1.25fr_.75fr] [&>*]:min-w-0">
         <motion.section initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="card flex flex-col gap-5 rounded-3xl p-4 sm:p-6">

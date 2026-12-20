@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, ArrowRight, Check, Images, Sparkles, Timer } from "lucide-react";
 import { useEffect, useState } from "react";
-import { QUESTIONS } from "@/lib/test";
+import { QUESTIONS, fiabilite } from "@/lib/test";
 import { RESULT_KEY, computeResult } from "@/lib/riasec";
 import { TestIcon } from "@/components/ui/TestIcon";
 import { useSession } from "@/components/app/Session";
@@ -24,6 +24,10 @@ export function OrientationTest() {
   const [answers, setAnswers] = useState<(number | null)[]>(() => QUESTIONS.map(() => null));
   const [saved, setSaved] = useState<{ date: string } | null>(null);
   const [saving, setSaving] = useState(false);
+  // Durée réelle de la passation : seul signe fiable d'une réponse au hasard (voir `fiabilite`).
+  // Remise à zéro à chaque « Commencer » ; nulle pour un test repris d'une visite précédente.
+  const [debut, setDebut] = useState<number | null>(null);
+  const [duree, setDuree] = useState<number | null>(null);
   // Après « Y aller » vers une question oubliée : on enchaîne les questions manquantes puis on revient à la fin
   const [retour, setRetour] = useState(false);
   const N = QUESTIONS.length;
@@ -35,7 +39,7 @@ export function OrientationTest() {
     } catch { /* stockage indisponible */ }
   }, [N]);
 
-  const start = () => { setAnswers(QUESTIONS.map(() => null)); setI(0); setDir(1); setRetour(false); setStep("test"); window.scrollTo({ top: 0 }); };
+  const start = () => { setAnswers(QUESTIONS.map(() => null)); setI(0); setDir(1); setRetour(false); setDebut(Date.now()); setStep("test"); window.scrollTo({ top: 0 }); };
   const aller = (k: number) => { setDir(k > i ? 1 : -1); setI(k); };
   const choose = (k: number) => {
     const next = [...answers]; next[i] = k; setAnswers(next);
@@ -48,10 +52,12 @@ export function OrientationTest() {
   const finish = async () => {
     const r = computeResult(answers);
     const date = new Date().toISOString();
-    try { localStorage.setItem(RESULT_KEY, JSON.stringify({ answers, top: r.top, values: r.values, date })); } catch { /* ignore */ }
+    const secondes = debut ? Math.round((Date.now() - debut) / 1000) : null;
+    setDuree(secondes);
+    try { localStorage.setItem(RESULT_KEY, JSON.stringify({ answers, top: r.top, values: r.values, date, secondes })); } catch { /* ignore */ }
     if (student) {
       setSaving(true);
-      try { await api("/orientation/resultats", { body: { answers, scores: r.values, top: r.top } }); router.push("/espace/orientation?nouveau=1"); return; }
+      try { await api("/orientation/resultats", { body: { answers, scores: r.values, top: r.top, secondes } }); router.push("/espace/orientation?nouveau=1"); return; }
       catch { /* hors ligne : résultat affiché localement */ } finally { setSaving(false); }
     }
     setSaved({ date }); setStep("result"); window.scrollTo({ top: 0, behavior: "smooth" });
@@ -59,7 +65,7 @@ export function OrientationTest() {
 
   if (step === "result") {
     const r = computeResult(answers);
-    return <OrientationProfile scores={r.values} top={r.top} date={saved?.date ?? null} guest={!student} onRestart={start} />;
+    return <OrientationProfile scores={r.values} top={r.top} date={saved?.date ?? null} guest={!student} onRestart={start} fiable={fiabilite(answers, duree)} />;
   }
 
   if (step === "intro")

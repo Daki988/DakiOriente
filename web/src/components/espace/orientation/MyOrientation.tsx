@@ -8,7 +8,7 @@ import type { Reco } from "../Dashboard";
 import { OrientationProfile } from "./OrientationProfile";
 
 type Me = { profile: { riasec: { scores: Record<string, number>; top: string[] } | null } | null };
-type Result = { id: string; createdAt: string; top: string[] };
+type Result = { id: string; createdAt: string; top: string[]; fiable: { fiable: boolean; raisons: string[] } };
 
 export function MyOrientation() {
   const params = useSearchParams();
@@ -26,7 +26,7 @@ export function MyOrientation() {
   return (
     <div className="flex flex-col gap-4">
       {params.get("nouveau") && <Alert tone="success" title="Profil enregistré">Tes recommandations de formations, de métiers et d&apos;établissements sont à jour sur ton tableau de bord.</Alert>}
-      <OrientationProfile scores={r.scores} top={r.top} date={hist.data?.[0]?.createdAt ?? null} reco={reco.data} />
+      <OrientationProfile scores={r.scores} top={r.top} date={hist.data?.[0]?.createdAt ?? null} reco={reco.data} fiable={hist.data?.[0]?.fiable} />
       {(hist.data?.length ?? 0) > 1 && <p className="text-xs text-ink-mute">Tu as passé le test {hist.data!.length} fois ; seul le dernier résultat est utilisé pour tes recommandations.</p>}
     </div>
   );

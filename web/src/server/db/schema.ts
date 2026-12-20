@@ -339,6 +339,9 @@ export const orientationResults = pgTable("orientation_results", {
   answers: jsonb("answers").$type<(number | null)[]>().notNull(),
   scores: jsonb("scores").$type<Record<string, number>>().notNull(),
   top: jsonb("top").$type<string[]>().notNull(),
+  // Durée de la passation en secondes (mesurée par le navigateur, nulle avant le 20/12/2026) : sert au
+  // seul contrôle de vraisemblance du test (`fiabilite` de lib/test.ts).
+  secondes: integer("secondes"),
   createdAt: createdAt(),
 });
 

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { db, schema } from "../db";
 import { publishable } from "./establishments";
 import { appliquerFreins, budgetSuffisant, dureeAcceptable, serieConseillee, type Frein } from "@/lib/reco-filtres";
+import { fiabilite } from "@/lib/test";
 import { etabById } from "@/lib/data";
 import { budgetVille, HYP } from "@/lib/devis";
 import { enMad } from "@/lib/devises";
@@ -13,16 +14,27 @@ const resultSchema = z.object({
   answers: z.array(z.number().nullable()).max(300),
   scores: z.partialRecord(CODE, z.number().finite()),
   top: z.array(CODE).min(1).max(6),
+  // Durée de la passation, mesurée par le navigateur. On la borne : elle ne sert qu'à repérer un test
+  // bouclé en quelques secondes, et une valeur absurde ne doit pas entrer en base.
+  secondes: z.number().int().min(0).max(86400).nullish(),
 });
 
-export async function saveResult(userId: string, rawAnswers: unknown, rawScores: unknown, rawTop: unknown) {
-  const { answers, scores, top } = resultSchema.parse({ answers: rawAnswers, scores: rawScores, top: rawTop });
-  const [r] = await db.insert(schema.orientationResults).values({ userId, answers, scores, top }).returning();
+export async function saveResult(userId: string, rawAnswers: unknown, rawScores: unknown, rawTop: unknown, rawSecondes?: unknown) {
+  const { answers, scores, top, secondes } = resultSchema.parse({ answers: rawAnswers, scores: rawScores, top: rawTop, secondes: rawSecondes });
+  const [r] = await db.insert(schema.orientationResults).values({ userId, answers, scores, top, secondes: secondes ?? null }).returning();
   await db.insert(schema.profiles).values({ userId, riasec: { scores, top } }).onConflictDoUpdate({ target: schema.profiles.userId, set: { riasec: { scores, top } } });
   return r;
 }
 
-export const history = (userId: string) => db.select().from(schema.orientationResults).where(eq(schema.orientationResults.userId, userId)).orderBy(desc(schema.orientationResults.createdAt));
+/**
+ * Historique des tests. Chaque passation porte `fiable` : recalculé ici à partir des réponses et de la
+ * durée enregistrées (rien n'est cru du navigateur quant au verdict lui-même). Les passations d'avant le
+ * 20/12/2026 n'ont pas de durée et ne sont jugées que sur les réponses.
+ */
+export async function history(userId: string) {
+  const rows = await db.select().from(schema.orientationResults).where(eq(schema.orientationResults.userId, userId)).orderBy(desc(schema.orientationResults.createdAt));
+  return rows.map((r) => ({ ...r, fiable: fiabilite((r.answers as (number | null)[]) ?? [], r.secondes) }));
+}
 
 type Metier = { id: string; nom: string; domaine: string; riasec: string[]; formations: string[] };
 type Formation = { id: string; intitule: string; domaine: string; metiers: string[]; series_recommandees: Record<string, string[]>; duree_annees: number };

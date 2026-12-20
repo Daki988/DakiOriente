@@ -10,7 +10,8 @@
 import { describe, expect, it } from "vitest";
 import { appliquerFreins, budgetSuffisant, COURT_FREIN, dureeAcceptable, FREINS, LIBELLE_FREIN, serieConseillee } from "@/lib/reco-filtres";
 
-import { CODES_RIASEC, MAX_DIM, QUESTIONS, profilTranche } from "@/lib/test";
+import { CODES_RIASEC, MAX_DIM, QUESTIONS, SECONDES_MIN_PAR_QUESTION, fiabilite, profilTranche } from "@/lib/test";
+import { computeResult } from "@/lib/riasec";
 
 /** Points qu'un choix donne à une dimension : 2 au premier code, 1 au second. */
 const pts = (codes: string[], c: string) => {
@@ -103,5 +104,54 @@ describe("freins d'une recommandation (série, durée, budget)", () => {
       expect(COURT_FREIN[f].length).toBeGreaterThan(5);
       expect(LIBELLE_FREIN[f].length).toBeGreaterThan(COURT_FREIN[f].length);
     }
+  });
+});
+
+describe("réponses données au hasard : repérées, jamais refusées", () => {
+  const N = QUESTIONS.length;
+  /** Une passation variée, sans position dominante. */
+  const serieuse = () => QUESTIONS.map((_, i) => (i * 3) % 4);
+  /** Une durée normale : bien au-dessus du seuil de vraisemblance. */
+  const normal = SECONDES_MIN_PAR_QUESTION * N * 10;
+
+  it("des réponses variées prises au calme passent", () => {
+    expect(fiabilite(serieuse(), normal).fiable).toBe(true);
+  });
+
+  it("un test bouclé plus vite qu'il n'est lisible est signalé", () => {
+    const vite = SECONDES_MIN_PAR_QUESTION * N - 1;
+    expect(fiabilite(serieuse(), vite).fiable).toBe(false);
+    expect(fiabilite(serieuse(), vite).raisons.join()).toMatch(/trop vite/);
+    // Juste au-dessus du seuil : rien n'est signalé (on n'accuse pas un élève rapide).
+    expect(fiabilite(serieuse(), SECONDES_MIN_PAR_QUESTION * N).fiable).toBe(true);
+  });
+
+  it("le seuil se calcule sur les questions répondues, pas sur le questionnaire entier", () => {
+    const trois: (number | null)[] = QUESTIONS.map((_, i) => (i < 3 ? 1 : null));
+    expect(fiabilite(trois, SECONDES_MIN_PAR_QUESTION * 3 + 1).fiable).toBe(true);
+    expect(fiabilite(trois, SECONDES_MIN_PAR_QUESTION * 3 - 1).fiable).toBe(false);
+  });
+
+  it("toujours la même position cochée", () => {
+    const a = QUESTIONS.map(() => 0);
+    expect(fiabilite(a, normal).fiable).toBe(false);
+    expect(fiabilite(a, normal).raisons.join()).toMatch(/même position/);
+  });
+
+  it("sans durée connue, seules les réponses sont jugées", () => {
+    expect(fiabilite(serieuse()).fiable).toBe(true);          // ancienne passation : pas de durée en base
+    expect(fiabilite(serieuse(), null).fiable).toBe(true);
+    expect(fiabilite(QUESTIONS.map(() => 0)).fiable).toBe(false); // la position monotone, elle, se voit toujours
+  });
+
+  it("un test à peine commencé ne déclenche rien", () => {
+    expect(fiabilite(QUESTIONS.map(() => null), 1).fiable).toBe(true);
+  });
+
+  it("aucune question n'est exclue du calcul : le questionnaire est entièrement noté", () => {
+    const a = serieuse();
+    const scores = computeResult(a).values;
+    const sansLaDerniere = computeResult(a.map((x, i) => (i === N - 1 ? null : x))).values;
+    expect(scores).not.toEqual(sansLaDerniere);
   });
 });

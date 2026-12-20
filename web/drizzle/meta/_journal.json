@@ -225,6 +225,13 @@
       "when": 1797278023495,
       "tag": "0031_robots_ia",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1797757292819,
+      "tag": "0032_orientation_secondes",
+      "breakpoints": true
     }
   ]
 }

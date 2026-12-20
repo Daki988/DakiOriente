@@ -82,3 +82,43 @@ export function profilTranche(scores: Record<string, number>) {
   // Les scores affichés vont de 25 à 100 : un point du questionnaire en vaut 75 / MAX_DIM, soit 5.
   return { tranche: ecart > 75 / MAX_DIM, premier: tri[0], second: tri[1], alternative: tri[2], ecart };
 }
+
+/** En dessous de ce temps moyen par question, on considère que l'élève n'a pas pu lire. */
+export const SECONDES_MIN_PAR_QUESTION = 2;
+
+/**
+ * Les réponses ont-elles l'air données au hasard ? (20/12/2026)
+ *
+ * Deux signes seulement, retenus parce qu'ils ne se déclenchent presque jamais sur un élève sérieux :
+ *  1) le test a été bouclé plus vite qu'il n'est possible de lire les questions ;
+ *  2) l'élève a coché la même position (la 1re, la 2e…) à presque toutes les questions.
+ *
+ * Une question de CONTRÔLE (reprendre la question 1 autrement et comparer les deux réponses) a été écrite,
+ * mesurée puis RETIRÉE : sur 20 000 passations simulées elle repérait 74,9 % des réponses au hasard, mais
+ * accusait aussi 24,8 % des élèves parfaitement cohérents — trois alertes sur quatre auraient été fausses.
+ * Cause : les quatre options de la question 1 n'ont que S, R, A et C comme code dominant, donc un élève dont
+ * la dimension de tête est I ou E répond arbitrairement aux deux. La corriger demandait de réécrire la
+ * question 1, qui est notée et dont l'équilibre vient d'être réglé. Une alerte fausse coûte cher : elle dit
+ * à un élève sérieux de recommencer. Ne pas réintroduire ce signal sans le mesurer à nouveau.
+ *
+ * Aucun des deux signes restants ne prouve quoi que ce soit — on ne refuse donc jamais le résultat : on le
+ * dit à l'élève et on lui propose de recommencer. Un résultat douteux présenté comme sûr est pire qu'un
+ * résultat refait.
+ *
+ * `secondes` : durée réelle de la passation, mesurée par le navigateur et enregistrée avec le résultat.
+ * Absente (passation d'avant le 20/12/2026, ou reprise d'un test commencé lors d'une autre visite), le
+ * signe de vitesse ne joue pas.
+ */
+export function fiabilite(answers: (number | null)[], secondes?: number | null) {
+  const raisons: string[] = [];
+  const repondues = answers.filter((x) => x != null) as number[];
+  if (secondes != null && secondes > 0 && repondues.length > 0 && secondes < SECONDES_MIN_PAR_QUESTION * repondues.length)
+    raisons.push("test bouclé trop vite pour avoir lu les questions");
+  if (repondues.length >= 8) {
+    const parPosition = new Map<number, number>();
+    for (const x of repondues) parPosition.set(x, (parPosition.get(x) ?? 0) + 1);
+    const plusFrequente = Math.max(...parPosition.values());
+    if (plusFrequente / repondues.length >= 0.8) raisons.push("presque toujours la même position cochée");
+  }
+  return { fiable: raisons.length === 0, raisons };
+}
