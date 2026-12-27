@@ -96,7 +96,7 @@ export function Accompagnement({ asParent = false }: { asParent?: boolean }) {
           <li className="chip bg-[#e8f8ef] text-[#0b7a3d]">3 · Accepté</li>
           <li className="chip bg-[#ffe3e8] text-[#b8213f]">ou refusé par l&apos;école</li>
         </ol>
-        <p className="mt-4 text-xs text-ink-mute">Paiement par mobile money (Airtel Money, Moov Money), par virement bancaire ou en espèces en agence, puis preuve de paiement à déposer. Les frais couvrent le travail de vérification : ils ne sont plus remboursables une fois la vérification commencée. L&apos;admission reste décidée par chaque école.</p>
+        <p className="mt-4 text-xs text-ink-mute">Paiement par mobile money (Airtel Money, Moov Money), par virement bancaire ou en espèces en agence, puis preuve de paiement à déposer. Les frais couvrent le travail de vérification : <b>ils ne sont pas remboursables</b>, même en cas de désistement ou de refus d&apos;une école. L&apos;admission reste décidée par chaque école.</p>
       </section>
 
       {d.packsVisibles && d.packs.length > 0 && (
