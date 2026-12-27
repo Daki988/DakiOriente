@@ -112,7 +112,7 @@ export async function submitApplication(student: User, id: string, opts: { group
     await db.update(schema.applications).set({ status: "paiement_requis" }).where(eq(schema.applications.id, id));
     await addEvent(id, "paiement_requis", student.id, "Vœu envoyé : en attente des frais de dossier");
     const t = await tarifs();
-    if (!opts.groupe) await notify(student.id, { kind: "candidature_envoyee", title: `Vœu ${a.number} enregistré : frais de dossier à régler`, body: `${p.title} · ${e.nom}\nRègle les frais de dossier (${t.traitement.toLocaleString("fr-FR")} F CFA, une seule fois pour tes ${t.voeux} vœux de l'année) : un conseiller Navigoal vérifiera ensuite ton dossier avant de le transmettre aux écoles.`, link: "/espace/accompagnement" });
+    if (!opts.groupe) await notify(student.id, { kind: "candidature_envoyee", title: `Vœu ${a.number} enregistré : frais de dossier à régler`, body: `${p.title} · ${e.nom}\nRègle les frais de dossier (${t.traitement.toLocaleString("fr-FR")} F CFA, une seule fois pour tes ${t.voeux} vœux de l'année, non remboursables) : un conseiller Navigoal vérifiera ensuite ton dossier avant de le transmettre aux écoles.`, link: "/espace/accompagnement" });
     return { application: { ...a, status: "paiement_requis" as Status }, redirectUrl: null, paiementRequis: true };
   }
   await versVerification(id, student.id, corrige ? "Pièces corrigées déposées" : undefined, { corrige, eleve: student, programme: p.title, ecole: e.nom, silencieux: opts.groupe });
@@ -206,7 +206,7 @@ export async function envoyerListe(student: User) {
   const n = voeux.length, s = n > 1 ? "x" : "";
   if (paiementRequis) {
     const t = await tarifs();
-    await notify(student.id, { kind: "candidature_envoyee", title: `Dossier soumis : ${n} vœu${s}, frais de dossier à régler`, body: `Règle les frais de dossier (${t.traitement.toLocaleString("fr-FR")} F CFA, une seule fois pour ta liste) puis dépose ta preuve de paiement : un conseiller Navigoal vérifiera ensuite ton dossier avant de l'envoyer à tes écoles.`, link: "/espace/accompagnement", channels: ["app", "email"] });
+    await notify(student.id, { kind: "candidature_envoyee", title: `Dossier soumis : ${n} vœu${s}, frais de dossier à régler`, body: `Règle les frais de dossier (${t.traitement.toLocaleString("fr-FR")} F CFA, une seule fois pour ta liste, non remboursables) puis dépose ta preuve de paiement : un conseiller Navigoal vérifiera ensuite ton dossier avant de l'envoyer à tes écoles.`, link: "/espace/accompagnement", channels: ["app", "email"] });
     await prevenirParents(student.id, { title: `${student.firstName} a soumis son dossier (${n} vœu${s}) : frais de dossier à régler`, link: "/parent/accompagnement" });
     const { alerterEquipe } = await import("./alertes-equipe");
     await alerterEquipe("candidature", { titre: `Nouvelle liste de vœux : ${student.firstName} ${student.lastName} (${n} vœu${s})`, texte: `Dossier soumis, frais de dossier en attente de paiement.\n${voeux.map((v) => `n° ${v.number}`).join(", ")}`, lien: `/admin/candidatures/?q=${voeux[0].number}` });

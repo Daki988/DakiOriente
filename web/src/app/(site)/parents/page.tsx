@@ -5,6 +5,7 @@ import Link from "@/components/ui/Link";
 import { Reveal } from "@/components/motion/Reveal";
 import { QuestionWhatsApp } from "@/components/ui/QuestionWhatsApp";
 import { fmt } from "@/lib/data";
+import { FRAIS_DOSSIER_TEXTE } from "@/lib/frais-dossier";
 import { COUTS, convert } from "@/lib/devis";
 
 export const metadata: Metadata = {
@@ -36,8 +37,8 @@ const FAQ = [
   { q: "Les diplômes sont-ils reconnus ?", r: "Chaque établissement affiche son statut officiel au Maroc (reconnu par l'État, diplômes homologués, établissement autorisé), vérifié sur les sources officielles marocaines. Pour l'équivalence au Gabon, renseignez-vous auprès du ministère de l'Enseignement supérieur." },
   { q: "Faut-il un visa pour le Maroc ?", r: "Les ressortissants gabonais sont dispensés de visa pour entrer au Maroc. Sur place, l'étudiant demande une carte de séjour avec son inscription. Le guide « Visa et séjour » détaille les pièces." },
   { q: "Mon enfant est mineur : comment ça marche ?", r: "Il peut créer son compte et explorer Navigoal. Les candidatures, les paiements et la réservation d'un logement s'ouvrent après votre consentement, donné depuis votre espace parent." },
-  { q: "Que se passe-t-il si l'école refuse le dossier ?", r: "Votre enfant peut candidater à plusieurs écoles en parallèle ; chaque décision apparaît dans votre espace. Les frais de dossier, réglés une fois pour l'année scolaire, couvrent jusqu'à 10 vœux : ajouter une école à sa liste ne coûte rien de plus." },
-  { q: "Navigoal est-il payant pour les parents ?", r: "Le compte parent, le devis, le comparateur et le suivi sont gratuits. Les frais de dossier sont réglés une fois pour l'année scolaire, jusqu'à 10 vœux : en espèces au cabinet, par mobile money ou par virement. Pour un suivi jusqu'à l'arrivée (voyage, logement), un conseiller peut vous présenter nos packs d'accompagnement. Les frais de l'école et du logement se paient avec reçu." },
+  { q: "Que se passe-t-il si l'école refuse le dossier ?", r: "Votre enfant peut candidater à plusieurs écoles en parallèle ; chaque décision apparaît dans votre espace. Les frais de dossier, réglés une fois pour l'année scolaire, couvrent jusqu'à 10 vœux : ajouter une école à sa liste ne coûte rien de plus. Ils rémunèrent la vérification du dossier et ne sont pas remboursables en cas de refus." },
+  { q: "Navigoal est-il payant pour les parents ?", r: `Le compte parent, le devis, le comparateur et le suivi sont gratuits. Les frais de dossier (${FRAIS_DOSSIER_TEXTE}, non remboursables) sont réglés une fois pour l'année scolaire, jusqu'à 10 vœux : en espèces au cabinet, par mobile money ou par virement. Pour un suivi jusqu'à l'arrivée (voyage, logement), un conseiller peut vous présenter nos packs d'accompagnement. Les frais de l'école et du logement se paient avec reçu.` },
 ];
 
 export default function ParentsPage() {

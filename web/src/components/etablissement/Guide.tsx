@@ -39,7 +39,7 @@ const FICHES: [typeof Inbox, string, string, ReactNode][] = [
 const FAQ: [string, ReactNode][] = [
   ["Combien coûte Navigoal pour un établissement ?", <>La fiche, les formations, la réception et le traitement des candidatures et la messagerie sont <b>gratuits</b>. L&apos;offre Premium ({prix} MAD par an) ajoute la sélection avancée, le vivier de candidats et la prospection.</>],
   ["Qui voit les candidatures et les documents des candidats ?", "Uniquement les comptes de votre établissement et l'équipe Navigoal (pour le support et le mode accompagné). Les autres écoles ne voient rien."],
-  ["Les candidats paient-ils des frais de dossier ?", "Rien ne vous est demandé, et vous ne percevez rien. Navigoal facture à l'élève le traitement de son dossier (vérification des pièces avant transmission), seul ou dans un pack d'accompagnement. Les frais de scolarité et d'inscription se règlent directement auprès de votre établissement, après l'admission."],
+  ["Les candidats paient-ils des frais de dossier ?", "Rien ne vous est demandé, et vous ne percevez rien. Navigoal facture à l'élève le traitement de son dossier (vérification des pièces avant transmission), seul ou dans un pack d'accompagnement ; ces frais de dossier ne lui sont pas remboursés, même si vous refusez sa candidature. Les frais de scolarité et d'inscription se règlent directement auprès de votre établissement, après l'admission."],
   ["Un candidat dit ne pas avoir reçu de réponse : que faire ?", "Ouvrez sa candidature et répondez dans le fil de discussion ; il reçoit votre message par e-mail. Si vous manquez de temps, demandez le mode accompagné : l'équipe Navigoal répondra pour vous."],
 ];
 

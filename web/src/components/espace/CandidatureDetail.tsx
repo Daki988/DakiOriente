@@ -65,7 +65,7 @@ export function CandidatureDetail({ id, asParent = false }: { id: string; asPare
       {app.status === "paiement_requis" && (
         <motion.div initial={{ y: -16, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="mb-5">
           <Alert tone="warn" title="Dernière étape : les frais de dossier" action={<Link href={asParent ? `/parent/accompagnement?eleve=${d.data.student.id}` : "/espace/accompagnement"} className="btn-primary py-2.5"><CreditCard size={16} />{asParent ? "Régler pour mon enfant" : "Régler les frais de dossier"}</Link>}>
-            {asParent ? "Le vœu est enregistré." : "Ton vœu est enregistré."} Un conseiller Navigoal vérifie le dossier dès le règlement des frais de dossier{frais ? ` (${frais.prix.toLocaleString("fr-FR")} F CFA, une seule fois pour l'année et jusqu'à ${frais.voeux} vœux)` : ""}, puis l&apos;envoie à {e.sigle} s&apos;il est complet et conforme.
+            {asParent ? "Le vœu est enregistré." : "Ton vœu est enregistré."} Un conseiller Navigoal vérifie le dossier dès le règlement des frais de dossier{frais ? ` (${frais.prix.toLocaleString("fr-FR")} F CFA, une seule fois pour l'année et jusqu'à ${frais.voeux} vœux, non remboursables)` : ""}, puis l&apos;envoie à {e.sigle} s&apos;il est complet et conforme.
           </Alert>
         </motion.div>
       )}

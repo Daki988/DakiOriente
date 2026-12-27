@@ -76,10 +76,10 @@ export function Accompagnement({ asParent = false }: { asParent?: boolean }) {
       <section className="card rounded-[22px] p-5 sm:p-6">
         <div className="flex flex-wrap items-start gap-4">
           <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-brand-50 text-brand-600"><FileCheck2 size={22} /></span>
-          <div className="min-w-0 flex-1">
+          <div className="min-w-[190px] flex-1">
             <b className="block text-lg">Frais de dossier {d.anneeScolaire}</b>
             <span className="text-2xl font-extrabold">{fcfa(d.fraisDossier.prix)}</span>
-            <span className="block text-[13px] text-ink-mute">Une seule fois pour l&apos;année scolaire, jusqu&apos;à {d.fraisDossier.voeux} vœux</span>
+            <span className="block text-[13px] text-ink-mute">Une seule fois pour l&apos;année scolaire, jusqu&apos;à {d.fraisDossier.voeux} vœux · non remboursables</span>
           </div>
           {couvert
             ? <span className="chip bg-[#e8f8ef] py-2 text-[#0b7a3d]"><BadgeCheck size={14} />Réglés · valables jusqu&apos;au {dateFr(d.couverture.expireLe)}</span>
@@ -124,6 +124,7 @@ export function Accompagnement({ asParent = false }: { asParent?: boolean }) {
       )}
 
       <Dialog open={payer} onClose={() => setPayer(false)} title={`Frais de dossier ${d.anneeScolaire}${asParent && enfant ? ` · ${enfant.firstName}` : ""}`}>
+        <p className="mb-4 rounded-xl bg-[#fff6e5] px-3.5 py-2.5 text-[13px] text-ink">Les frais de dossier <b>ne sont pas remboursables</b>, même en cas de désistement ou de refus d&apos;une école.</p>
         <PayForm amount={fcfa(d.fraisDossier.prix)} options={options} loading={moyens.loading} pending={act.pending} error={act.error} onPay={regler} cta="Payer" />
       </Dialog>
     </>

@@ -121,7 +121,7 @@ export function Candidatures() {
 
           {enAttente.length > 0 && !couvert && (
             <div className="mb-4"><Alert tone="warn" title={`Dossier soumis : frais de dossier à régler (${fcfa(v!.prix)})`} action={<Link href="/espace/accompagnement" className="btn-primary py-2"><CreditCard size={16} />{offre.data.paiementEnCours?.reference ? "Voir mon paiement" : "Régler les frais"}</Link>}>
-              Mobile money, virement ou espèces en agence, puis dépose ta preuve de paiement. Dès que l&apos;équipe Navigoal confirme la réception, un conseiller vérifie ton dossier ({enAttente.length} vœu{enAttente.length > 1 ? "x" : ""}).
+              Mobile money, virement ou espèces en agence, puis dépose ta preuve de paiement. Ces frais ne sont pas remboursables. Dès que l&apos;équipe Navigoal confirme la réception, un conseiller vérifie ton dossier ({enAttente.length} vœu{enAttente.length > 1 ? "x" : ""}).
             </Alert></div>
           )}
 
@@ -227,7 +227,7 @@ export function Candidatures() {
           <p>Ton dossier part en une seule fois vers l&apos;équipe Navigoal pour {brouillons.length + aCorriger.length > 1 ? `tes ${brouillons.length + aCorriger.length} vœux` : "ton vœu"} :</p>
           <ul className="flex max-h-48 flex-col gap-1 overflow-auto rounded-xl bg-[#f6f8fe] p-3 text-[13px]">{[...brouillons, ...aCorriger].map((r) => <li key={r.a.id}><b>{r.e.sigle}</b> · {r.p.title}{r.a.campus ? ` (${r.a.campus})` : ""}</li>)}</ul>
           <p className="flex items-start gap-2"><Lock size={16} className="mt-0.5 shrink-0 text-brand-600" /><span>Ta liste {offre.data?.anneeScolaire} sera <b>clôturée</b> : tu ne pourras plus ajouter de formation cette année (un conseiller peut la rouvrir si besoin).</span></p>
-          {!couvert && v && <p className="flex items-start gap-2"><CreditCard size={16} className="mt-0.5 shrink-0 text-brand-600" /><span>Les <b>frais de dossier</b> te seront demandés aussitôt : <b>{fcfa(v.prix)}</b>, une seule fois pour toute ta liste, par mobile money, virement ou espèces en agence. Tu déposeras ensuite ta preuve de paiement.</span></p>}
+          {!couvert && v && <p className="flex items-start gap-2"><CreditCard size={16} className="mt-0.5 shrink-0 text-brand-600" /><span>Les <b>frais de dossier</b> te seront demandés aussitôt : <b>{fcfa(v.prix)}</b>, une seule fois pour toute ta liste, par mobile money, virement ou espèces en agence. Ils ne sont <b>pas remboursables</b>. Tu déposeras ensuite ta preuve de paiement.</span></p>}
           <p className="flex items-start gap-2"><CalendarClock size={16} className="mt-0.5 shrink-0 text-brand-600" /><span>Paiement confirmé et dossier conforme : un conseiller l&apos;envoie à toutes les écoles de ta liste.</span></p>
           {envoi.error && <Alert tone="error">{envoi.error}</Alert>}
           <div className="flex flex-col-reverse justify-end gap-2 sm:flex-row"><Button variant="ghost" onClick={() => setConfirmer(false)}>Annuler</Button><Button icon={Send} onClick={soumettre} loading={envoi.pending}>Soumettre mon dossier</Button></div>

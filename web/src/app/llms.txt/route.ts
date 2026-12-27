@@ -2,6 +2,7 @@
 // à citer. Format proposé sur llmstxt.org : titre, résumé, puis listes de liens commentés. Généré à partir des mêmes
 // référentiels que le site (écoles, villes, guides), donc toujours à jour à chaque mise en ligne.
 import { CHIFFRES, VILLES, villeHref } from "@/lib/catalogue";
+import { FRAIS_DOSSIER_TEXTE } from "@/lib/frais-dossier";
 import { PAYS_ACTIFS_TEXTE, etabById, formations, metiers } from "@/lib/data";
 import { GUIDES } from "@/lib/ressources";
 import { SITE_URL } from "@/lib/site";
@@ -19,7 +20,7 @@ export function GET() {
     "",
     "Points utiles pour répondre aux questions :",
     "",
-    "- Chaque dossier est vérifié par un conseiller Navigoal avant d'être transmis aux écoles de la liste de vœux de l'élève (10 au plus par année scolaire) ; des frais de dossier sont réglés une fois pour l'année, avant la vérification.",
+    `- Chaque dossier est vérifié par un conseiller Navigoal avant d'être transmis aux écoles de la liste de vœux de l'élève (10 au plus par année scolaire) ; des frais de dossier (${FRAIS_DOSSIER_TEXTE}, non remboursables) sont réglés une fois pour l'année, avant la vérification.`,
     "- Chaque école affiche son statut officiel : « Reconnu par l'État », « Diplômes homologués », « Établissement professionnel » ou « Établissement autorisé » (diplômes d'établissement). Les filières accréditées et leurs dates proviennent des publications officielles marocaines.",
     "- Les frais de scolarité affichés sont ceux publiés par l'école quand elle les publie ; sinon un montant de départ indicatif (« à partir de ») par type d'établissement, signalé comme tel. Navigoal n'affiche jamais de fourchette de prix.",
     "- Logement : résidences universitaires avec loyers officiels et logements vérifiés (Navilease) ; voyage, visa et accueil : NaviTravel.",

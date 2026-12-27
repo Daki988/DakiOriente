@@ -128,7 +128,7 @@ describe("candidature", () => {
     expect(d.application.status).toBe("paiement_requis");
     expect(d.application.transmiseLe).toBeNull();
     const o = await accomp.offre(parent, student.id);
-    expect(o.fraisDossier.prix).toBe(50000);
+    expect(o.fraisDossier.prix).toBe(25000);
     expect(o.fraisDossier.voeux).toBe(10);
     expect(o.fraisDossier.utilises).toBe(1);
     expect(o.packsVisibles).toBe(false); // l'offre de packs n'arrive pas d'entrée de jeu
@@ -1893,9 +1893,9 @@ describe("rendez-vous avec un conseiller d'orientation", () => {
     const pk = await counsel.requestAppointment(student, { topic: `${counsel.SUJET_PACKS} · Pack Premium`, channel: "visio", objet: "pack" });
     expect(pk.status).toBe("demande");
     // Liste de vœux limitée par l'administrateur (10 par défaut) sur l'année scolaire.
-    await accomp.enregistrerTarifs(adminU, { traitement: 50000, voeux: 1, rdv: { prix: 10000, dureeMin: 45 } });
+    await accomp.enregistrerTarifs(adminU, { traitement: 25000, voeux: 1, rdv: { prix: 10000, dureeMin: 45 } });
     await expect(accomp.verifierQuota(student.id)).rejects.toThrow(/liste de vœux est complète/);
-    await accomp.enregistrerTarifs(adminU, { traitement: 50000, voeux: 10, rdv: { prix: 10000, dureeMin: 45 } });
+    await accomp.enregistrerTarifs(adminU, { traitement: 25000, voeux: 10, rdv: { prix: 10000, dureeMin: 45 } });
     await accomp.verifierQuota(student.id);
     await expect(accomp.enregistrerTarifs(student, { traitement: 1, voeux: 10, rdv: { prix: 1, dureeMin: 45 } })).rejects.toThrow();
     // Demande de devis NaviTravel : jamais payante.

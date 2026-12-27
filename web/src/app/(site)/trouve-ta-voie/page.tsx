@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Image from "next/image";
+import { FRAIS_DOSSIER_TEXTE } from "@/lib/frais-dossier";
 import Link from "@/components/ui/Link";
 import { Reveal, Stagger, StaggerItem } from "@/components/motion/Reveal";
 import { JeuBandeau } from "@/components/campagne/JeuBandeau";
@@ -40,7 +41,7 @@ const POURQUOI = [
   { titre: "Une communauté sur place", texte: "Des étudiants gabonais à Rabat, Casablanca et Fès, et des ambassadeurs pour répondre." },
 ];
 const FAQ = [
-  { q: "C'est vraiment gratuit ?", r: "Oui. Le test d'orientation, l'inscription, le comparateur des écoles et le devis sont gratuits pour les élèves, les étudiants et les parents." },
+  { q: "C'est vraiment gratuit ?", r: `Oui. Le test d'orientation, l'inscription, le comparateur des écoles et le devis sont gratuits pour les élèves, les étudiants et les parents. Si tu décides ensuite de candidater, des frais de dossier (${FRAIS_DOSSIER_TEXTE}, non remboursables) sont réglés une fois pour l'année scolaire.` },
   { q: "Je n'ai pas encore mon bac, je peux m'inscrire ?", r: "Oui, et c'est même le bon moment : en terminale, tu as le temps de choisir ton métier, ta filière et de candidater pour la rentrée de septembre." },
   { q: "Navigoal garantit-il une admission ou une bourse ?", r: "Non. Navigoal t'aide à choisir et à candidater ; la décision d'admission appartient à chaque école, et les bourses dépendent des organismes qui les attribuent." },
   { q: "Comment sont calculés les prix en F CFA ?", r: "Ce sont des estimations Navigoal à partir des grilles publiées, converties au taux indicatif du jour. Le devis personnalisé utilise les frais réels de l'école quand ils sont connus." },

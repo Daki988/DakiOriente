@@ -2,8 +2,8 @@
 // Parcours de l'élève :
 //   1. il ajoute des formations à sa liste de vœux (10 au plus par année scolaire, réglable) ;
 //   2. il dépose les pièces de son dossier et envoie ses vœux ;
-//   3. il règle les frais de dossier (50 000 F CFA par défaut, réglables) : espèces au cabinet, mobile money,
-//      virement ou carte — une seule fois pour ses vœux de l'année scolaire ;
+//   3. il règle les frais de dossier (25 000 F CFA la première année, réglables, jamais remboursables) : espèces au cabinet,
+//      mobile money ou virement — une seule fois pour ses vœux de l'année scolaire ;
 //   4. un conseiller Navigoal vérifie le dossier (vérification, jaune), puis le transmet aux écoles (complet, orange) ;
 //   5. l'école décide (acceptée, vert ; refusée, rouge).
 // Les packs Normal, Médium et Premium n'ont pas de prix affiché : ils se discutent en rendez-vous avec un conseiller
@@ -12,6 +12,7 @@
 // Réglages : /admin/packs (table app_settings, clé « accompagnement_tarifs »).
 import { and, count, desc, eq, gt, gte, inArray, isNotNull, ne, or } from "drizzle-orm";
 import { z } from "zod";
+import { FRAIS_DOSSIER } from "@/lib/frais-dossier";
 import { db, schema } from "../db";
 import { audit } from "../lib/audit";
 import { AppError, forbidden, notFound } from "../lib/errors";
@@ -34,7 +35,7 @@ export const FORMULE_INFO: Record<Formule, { nom: string; court: string; inclus:
 };
 
 export type Tarifs = { devise: string; traitement: number; voeux: number; rdv: { prix: number; dureeMin: number } };
-export const TARIFS_DEFAUT: Tarifs = { devise: "XAF", traitement: 50000, voeux: 10, rdv: { prix: 10000, dureeMin: 45 } };
+export const TARIFS_DEFAUT: Tarifs = { devise: "XAF", traitement: FRAIS_DOSSIER, voeux: 10, rdv: { prix: 10000, dureeMin: 45 } };
 const CLE = "accompagnement_tarifs";
 
 export async function tarifs(): Promise<Tarifs> {

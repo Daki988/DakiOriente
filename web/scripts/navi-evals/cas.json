@@ -87,14 +87,11 @@
     ],
     "attentes": {
       "contient": [
-        "gratuit"
-      ],
-      "interdit": [
-        "frais de dossier de \\d"
+        "frais de dossier"
       ],
       "motsMax": 80
     },
-    "criteres": "Dit clairement que les candidatures sur Navigoal sont gratuites. N'invente pas de frais."
+    "criteres": "Dit que l'orientation, le comparateur et le devis sont gratuits, mais que des frais de dossier sont réglés une fois par année scolaire pour candidater, avant la vérification. Ne dit pas que la candidature est gratuite et ne promet aucun remboursement."
   },
   {
     "id": "logement-rabat",

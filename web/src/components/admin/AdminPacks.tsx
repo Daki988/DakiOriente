@@ -41,7 +41,7 @@ export function AdminPacks() {
         <Panel title="Tarifs" icon={Gem}>
           {t.error ? <LoadError error={t.error} reload={t.reload} /> : !f ? <Loading /> : (
             <form onSubmit={enregistrer} className="flex flex-col gap-4">
-              {champ("traitement", "Frais de dossier", "Réglés une fois par année scolaire (1er septembre - 31 août), avant la vérification par un conseiller.")}
+              {champ("traitement", "Frais de dossier", "Réglés une fois par année scolaire (1er septembre - 31 août), avant la vérification par un conseiller. Non remboursables. Si vous changez le montant, les CGU et la page Parents (25 000 F CFA) sont à mettre à jour.")}
               {champ("voeux", "Nombre de vœux couverts", "Formations que l'élève peut mettre dans sa liste de vœux sur l'année (10 par défaut).")}
               <div className="grid gap-4 sm:grid-cols-2">{champ("rdv", "Rendez-vous conseiller", "Sans frais avec un pack Médium ou Premium, et pour parler des packs.")}{champ("duree", "Durée (minutes)")}</div>
               <Alert tone="info">Les packs (Normal, Médium, Premium) n&apos;ont pas de prix affiché : la famille prend rendez-vous avec un conseiller, puis vous activez le pack dans le dossier de l&apos;élève (Utilisateurs) avec le montant convenu. Ils ne sont présentés qu&apos;en fin de parcours : frais de dossier réglés ou admission obtenue.</Alert>
