@@ -24,3 +24,5 @@ Formats 16:9 (1920 × 1080) et 9:16 (1080 × 1920), 30 images/s, H.264 + AAC. Mu
 Sources dans `design/videos/` : captures des écrans (`ecrans*.cjs`, `bureau.cjs`, serveur local lancé), animations (`demo.html`, `explication.py`, `teaser.html` : `?date=0` pour la version sans date, `lancement.html`), rendu image par image (`rendu.cjs page.html sortie.mp4 30 1920 1080`), musique (`musique.py sortie.wav durée clics tonalité bpm`, numpy), puis `ffmpeg -i video.mp4 -i musique.wav -c:v copy -c:a aac`.
 
 Paramètres des pages d'animation : `?v=1` (vertical 1080 × 1920), `?court=1` (version courte de la démo). Ex. : `node rendu.cjs "demo.html?court=1&v=1" sortie.mp4 30 1080 1920`.
+
+Synchronisation des deux présentations TikTok : les instants viennent de la voix, mesurés mot par mot (`assets/presentation/mots-*.json`), et sont reportés dans les pages par `design/videos/synchro.py`. Pour espacer des répliques, couper seulement au milieu d'un silence mesuré (`ffmpeg -af silencedetect`), jamais aux bornes annoncées par l'outil de voix : elles tombent dans les mots.

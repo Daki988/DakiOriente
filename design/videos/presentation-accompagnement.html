@@ -47,44 +47,61 @@ const eo = (x) => 1 - Math.pow(1 - clamp(x), 3), eio = (x) => { x = clamp(x); re
 const eb = (x) => { x = clamp(x); const c = 1.5; return 1 + (c+1)*Math.pow(x-1,3) + c*Math.pow(x-1,2); };
 // Questions de l'élève : lignes [texte, instant où elle le dit]
 const Q = [
-  { a: 0, b: 5.12, bg: "#1a47f5", r: "#ffc21f", c: "#fff", c2: "#ffc21f", x: 0, l: [["Je veux étudier", 0], ["au Maroc", .55], ["après le bac…", 1.15], ["Par où", 2.7, 1], ["commencer ?", 3.4, 1]] },
-  { a: 11.62, b: 14.3, bg: "#ffc21f", r: "#1a47f5", c: "#0b1a4f", c2: "#1a47f5", x: 60, l: [["Et si j'hésite", 11.75], ["sur ma", 12.85], ["filière ?", 13.2, 1]] },
-  { a: 18.45, b: 20.92, bg: "#0b1a4f", r: "#1a47f5", c: "#fff", c2: "#ffc21f", x: -60, l: [["D'accord, et", 18.45], ["ça coûte", 19.55], ["combien ?", 20.0, 1]] },
-  { a: 25.62, b: 27.0, bg: "#1a47f5", r: "#ffc21f", c: "#fff", c2: "#ffc21f", x: 60, l: [["Et pour", 25.62], ["candidater ?", 26.1, 1]] },
-  { a: 34.45, b: 37.35, bg: "#ffc21f", r: "#1a47f5", c: "#0b1a4f", c2: "#1a47f5", x: -40, l: [["Une fois acceptée,", 34.5, 0, 126], ["je me débrouille", 36.05, 0, 126], ["toute seule ?", 36.6, 1]] },
-  { a: 46.05, b: 48.12, bg: "#0b1a4f", r: "#1a47f5", c: "#fff", c2: "#ffc21f", x: 40, l: [["Même pour", 46.1], ["la carte", 46.8, 1], ["de séjour ?", 47.1, 1]] },
-  { a: 52.0, b: 54.0, bg: "#1a47f5", r: "#ffc21f", c: "#fff", c2: "#ffc21f", x: 0, l: [["Allez, je crée", 52.02], ["mon compte !", 53.05, 1]] },
+  { a: 0.00, b: 5.12, bg: "#1a47f5", r: "#ffc21f", c: "#fff", c2: "#ffc21f", x: 0, l: [["Je veux étudier", 0, 0, 116], ["au Maroc", 0.78, 0, 116], ["après le bac…", 1.28, 0, 116], ["et je ne sais", 2.58, 0, 116], ["même pas par où", 3.28, 1, 116], ["commencer ?", 4.02, 1, 116]] },
+  { a: 11.94, b: 14.38, bg: "#ffc21f", r: "#1a47f5", c: "#0b1a4f", c2: "#1a47f5", x: 60, l: [["Et si j'hésite", 12.02, 0, 142], ["sur ma", 13.04, 0, 142], ["filière ?", 13.36, 1, 142]] },
+  { a: 18.69, b: 20.95, bg: "#0b1a4f", r: "#1a47f5", c: "#fff", c2: "#ffc21f", x: -60, l: [["D'accord, et", 18.77, 0, 142], ["ça coûte", 19.81, 0, 142], ["combien ?", 20.19, 1, 142]] },
+  { a: 25.73, b: 27.31, bg: "#1a47f5", r: "#ffc21f", c: "#fff", c2: "#ffc21f", x: 60, l: [["Et pour", 25.81, 0, 142], ["candidater ?", 26.25, 1, 142]] },
+  { a: 34.57, b: 37.63, bg: "#ffc21f", r: "#1a47f5", c: "#0b1a4f", c2: "#1a47f5", x: -40, l: [["Mais une fois", 34.65, 0, 128], ["acceptée,", 35.41, 0, 128], ["je me débrouille", 36.21, 0, 128], ["toute seule ?", 36.73, 1, 128]] },
+  { a: 46.47, b: 48.23, bg: "#0b1a4f", r: "#1a47f5", c: "#fff", c2: "#ffc21f", x: 40, l: [["Même pour", 46.55, 0, 142], ["la carte", 46.97, 1, 142], ["de séjour ?", 47.31, 1, 142]] },
+  { a: 52.13, b: 54.35, bg: "#1a47f5", r: "#ffc21f", c: "#fff", c2: "#ffc21f", x: 0, l: [["Allez, je crée", 52.21, 0, 142], ["mon compte !", 53.27, 1, 142]] },
 ];
 // Réponses : vues = [instant, image, défilement de départ, défilement d'arrivée, début, durée] (défilement en px de site, 390 de large)
 const A = [
-  { a: 5.12, b: 11.62, bg: "#0b1a4f", n: "Étape 1 sur 4", t: "Compare 103 écoles", st: "Compte gratuit, statut officiel affiché", v: [[5.12,"ecoles",110,110],[8.3,"ecoles",110,1150,8.3,1.5],[9.95,"ecole",60,60]], ring: [10.4,0,288,148,44] },
-  { a: 14.3, b: 18.45, bg: "#1a47f5", n: "Facultatif", t: "Un test, si tu veux", st: "10 questions, gratuit", v: [[14.3,"q0",130,130],[15.5,"q0s",130,130],[16.1,"q1",130,130],[16.8,"profil",250,900,17.0,1.1]], tap: [[15.4,279,425],[16.7,279,455]] },
-  { a: 20.92, b: 25.62, bg: "#0b1a4f", n: "Étape 2 sur 4", t: "Calcule ton budget", st: "Un devis en francs CFA, et les bourses", v: [[20.92,"devis",330,330],[21.6,"devis",330,1120,21.6,.8],[23.25,"bourses",520,1250,23.7,1.6]], ex: 1 },
-  { a: 27.0, b: 34.45, bg: "#1a47f5", n: "Étape 3 sur 4", t: "Envoie ton dossier", st: "Un seul dossier pour 10 formations au plus", v: [[27.0,"dossier",70,70],[28.4,"voeux",70,70],[31.4,"verif",60,60]] },
+  { a: 5.12, b: 11.94, bg: "#0b1a4f", n: "Étape 1 sur 4", t: "Compare 103 écoles", st: "Compte gratuit, statut officiel affiché", v: [[0,"inscription",70,70],[8.24,"ecoles",110,110],[8.55,"ecoles",110,1150,8.55,1.3],[10.12,"ecole",60,60]], ring: [10.82,0,288,148,44] },
+  { a: 14.38, b: 18.69, bg: "#1a47f5", n: "Facultatif", t: "Un test, si tu veux", st: "10 questions, gratuit", v: [[0,"q0",130,130],[15.45,"q0s",130,130],[16.1,"q1",130,130],[16.74,"profil",250,900,16.9,1.1]], tap: [[15.35,279,425]] },
+  { a: 20.95, b: 25.73, bg: "#0b1a4f", n: "Étape 2 sur 4", t: "Calcule ton budget", st: "Un devis en francs CFA, et les bourses", v: [[0,"devis",330,330],[21.5,"devis",330,1120,21.5,.8],[23.1,"bourses",520,1250,23.7,1.6]], ex: 1 },
+  { a: 27.31, b: 34.57, bg: "#1a47f5", n: "Étape 3 sur 4", t: "Envoie ton dossier", st: "Un seul dossier pour 10 formations au plus", v: [[0,"dossier",70,70],[28.36,"voeux",70,70],[31.56,"verif",60,60]] },
 ];
 // Accompagnement : [instant, image, position, titre, précision]
 const ACC = [
-  [39.4, "../../assets/photos/navitravel/hublot.jpg", "50% 45%", "Ton billet d'avion", "à prix réduit"],
-  [41.15, "../../assets/photos/navitravel/arrivee.jpg", "50% 12%", "L'accueil", "à l'aéroport"],
-  [42.5, IMG + "navilease.jpg", "50% 0%", "Ton logement", "on le cherche avec toi"],
-  [44.1, "../../assets/photos/navitravel/passeport.jpg", "50% 50%", "Tes démarches", "administratives, sur place"],
+  [38.05, IMG + "navitravel.jpg", "50% 0%", "", ""],
+  [39.45, "../../assets/photos/navitravel/hublot.jpg", "50% 45%", "Ton billet d'avion", "à prix réduit"],
+  [41.2, "../../assets/photos/navitravel/arrivee.jpg", "50% 12%", "L'accueil", "à l'aéroport"],
+  [42.6, IMG + "navilease.jpg", "50% 0%", "Ton logement", "on le cherche avec toi"],
+  [44.02, "../../assets/photos/navitravel/passeport.jpg", "50% 50%", "Tes démarches", "administratives, sur place"],
 ];
 const LISTE = ["Billet d'avion à prix réduit", "Accueil à l'aéroport", "Recherche de logement", "Démarches administratives", "Carte de séjour"];
 // Sous-titres des réponses : [début, fin, texte]
 const C = [
-  [5.17,6.55,"Commence par Navigoal !"],[6.6,8.0,"Tu crées ton compte gratuitement,"],[8.05,9.85,"et tu compares 103 écoles,"],[9.88,11.5,"avec leur statut officiel."],
-  [14.4,16.65,"Un test d'orientation gratuit peut t'aider,"],[16.7,18.3,"mais il n'est pas obligatoire."],
-  [20.96,22.75,"Tu fais ton devis en francs CFA,"],[22.78,24.15,"et tu repères les bourses"],[24.15,25.5,"annoncées par les écoles."],
-  [27.05,28.05,"Un seul dossier,"],[28.05,29.8,"jusqu'à 10 formations."],[29.95,31.4,"Tu règles les frais de dossier,"],[31.45,32.9,"un conseiller vérifie tout,"],[32.9,34.35,"puis l'envoie aux écoles."],
-  [37.38,39.35,"Non, on peut t'accompagner !"],[39.4,41.1,"Ton billet d'avion à prix réduit,"],[41.15,42.45,"l'accueil à l'aéroport,"],[42.5,43.95,"la recherche de ton logement,"],[44.0,45.95,"et tes démarches administratives sur place."],
-  [48.17,48.78,"Oui !"],[48.82,50.5,"Tu choisis l'accompagnement qu'il te faut,"],[50.5,51.9,"avec un conseiller."],
+  [5.16,6.66,[["Commence", 5.2], ["par", 5.6], ["Navigoal !", 5.78]]],
+  [6.66,8.24,[["Tu", 6.7], ["crées", 6.84], ["ton", 7.06], ["compte", 7.2], ["gratuitement,", 7.5]]],
+  [8.24,10.12,[["et", 8.28], ["tu", 8.42], ["compares", 8.56], ["103", 9.06], ["écoles,", 9.54]]],
+  [10.12,11.56,[["avec", 10.16], ["leur", 10.42], ["statut", 10.54], ["officiel.", 10.88]]],
+  [14.42,16.74,[["Un", 14.46], ["test", 14.58], ["d'orientation", 14.92], ["gratuit", 15.6], ["peut", 16.0], ["t'aider,", 16.18]]],
+  [16.74,18.32,[["mais", 16.78], ["il", 17.12], ["n'est", 17.24], ["pas", 17.38], ["obligatoire.", 17.56]]],
+  [20.99,23.11,[["Tu", 21.03], ["fais", 21.17], ["ton", 21.35], ["devis", 21.51], ["en", 21.97], ["francs", 22.13], ["CFA,", 22.39]]],
+  [23.11,24.25,[["et", 23.15], ["tu", 23.29], ["repères", 23.45], ["les", 23.79], ["bourses", 23.91]]],
+  [24.25,25.55,[["annoncées", 24.29], ["par", 24.67], ["les", 24.83], ["écoles.", 24.97]]],
+  [27.35,28.37,[["Un", 27.39], ["seul", 27.51], ["dossier,", 27.75]]],
+  [28.37,29.97,[["jusqu'à", 28.41], ["10", 28.91], ["formations.", 29.09]]],
+  [29.97,31.57,[["Tu", 30.01], ["règles", 30.19], ["les", 30.49], ["frais", 30.59], ["de", 30.77], ["dossier,", 30.89]]],
+  [31.57,32.99,[["un", 31.61], ["conseiller", 31.71], ["vérifie", 32.19], ["tout,", 32.57]]],
+  [32.99,34.45,[["puis", 33.03], ["l'envoie", 33.39], ["aux", 33.71], ["écoles.", 33.83]]],
+  [37.67,39.49,[["Non,", 37.71], ["on", 38.23], ["peut", 38.35], ["t'accompagner !", 38.53]]],
+  [39.49,41.23,[["Ton", 39.53], ["billet", 39.71], ["d'avion", 39.95], ["à", 40.29], ["prix", 40.37], ["réduit,", 40.59]]],
+  [41.23,42.63,[["l'accueil", 41.27], ["à", 41.63], ["l'aéroport,", 41.71]]],
+  [42.63,44.05,[["la", 42.67], ["recherche", 42.79], ["de", 43.19], ["ton", 43.29], ["logement,", 43.47]]],
+  [44.05,46.17,[["et", 44.09], ["tes", 44.25], ["démarches", 44.39], ["administratives", 44.75], ["sur", 45.47], ["place.", 45.63]]],
+  [48.27,48.87,[["Oui !", 48.31]]],
+  [48.87,50.81,[["Tu", 48.91], ["choisis", 49.05], ["l'accompagnement", 49.39], ["qu'il", 50.01], ["te", 50.23], ["faut,", 50.39]]],
+  [50.81,51.91,[["avec", 50.85], ["un", 51.13], ["conseiller.", 51.23]]],
 ];
 const R = 624 / 390, nb = (x) => x.replace(/ ([!?:])/g, "\u00a0$1");
 let h = "";
 Q.forEach((q, i) => { h += `<div class="s" id="q${i}" style="background:${q.bg}"><div class="rond" style="left:${540+q.x-560}px;top:${i?900:1010}px;width:1120px;height:1120px;background:${q.r}"></div><img class="etu" src="${ETU}" style="left:${-80+q.x}px;bottom:${i?-60:-190}px"><div class="qt anton">${q.l.map(([x,,k,fs]) => `<span style="color:${k?q.c2:q.c}${fs?`;font-size:${fs}px`:""}">${nb(x)}</span>`).join("")}</div></div>`; });
 A.forEach((s, i) => { h += `<div class="s" id="a${i}" style="background:${s.bg}"><div class="rond" style="left:-260px;top:900px;width:1600px;height:1600px;background:${s.bg==="#0b1a4f"?"#1a47f5":"#0b1a4f"};opacity:.55"></div><div class="haut"><span class="num">${s.n}</span><div class="t anton">${s.t}</div><div class="st">${s.st}</div></div><div class="tel"><div class="ecran">${s.v.map((v) => `<img src="${IMG}${v[1]}.jpg">`).join("")}${(s.tap||[]).map(() => `<div class="tap"></div>`).join("")}${s.ring ? `<div class="ring" style="position:absolute;border:7px solid #ffc21f;border-radius:30px;z-index:5"></div>` : ""}${s.ex ? `<div class="ex">Exemple</div>` : ""}</div></div></div>`; });
 h += `<div class="s" id="acc" style="background:#0b1a4f"><div class="rond" style="left:-260px;top:900px;width:1600px;height:1600px;background:#1a47f5;opacity:.55"></div><div class="haut"><span class="num">Étape 4 sur 4</span><div class="t anton">On t'accompagne</div><div class="st">En option, avant et après ton arrivée</div></div>
-${ACC.map((c) => `<div class="carte"><img src="${c[1]}" style="object-position:${c[2]}"><div class="leg"><b class="anton">${c[3]}</b><span>${c[4]}</span></div></div>`).join("")}</div>
+${ACC.map((c) => `<div class="carte"><img src="${c[1]}" style="object-position:${c[2]}">${c[3] ? `<div class="leg"><b class="anton">${c[3]}</b><span>${c[4]}</span></div>` : ""}</div>`).join("")}</div>
 <div class="s" id="lis" style="background:#1a47f5"><div class="haut"><span class="num">En option</span><div class="t anton">On t'accompagne</div><div class="st">Tu choisis avec un conseiller</div></div><div style="position:absolute;left:80px;right:80px;top:500px">${LISTE.map((x) => `<div class="lig"><i>✓</i>${x}</div>`).join("")}</div></div>`;
 h += `<div class="s" id="fin" style="background:#fff"><div class="rond" id="halo" style="left:540px;top:760px;width:10px;height:10px;margin:-5px;background:#eef4ff"></div>
 <img id="logo" src="../../web/public/brand/navigoal-logo.png" style="position:absolute;left:50%;top:500px;width:640px">
@@ -96,14 +113,14 @@ const frais = document.createElement("div"); frais.className = "chip"; frais.sty
 const $ = (id) => document.getElementById(id), voir = (el, on) => { el.style.visibility = on ? "visible" : "hidden"; };
 const mot = (el, u, dy = 90) => { el.style.opacity = clamp(u / .12); el.style.transform = `translateY(${(1 - eb(u / .32)) * dy}px)`; };
 window.render = (t) => {
-  { const on = t >= 37.35 && t < 46.05, el = $("acc"); voir(el, on); if (on) { el.querySelector(".haut").style.opacity = clamp((t - 37.35) / .18);
-    el.querySelectorAll(".carte").forEach((d, j) => { const ta = j ? ACC[j][0] : 38.0, k = eb(p(t, ta, .4)); d.style.visibility = t >= ta ? "inherit" : "hidden"; d.style.transform = `translateY(${(1 - k) * 1100}px) rotate(${(1 - k) * (j % 2 ? 7 : -7)}deg)`; d.querySelector("img").style.transform = `scale(${1 + .03 * Math.max(0, t - ta)})`; d.querySelector("img").style.transformOrigin = "50% 0"; }); } }
-  { const on = t >= 48.12 && t < 52, el = $("lis"); voir(el, on); if (on) el.querySelectorAll(".lig").forEach((d, j) => { const u = t - 48.15 - (4 - j) * .12; mot(d, u, 60); if (j === 4) d.style.background = "#ffc21f"; }); }
+  { const on = t >= 37.63 && t < 46.47, el = $("acc"); voir(el, on); if (on) { el.querySelector(".haut").style.opacity = clamp((t - 37.63) / .18);
+    el.querySelectorAll(".carte").forEach((d, j) => { const ta = ACC[j][0], k = eb(p(t, ta, .4)); d.style.visibility = t >= ta ? "inherit" : "hidden"; d.style.transform = `translateY(${(1 - k) * 1100}px) rotate(${(1 - k) * (j % 2 ? 7 : -7)}deg)`; d.querySelector("img").style.transform = `scale(${1 + .03 * Math.max(0, t - ta)})`; d.querySelector("img").style.transformOrigin = "50% 0"; }); } }
+  { const on = t >= 48.23 && t < 52.13, el = $("lis"); voir(el, on); if (on) el.querySelectorAll(".lig").forEach((d, j) => { const u = t - 48.23 - (4 - j) * .12; mot(d, u, 60); if (j === 4) d.style.background = "#ffc21f"; }); }
   Q.forEach((q, i) => { const el = $("q" + i), on = t >= q.a && t < q.b; voir(el, on); if (!on) return;
     const u = t - q.a, e = i ? eo(u / .4) : 1;
     el.querySelector(".rond").style.transform = `scale(${.55 + .45 * e})`;
     el.querySelector(".etu").style.transform = `translateY(${(1 - e) * 380}px) scale(${1 + .012 * u})`;
-    el.querySelectorAll(".qt span").forEach((s, k) => mot(s, t - q.l[k][1] + (i === 0 && k === 0 ? .4 : .08))); });
+    el.querySelectorAll(".qt span").forEach((s, k) => mot(s, t - q.l[k][1] + (i === 0 && k === 0 ? .4 : .07))); });
   A.forEach((s, i) => { const el = $("a" + i), on = t >= s.a && t < s.b; voir(el, on); if (!on) return;
     const u = t - s.a, k = eo(u / .5);
     el.querySelector(".tel").style.transform = `translateY(${(1 - k) * 900}px)`;
@@ -117,9 +134,9 @@ window.render = (t) => {
     if (s.ex) el.querySelector(".ex").style.opacity = t < 23.25 ? 1 : 0;
     if (s.ring) { const g = el.querySelector(".ring"), [ta, x, y, w, hh] = s.ring, z = eb(p(t, ta, .35)); g.style.left = (x + 8) * R + "px"; g.style.top = (y - 60) * R + "px"; g.style.width = w * R + "px"; g.style.height = hh * R + "px"; g.style.opacity = clamp((t - ta) / .12); g.style.transform = `scale(${1.5 - .5 * z})`; }
   });
-  { const z = eb(p(t, 29.95, .35)); frais.style.opacity = t < 31.3 ? clamp((t - 29.95) / .12) : 1 - p(t, 31.3, .15); frais.style.transform = `translateX(-50%) scale(${.7 + .3 * z})`; }
-  { const f = $("fin"), on = t >= 54; voir(f, on); if (on) { const u = t - 54; $("halo").style.transform = `scale(${eo(u / .7) * 230})`; const z = eb(p(u, .05, .5)); $("logo").style.opacity = clamp((u - .05) / .15); $("logo").style.transform = `translate(-50%,-50%) scale(${.6 + .4 * z})`; mot($("f1"), u - 1.0); const y = eb(p(u, 1.75, .4)); $("f2").style.opacity = clamp((u - 1.75) / .12); $("f2").style.transform = `translateX(-50%) scale(${(.7 + .3 * y) * (u > 2.3 ? 1 + .025 * Math.sin((u - 2.3) * 6) : 1)})`; mot($("f3"), u - 2.2, 50); } }
-  { const c = C.find((c) => t >= c[0] && t < c[1]), el = $("cap"); if (!c) el.innerHTML = ""; else { const m = nb(c[2]).split(" "), tot = m.reduce((n, x) => n + x.length + 1, 0); let n = 0, f = clamp((t - c[0]) / ((c[1] - c[0]) * .94)) * tot; el.innerHTML = "<span>" + m.map((x) => { const on = f >= n && f < n + x.length + 1; n += x.length + 1; return `<i class="${on ? "on" : ""}">${x}</i>`; }).join(" ") + "</span>"; } }
+  { const z = eb(p(t, 30.1, .35)); frais.style.opacity = t < 31.45 ? clamp((t - 30.1) / .12) : 1 - p(t, 31.45, .15); frais.style.transform = `translateX(-50%) scale(${.7 + .3 * z})`; }
+  { const f = $("fin"), on = t >= 54.35; voir(f, on); if (on) { const u = t - 54.35; $("halo").style.transform = `scale(${eo(u / .7) * 230})`; const z = eb(p(u, .05, .5)); $("logo").style.opacity = clamp((u - .05) / .15); $("logo").style.transform = `translate(-50%,-50%) scale(${.6 + .4 * z})`; mot($("f1"), u - 1.07); const y = eb(p(u, 1.75, .4)); $("f2").style.opacity = clamp((u - 1.75) / .12); $("f2").style.transform = `translateX(-50%) scale(${(.7 + .3 * y) * (u > 2.25 ? 1 + .025 * Math.sin((u - 2.25) * 6) : 1)})`; mot($("f3"), u - 2.29, 50); } }
+  { const c = C.find((c) => t >= c[0] && t < c[1]), el = $("cap"); el.innerHTML = !c ? "" : "<span>" + c[2].map(([x, d], j) => `<i class="${t >= d - .03 && (j === c[2].length - 1 || t < c[2][j + 1][1] - .03) ? "on" : ""}">${x}</i>`).join(" ") + "</span>"; }
   $("barre").style.width = t / 61 * 1080 + "px";
 };
 window.render(0);
