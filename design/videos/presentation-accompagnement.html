@@ -11,9 +11,18 @@ html,body{width:1080px;height:1920px;overflow:hidden;background:#0b1a4f;font-fam
 .s{position:absolute;inset:0;overflow:hidden;visibility:hidden}
 .anton{font-family:Anton,sans-serif;text-transform:uppercase;line-height:1.04}
 .rond{position:absolute;border-radius:50%}
-.qt{position:absolute;left:80px;right:90px;top:220px;font-size:142px}
-.qt span{display:block}
-.etu{position:absolute;bottom:0;width:1240px}
+.msg{position:absolute;right:80px;top:330px;transform-origin:100% 0;display:flex;flex-direction:column;align-items:flex-end}
+.qui{display:flex;align-items:center;gap:20px;margin-bottom:22px;font-size:42px;font-weight:800;color:#0b1a4f}
+.qui span{background:#fff;border-radius:999px;padding:8px 28px}
+.qui i{width:92px;height:92px;border-radius:50%;background:#e8590c;display:flex;align-items:center;justify-content:center;border:5px solid #fff}
+.bulle{background:#fff;border-radius:56px 14px 56px 56px;padding:44px 60px 40px;box-shadow:0 50px 100px -30px rgba(0,0,0,.45);min-width:420px}
+.bulle span{display:block;white-space:nowrap}
+.bulle b{display:inline-block;font-weight:400;line-height:1.16}
+.ecrit{position:absolute;left:80px;top:1270px;display:flex;align-items:center;gap:24px}
+.ecrit i{width:112px;height:112px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 20px 40px -14px rgba(0,0,0,.4)}
+.ecrit img{width:74px}
+.ecrit div{background:#fff;border-radius:14px 44px 44px 44px;padding:40px 44px;display:flex;gap:18px;box-shadow:0 20px 40px -14px rgba(0,0,0,.4)}
+.ecrit u{display:block;width:24px;height:24px;border-radius:50%;background:#1a47f5}
 .tel{position:absolute;left:50%;top:500px;width:664px;height:1500px;margin-left:-332px;border-radius:70px;background:#0b1533;padding:20px;box-shadow:0 60px 120px -30px rgba(0,0,0,.6)}
 .ecran{width:100%;height:100%;border-radius:52px;overflow:hidden;background:#f6f8fe;position:relative}
 .ecran img{position:absolute;left:0;top:0;width:100%}
@@ -41,7 +50,7 @@ html,body{width:1080px;height:1920px;overflow:hidden;background:#0b1a4f;font-fam
 <div id="barre"></div>
 <script>
 window.DUREE = 61;
-const IMG = "assets/presentation/", ETU = "../../web/public/images/etudiante.webp";
+const IMG = "assets/presentation/";
 const clamp = (x) => Math.max(0, Math.min(1, x)), p = (t, a, d) => clamp((t - a) / d);
 const eo = (x) => 1 - Math.pow(1 - clamp(x), 3), eio = (x) => { x = clamp(x); return x < .5 ? 4*x*x*x : 1 - Math.pow(-2*x+2, 3)/2; };
 const eb = (x) => { x = clamp(x); const c = 1.5; return 1 + (c+1)*Math.pow(x-1,3) + c*Math.pow(x-1,2); };
@@ -98,7 +107,9 @@ const C = [
 ];
 const R = 624 / 390, nb = (x) => x.replace(/ ([!?:])/g, "\u00a0$1");
 let h = "";
-Q.forEach((q, i) => { h += `<div class="s" id="q${i}" style="background:${q.bg}"><div class="rond" style="left:${540+q.x-560}px;top:${i?900:1010}px;width:1120px;height:1120px;background:${q.r}"></div><img class="etu" src="${ETU}" style="left:${-80+q.x}px;bottom:${i?-60:-190}px"><div class="qt anton">${q.l.map(([x,,k,fs]) => `<span style="color:${k?q.c2:q.c}${fs?`;font-size:${fs}px`:""}">${nb(x)}</span>`).join("")}</div></div>`; });
+Q.forEach((q, i) => { h += `<div class="s" id="q${i}" style="background:${q.bg}"><div class="rond" style="left:-160px;top:1000px;width:1400px;height:1400px;background:${q.r}"></div>
+<div class="msg" style="top:${q.l.length > 5 ? 230 : q.l.length > 3 ? 360 : 440}px"><div class="qui"><span>Toi</span><i><svg viewBox="0 0 24 24" width="50" height="50" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/><path d="M22 10v6"/></svg></i></div><div class="bulle anton">${q.l.map(([x,,k]) => `<span style="color:${k?"#1a47f5":"#0b1a4f"}"><b>${nb(x)}</b></span>`).join("")}</div></div>
+<div class="ecrit" style="top:${q.l.length > 5 ? 1330 : 1230}px"><i><img src="../../web/public/brand/navigoal-mark.png"></i><div><u></u><u></u><u></u></div></div></div>`; });
 A.forEach((s, i) => { h += `<div class="s" id="a${i}" style="background:${s.bg}"><div class="rond" style="left:-260px;top:900px;width:1600px;height:1600px;background:${s.bg==="#0b1a4f"?"#1a47f5":"#0b1a4f"};opacity:.55"></div><div class="haut"><span class="num">${s.n}</span><div class="t anton">${s.t}</div><div class="st">${s.st}</div></div><div class="tel"><div class="ecran">${s.v.map((v) => `<img src="${IMG}${v[1]}.jpg">`).join("")}${(s.tap||[]).map(() => `<div class="tap"></div>`).join("")}${s.ring ? `<div class="ring" style="position:absolute;border:7px solid #ffc21f;border-radius:30px;z-index:5"></div>` : ""}${s.ex ? `<div class="ex">Exemple</div>` : ""}</div></div></div>`; });
 h += `<div class="s" id="acc" style="background:#0b1a4f"><div class="rond" style="left:-260px;top:900px;width:1600px;height:1600px;background:#1a47f5;opacity:.55"></div><div class="haut"><span class="num">Étape 4 sur 4</span><div class="t anton">On t'accompagne</div><div class="st">En option, avant et après ton arrivée</div></div>
 ${ACC.map((c) => `<div class="carte"><img src="${c[1]}" style="object-position:${c[2]}">${c[3] ? `<div class="leg"><b class="anton">${c[3]}</b><span>${c[4]}</span></div>` : ""}</div>`).join("")}</div>
@@ -116,11 +127,14 @@ window.render = (t) => {
   { const on = t >= 37.63 && t < 46.47, el = $("acc"); voir(el, on); if (on) { el.querySelector(".haut").style.opacity = clamp((t - 37.63) / .18);
     el.querySelectorAll(".carte").forEach((d, j) => { const ta = ACC[j][0], k = eb(p(t, ta, .4)); d.style.visibility = t >= ta ? "inherit" : "hidden"; d.style.transform = `translateY(${(1 - k) * 1100}px) rotate(${(1 - k) * (j % 2 ? 7 : -7)}deg)`; d.querySelector("img").style.transform = `scale(${1 + .03 * Math.max(0, t - ta)})`; d.querySelector("img").style.transformOrigin = "50% 0"; }); } }
   { const on = t >= 48.23 && t < 52.13, el = $("lis"); voir(el, on); if (on) el.querySelectorAll(".lig").forEach((d, j) => { const u = t - 48.23 - (4 - j) * .12; mot(d, u, 60); if (j === 4) d.style.background = "#ffc21f"; }); }
+  if (!window.cale && document.fonts.check("20px Anton")) { window.cale = true; // taille du texte : la plus longue ligne tient dans la bulle
+    Q.forEach((q, i) => { const b = $("q" + i).querySelector(".bulle"); b.style.fontSize = "100px"; const w = Math.max(...[...b.querySelectorAll("b")].map((x) => x.offsetWidth)); const fs = Math.min(q.l.length > 5 ? 112 : 138, 78000 / w); b.style.fontSize = fs + "px"; q.fs = fs; }); }
   Q.forEach((q, i) => { const el = $("q" + i), on = t >= q.a && t < q.b; voir(el, on); if (!on) return;
-    const u = t - q.a, e = i ? eo(u / .4) : 1;
-    el.querySelector(".rond").style.transform = `scale(${.55 + .45 * e})`;
-    el.querySelector(".etu").style.transform = `translateY(${(1 - e) * 380}px) scale(${1 + .012 * u})`;
-    el.querySelectorAll(".qt span").forEach((s, k) => mot(s, t - q.l[k][1] + (i === 0 && k === 0 ? .4 : .07))); });
+    const u = t - q.a, e = i ? eb(u / .32) : 1, fs = q.fs || 120;
+    const m = el.querySelector(".msg"); m.style.transform = `scale(${.6 + .4 * e})`; m.style.opacity = i ? clamp(u / .1) : 1;
+    el.querySelectorAll(".bulle span").forEach((s, k) => { const d = t - q.l[k][1] + (i === 0 && k === 0 ? .4 : k === 0 ? .2 : .07); s.style.height = eo(d / .2) * fs * 1.16 + "px"; const b = s.firstChild; b.style.opacity = clamp(d / .12); b.style.transform = `translateY(${(1 - eo(d / .25)) * 40}px)`; });
+    const w = el.querySelector(".ecrit"), v = t - q.l[q.l.length - 1][1] - (i ? 0 : .1), z = eb(v / .3); w.style.opacity = clamp(v / .1); w.style.transform = `translateY(${(1 - z) * 60}px)`;
+    w.querySelectorAll("u").forEach((p, k) => { p.style.transform = `translateY(${-14 * Math.max(0, Math.sin(v * 9 - k * .8))}px)`; }); });
   A.forEach((s, i) => { const el = $("a" + i), on = t >= s.a && t < s.b; voir(el, on); if (!on) return;
     const u = t - s.a, k = eo(u / .5);
     el.querySelector(".tel").style.transform = `translateY(${(1 - k) * 900}px)`;
