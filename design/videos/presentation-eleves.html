@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><title>Navigoal : présentation aux élèves (publicité TikTok)</title>
+<!-- 1080 × 1920, 61 s exactement. Dialogue : une élève pose les questions, Navigoal répond avec les vrais écrans du site
+     (assets/presentation/, base de démonstration). Voix : assets/presentation/voix.mp3. Zone sûre TikTok : rien d'important
+     dans les 150 px du haut, les 400 px du bas et les 130 px de droite en bas. -->
+<style>
+@font-face{font-family:Anton;src:url(../../web/node_modules/@fontsource/anton/files/anton-latin-400-normal.woff2)}
+@font-face{font-family:Jakarta;src:url(../../web/node_modules/@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2);font-weight:200 800}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:1080px;height:1920px;overflow:hidden;background:#0b1a4f;font-family:Jakarta,sans-serif}
+.s{position:absolute;inset:0;overflow:hidden;visibility:hidden}
+.anton{font-family:Anton,sans-serif;text-transform:uppercase;line-height:1.04}
+.rond{position:absolute;border-radius:50%}
+.qt{position:absolute;left:80px;right:90px;top:220px;font-size:142px}
+.qt span{display:block}
+.etu{position:absolute;bottom:0;width:1240px}
+.tel{position:absolute;left:50%;top:500px;width:664px;height:1500px;margin-left:-332px;border-radius:70px;background:#0b1533;padding:20px;box-shadow:0 60px 120px -30px rgba(0,0,0,.6)}
+.ecran{width:100%;height:100%;border-radius:52px;overflow:hidden;background:#f6f8fe;position:relative}
+.ecran img{position:absolute;left:0;top:0;width:100%}
+.haut{position:absolute;left:80px;right:80px;top:180px}
+.num{display:inline-block;border-radius:999px;padding:10px 28px;font-size:34px;font-weight:800;background:#ffc21f;color:#0b1a4f}
+.t{font-size:112px;color:#fff;margin-top:20px;white-space:nowrap}
+.st{font-size:42px;font-weight:700;color:#fff;margin-top:8px}
+#cap{position:absolute;left:60px;right:120px;top:1275px;text-align:center;font-size:58px;font-weight:800;line-height:1.5;z-index:20}
+#cap span{background:#0b1a4f;color:#fff;padding:8px 24px;border-radius:20px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+#cap i{font-style:normal;color:#fff}
+#cap i.on{color:#ffc21f}
+.tap{position:absolute;width:110px;height:110px;margin:-55px;border-radius:50%;background:rgba(255,194,31,.55);border:6px solid #ffc21f;opacity:0;z-index:5}
+.chip{position:absolute;left:50%;z-index:15;border-radius:28px;background:#ffc21f;color:#0b1a4f;font-weight:800;text-align:center;white-space:nowrap;box-shadow:0 24px 60px -16px rgba(0,0,0,.45)}
+.ex{position:absolute;right:24px;top:24px;z-index:6;border-radius:999px;background:rgba(11,26,79,.85);color:#fff;font-size:24px;font-weight:700;padding:8px 20px}
+#barre{position:absolute;left:0;top:0;height:12px;background:#ffc21f;z-index:30}
+</style></head><body>
+<div id="scenes"></div>
+<div id="cap"></div>
+<div id="barre"></div>
+<script>
+window.DUREE = 61;
+const IMG = "assets/presentation/", ETU = "../../web/public/images/etudiante.webp";
+const clamp = (x) => Math.max(0, Math.min(1, x)), p = (t, a, d) => clamp((t - a) / d);
+const eo = (x) => 1 - Math.pow(1 - clamp(x), 3), eio = (x) => { x = clamp(x); return x < .5 ? 4*x*x*x : 1 - Math.pow(-2*x+2, 3)/2; };
+const eb = (x) => { x = clamp(x); const c = 1.5; return 1 + (c+1)*Math.pow(x-1,3) + c*Math.pow(x-1,2); };
+// Questions de l'élève : lignes [texte, instant où elle le dit]
+const Q = [
+  { a: 0, b: 4.6, bg: "#1a47f5", r: "#ffc21f", c: "#fff", c2: "#ffc21f", x: 0, l: [["Je veux étudier", 0], ["au Maroc", .55], ["après le bac…", 1.0], ["Par où", 2.4, 1], ["commencer ?", 3.1, 1]] },
+  { a: 12.68, b: 15.18, bg: "#ffc21f", r: "#1a47f5", c: "#0b1a4f", c2: "#1a47f5", x: 60, l: [["Comment choisir", 12.7], ["une école", 13.7], ["sérieuse ?", 14.1, 1]] },
+  { a: 19.68, b: 22.04, bg: "#0b1a4f", r: "#1a47f5", c: "#fff", c2: "#ffc21f", x: -60, l: [["D'accord, mais", 19.7], ["ça coûte", 20.75], ["combien ?", 21.3, 1]] },
+  { a: 30.24, b: 31.98, bg: "#1a47f5", r: "#ffc21f", c: "#fff", c2: "#ffc21f", x: 60, l: [["Et s'il me faut", 30.26], ["une bourse ?", 31.05, 1]] },
+  { a: 35.8, b: 38.68, bg: "#ffc21f", r: "#1a47f5", c: "#0b1a4f", c2: "#1a47f5", x: -40, l: [["OK, ça me plaît !", 35.8], ["Et pour", 37.45], ["candidater ?", 37.75, 1]] },
+  { a: 48.02, b: 50.12, bg: "#0b1a4f", r: "#1a47f5", c: "#fff", c2: "#ffc21f", x: 40, l: [["Et je suis", 48.05], ["les réponses", 48.6], ["sur mon téléphone ?", 49.1, 1, 112]] },
+  { a: 54.0, b: 56.0, bg: "#1a47f5", r: "#ffc21f", c: "#fff", c2: "#ffc21f", x: 0, l: [["Allez, je", 54.02], ["commence", 54.55], ["par le test !", 55.0, 1]] },
+];
+// Réponses : vues = [instant, image, défilement de départ, défilement d'arrivée, début, durée] (défilement en px de site, 390 de large)
+const A = [
+  { a: 4.6, b: 12.68, bg: "#0b1a4f", n: 1, t: "Fais le test", st: "10 questions, gratuit", v: [[4.6,"q0",130,130],[6.55,"q0s",130,130],[7.2,"q1",130,130],[7.95,"q1s",130,130],[8.5,"q2",130,130],[9.2,"q2s",130,130],[9.7,"q3s",130,130],[10.45,"profil",250,1700,10.7,1.8]], tap: [[6.45,279,425],[7.85,279,455],[9.1,111,425]] },
+  { a: 15.18, b: 19.68, bg: "#1a47f5", n: 2, t: "Compare 103 écoles", st: "Le statut officiel de chacune", v: [[15.18,"ecoles",110,1150,15.6,1.6],[17.5,"ecole",60,60]], ring: [17.95,0,288,148,44] },
+  { a: 22.04, b: 30.24, bg: "#1a47f5", n: 3, t: "Calcule ton budget", st: "Un devis détaillé, en francs CFA", v: [[22.04,"devis",330,330],[23.6,"devis",330,1120,23.7,1.0]] , ex: 1 },
+  { a: 31.98, b: 35.8, bg: "#0b1a4f", n: 4, t: "Repère les bourses", st: "Annoncées par les écoles", v: [[31.98,"bourses",520,1700,32.6,2.6]] },
+  { a: 38.68, b: 48.02, bg: "#1a47f5", n: 5, t: "Envoie ton dossier", st: "Un seul dossier pour 10 vœux au plus", v: [[38.68,"voeux",70,70],[41.35,"dossier",70,70],[45.2,"verif",60,60]] },
+  { a: 50.12, b: 54.0, bg: "#1a47f5", n: 6, t: "Choisis ton école", st: "Toutes les réponses au même endroit", v: [[50.12,"reponses",330,330],[51.0,"reponses",330,1560,51.0,1.5]], ex: 1 },
+];
+// Sous-titres des réponses : [début, fin, texte]
+const C = [
+  [4.64,6.0,"Commence par Navigoal !"],[6.0,7.95,"Tu crées ton compte, c'est gratuit,"],[7.95,9.65,"et tu fais le test d'orientation."],[9.7,10.75,"10 questions,"],[10.75,12.62,"et tu découvres les métiers qui te ressemblent."],
+  [15.2,16.8,"Tu compares 103 écoles,"],[16.8,18.0,"avec leur statut officiel"],[18.0,19.6,"affiché sur chaque fiche."],
+  [22.05,24.3,"Tu fais ton devis en francs CFA :"],[24.35,25.95,"scolarité, logement,"],[25.95,27.4,"vie quotidienne, voyage."],[27.4,28.8,"Tout est détaillé,"],[28.85,30.2,"et tu peux le montrer à tes parents."],
+  [32.0,33.75,"Les bourses et réductions annoncées"],[33.75,35.75,"par les écoles sont réunies au même endroit."],
+  [38.7,40.2,"Tu ajoutes jusqu'à 10 formations"],[40.2,41.3,"à ta liste de vœux,"],[41.3,43.65,"et tu déposes ton dossier une seule fois."],[43.75,45.2,"Tu règles les frais de dossier,"],[45.2,46.65,"un conseiller vérifie tout,"],[46.65,47.95,"puis l'envoie aux écoles."],
+  [50.14,51.15,"Exactement !"],[51.2,52.8,"Et si plusieurs écoles t'acceptent,"],[52.8,53.95,"c'est toi qui choisis !"],
+];
+const R = 624 / 390, nb = (x) => x.replace(/ ([!?:])/g, "\u00a0$1");
+let h = "";
+Q.forEach((q, i) => { h += `<div class="s" id="q${i}" style="background:${q.bg}"><div class="rond" style="left:${540+q.x-560}px;top:${i?900:1010}px;width:1120px;height:1120px;background:${q.r}"></div><img class="etu" src="${ETU}" style="left:${-80+q.x}px;bottom:${i?-60:-190}px"><div class="qt anton">${q.l.map(([x,,k,fs]) => `<span style="color:${k?q.c2:q.c}${fs?`;font-size:${fs}px`:""}">${nb(x)}</span>`).join("")}</div></div>`; });
+A.forEach((s, i) => { h += `<div class="s" id="a${i}" style="background:${s.bg}"><div class="rond" style="left:-260px;top:900px;width:1600px;height:1600px;background:${s.bg==="#0b1a4f"?"#1a47f5":"#0b1a4f"};opacity:.55"></div><div class="haut"><span class="num">Étape ${s.n} sur 6</span><div class="t anton">${s.t}</div><div class="st">${s.st}</div></div><div class="tel"><div class="ecran">${s.v.map((v) => `<img src="${IMG}${v[1]}.jpg">`).join("")}${(s.tap||[]).map(() => `<div class="tap"></div>`).join("")}${s.ring ? `<div class="ring" style="position:absolute;border:7px solid #ffc21f;border-radius:30px;z-index:5"></div>` : ""}${s.ex ? `<div class="ex">Exemple</div>` : ""}</div></div></div>`; });
+h += `<div class="s" id="fin" style="background:#fff"><div class="rond" id="halo" style="left:540px;top:760px;width:10px;height:10px;margin:-5px;background:#eef4ff"></div>
+<img id="logo" src="../../web/public/brand/navigoal-logo.png" style="position:absolute;left:50%;top:500px;width:640px">
+<div id="f1" class="anton" style="position:absolute;left:0;right:0;top:850px;text-align:center;font-size:170px;color:#1a47f5">Trouve ta voie</div>
+<div id="f2" style="position:absolute;left:50%;top:1085px;border-radius:999px;background:#ffc21f;color:#0b1a4f;font-size:52px;font-weight:800;padding:30px 60px;white-space:nowrap">Fais le test gratuit</div>
+<div id="f3" style="position:absolute;left:0;right:0;top:1265px;text-align:center;font-size:72px;font-weight:800;color:#0b1a4f">navigoal.net</div></div>`;
+document.getElementById("scenes").innerHTML = h;
+const frais = document.createElement("div"); frais.className = "chip"; frais.style.cssText = "top:1010px;padding:22px 40px;font-size:46px;line-height:1.25"; frais.innerHTML = `Frais de dossier : 25 000 F CFA<br><span style="font-size:32px;font-weight:700">une fois par année scolaire, non remboursables</span>`; document.getElementById("a4").appendChild(frais);
+const $ = (id) => document.getElementById(id), voir = (el, on) => { el.style.visibility = on ? "visible" : "hidden"; };
+const mot = (el, u, dy = 90) => { el.style.opacity = clamp(u / .12); el.style.transform = `translateY(${(1 - eb(u / .32)) * dy}px)`; };
+window.render = (t) => {
+  Q.forEach((q, i) => { const el = $("q" + i), on = t >= q.a && t < q.b; voir(el, on); if (!on) return;
+    const u = t - q.a, e = i ? eo(u / .4) : 1;
+    el.querySelector(".rond").style.transform = `scale(${.55 + .45 * e})`;
+    el.querySelector(".etu").style.transform = `translateY(${(1 - e) * 380}px) scale(${1 + .012 * u})`;
+    el.querySelectorAll(".qt span").forEach((s, k) => mot(s, t - q.l[k][1] + (i === 0 && k === 0 ? .4 : .08))); });
+  A.forEach((s, i) => { const el = $("a" + i), on = t >= s.a && t < s.b; voir(el, on); if (!on) return;
+    const u = t - s.a, k = eo(u / .5);
+    el.querySelector(".tel").style.transform = `translateY(${(1 - k) * 900}px)`;
+    el.querySelector(".haut").style.opacity = clamp(u / .18); el.querySelector(".haut").style.transform = `translateY(${(1 - eo(u / .35)) * -60}px)`;
+    let cur = 0; s.v.forEach((v, j) => { if (t >= v[0]) cur = j; });
+    el.querySelectorAll(".ecran > img").forEach((im, j) => { const v = s.v[j]; im.style.visibility = j === cur ? "inherit" : "hidden"; if (j !== cur) return;
+      const y = v[4] ? v[2] + (v[3] - v[2]) * eio(p(t, v[4], v[5])) : v[2];
+      const neuf = j && s.v[j-1][1].replace("s","") !== v[1].replace("s","") ? 1 - eo(p(t, v[0], .28)) : 0;
+      im.style.transform = `translate(${neuf * 624}px,${-y * R}px)`; });
+    el.querySelectorAll(".tap").forEach((d, j) => { const [ta, x, y] = s.tap[j], w = t - ta; d.style.left = x * R + "px"; d.style.top = (y - 130) * R + "px"; d.style.opacity = w > -.3 && w < .35 ? (w < 0 ? clamp((w + .3) / .15) : 1 - w / .35) : 0; d.style.transform = `scale(${w < 0 ? 1 - .3 * clamp((w + .3) / .3) : .7 + w * 2.2})`; });
+    if (s.ring) { const g = el.querySelector(".ring"), [ta, x, y, w, hh] = s.ring, z = eb(p(t, ta, .35)); g.style.left = (x + 8) * R + "px"; g.style.top = (y - 60) * R + "px"; g.style.width = w * R + "px"; g.style.height = hh * R + "px"; g.style.opacity = clamp((t - ta) / .12); g.style.transform = `scale(${1.5 - .5 * z})`; }
+  });
+  { const z = eb(p(t, 43.75, .35)); frais.style.opacity = t < 45.15 ? clamp((t - 43.75) / .12) : 1 - p(t, 45.15, .15); frais.style.transform = `translateX(-50%) scale(${.7 + .3 * z})`; }
+  { const f = $("fin"), on = t >= 56; voir(f, on); if (on) { const u = t - 56; $("halo").style.transform = `scale(${eo(u / .7) * 230})`; const z = eb(p(u, .05, .5)); $("logo").style.opacity = clamp((u - .05) / .15); $("logo").style.transform = `translate(-50%,-50%) scale(${.6 + .4 * z})`; mot($("f1"), u - 1.0); const y = eb(p(u, 1.75, .4)); $("f2").style.opacity = clamp((u - 1.75) / .12); $("f2").style.transform = `translateX(-50%) scale(${(.7 + .3 * y) * (u > 2.3 ? 1 + .025 * Math.sin((u - 2.3) * 6) : 1)})`; mot($("f3"), u - 2.2, 50); } }
+  { const c = C.find((c) => t >= c[0] && t < c[1]), el = $("cap"); if (!c) el.innerHTML = ""; else { const m = nb(c[2]).split(" "), tot = m.reduce((n, x) => n + x.length + 1, 0); let n = 0, f = clamp((t - c[0]) / ((c[1] - c[0]) * .94)) * tot; el.innerHTML = "<span>" + m.map((x) => { const on = f >= n && f < n + x.length + 1; n += x.length + 1; return `<i class="${on ? "on" : ""}">${x}</i>`; }).join(" ") + "</span>"; } }
+  $("barre").style.width = t / 61 * 1080 + "px";
+};
+window.render(0);
+</script></body></html>
