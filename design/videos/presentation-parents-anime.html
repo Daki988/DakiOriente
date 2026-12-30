@@ -49,6 +49,8 @@ svg{display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:ro
 .stk{position:absolute;z-index:12;background:#ffc21f;color:#0b1a4f;border-radius:28px;padding:20px 34px;font-size:48px;font-weight:800;box-shadow:0 30px 60px -20px rgba(0,0,0,.5);white-space:nowrap;display:flex;align-items:center;gap:18px;line-height:1.1}
 .stk svg{width:54px;height:54px}.stk.b{background:#fff}.stk .anton{font-size:104px;line-height:1.05}
 .arc{position:absolute;left:-560px;top:1225px;width:2200px;height:2200px;border-radius:50%;box-shadow:0 -30px 80px -10px rgba(0,0,0,.35)}
+/* Chromium déforme parfois le bas de ce très grand cercle : un rectangle plein le double sous la courbe. */
+.arc{height:1100px;border-radius:1100px 1100px 0 0}.arc::after{content:"";position:absolute;left:556px;width:1088px;top:144px;height:620px;background:inherit}
 #cap{position:absolute;left:70px;right:70px;top:1330px;height:170px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:64px;font-weight:800;line-height:1.22;letter-spacing:-.02em;color:#fff;z-index:20;text-wrap:balance}
 #cap i{font-style:normal}#cap i.on{color:#ffc21f}
 .tap{position:absolute;z-index:11;width:110px;height:110px;margin:-55px;border-radius:50%;border:7px solid #fff;background:rgba(11,26,79,.28);box-shadow:0 0 0 3px rgba(11,26,79,.35)}
