@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><title>Navigoal : test facultatif et accompagnement, version animée (publicité TikTok)</title>
+<!-- 1080 × 1920, 61 s exactement, 60 i/s. Même voix que presentation-accompagnement.html (instants : mots-accompagnement.json).
+     Écrans redessinés d'après le site pour être lisibles sur téléphone ; montants du devis = devis réel du 27/12/2026.
+     Sous-titres remontés au-dessus des 400 px du bas, masqués par l'interface de TikTok. -->
+<style>
+@font-face{font-family:Anton;src:url(../../web/node_modules/@fontsource/anton/files/anton-latin-400-normal.woff2)}
+@font-face{font-family:Jakarta;src:url(../../web/node_modules/@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2);font-weight:200 800}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:1080px;height:1920px;overflow:hidden;background:#1a47f5;font-family:Jakarta,sans-serif;color:#0b1a4f}
+.s,.an{position:absolute;inset:0;overflow:hidden;visibility:hidden}
+.anton{font-family:Anton,sans-serif;text-transform:uppercase;font-weight:400}
+svg{display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.disque{position:absolute;left:-40px;top:905px;width:1160px;height:1160px;border-radius:50%}
+.etu{position:absolute;left:0;bottom:0;transform-origin:50% 100%}
+.txt{position:absolute;left:76px;top:165px}
+.txt div{overflow:hidden;white-space:nowrap;line-height:1.12;padding:.1em .06em 0 0;margin-top:-.02em}
+.txt b,.titre b{display:inline-block;font-weight:400;margin-right:.22em;line-height:1.12}
+.tag{position:absolute;display:flex;align-items:center;gap:18px;background:#fff;border-radius:24px;padding:18px 28px 18px 18px;font-size:42px;font-weight:800;white-space:nowrap;box-shadow:0 26px 60px -18px rgba(0,0,0,.45)}
+.ic{flex:none;display:flex;align-items:center;justify-content:center;border-radius:16px;width:64px;height:64px;color:#fff;background:#1a47f5}
+.ic svg{width:60%;height:60%}
+.etape{position:absolute;left:0;right:0;top:135px;display:flex;justify-content:center}
+.etape div{background:#ffc21f;border-radius:99px;padding:10px 32px;font-size:38px;font-weight:800;display:flex;align-items:center;gap:20px}
+.etape u{width:13px;height:13px;border-radius:9px;background:#0b1a4f;opacity:.35;display:inline-block;margin-right:9px}
+.etape u.on{width:38px;opacity:1}.etape u.ok{opacity:1}
+.titre{position:absolute;left:0;right:0;top:212px;text-align:center;font-size:122px;color:#fff;white-space:nowrap;overflow:hidden;height:172px;line-height:1.24}
+.titre b:last-child{margin-right:0}
+.telp{position:absolute;left:0;top:0;width:1080px;height:1920px;perspective:2200px}
+.tel{position:absolute;left:165px;top:385px;width:750px;height:1500px;border-radius:112px;background:#05070f;border:4px solid #8c95ad;padding:18px;box-shadow:0 50px 120px -20px rgba(0,0,0,.55)}
+.ecr{position:relative;width:100%;height:100%;border-radius:92px;overflow:hidden;background:#f1f4fd}
+.stat{position:absolute;left:0;right:0;top:0;height:92px;z-index:9;font-size:30px;font-weight:800;padding:26px 52px 0 70px;background:#f1f4fd;display:flex;justify-content:space-between}
+.stat i{position:absolute;left:50%;top:18px;width:204px;height:58px;margin-left:-102px;border-radius:40px;background:#000}
+.stat em{width:46px;height:24px;border:4px solid #0b1a4f;border-radius:8px;margin-top:8px;background:linear-gradient(90deg,#0b1a4f 75%,transparent 75%)}
+.ec{position:absolute;inset:0;background:#f1f4fd;padding:112px 32px 0}
+.ec h2{font-size:46px;font-weight:800;letter-spacing:-.02em}
+.ec h3{font-size:28px;font-weight:600;color:#5f6886;margin:4px 0 20px}
+.bl{background:#fff;border-radius:34px;padding:28px;box-shadow:0 14px 40px -20px rgba(11,26,79,.3);margin-bottom:18px;position:relative}
+.ch{font-size:27px;font-weight:700;color:#5f6886;margin-bottom:8px}
+.in{display:flex;align-items:center;gap:18px;height:80px;border:3px solid #e1e6f5;border-radius:22px;padding:0 24px;font-size:33px;font-weight:700;margin-bottom:18px}
+.in svg{width:32px;height:32px;color:#8a93b0}.in .d{margin-left:auto}
+.btn{position:relative;height:88px;border-radius:24px;overflow:hidden;background:#1a47f5;color:#fff;font-size:34px;font-weight:800;display:flex;align-items:center;justify-content:center}
+.btn>span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:14px;background:#12a150}
+.btn svg{width:36px;height:36px;stroke-width:3}
+.lg{display:flex;align-items:center;gap:22px;background:#fff;border-radius:28px;padding:17px 24px 17px 18px;margin-bottom:14px;font-size:35px;font-weight:700;position:relative;box-shadow:0 10px 30px -18px rgba(11,26,79,.35)}
+.lg small{display:block;font-size:26px;color:#5f6886;font-weight:600}.lg .d{margin-left:auto;font-weight:800;white-space:nowrap}
+.v{background:#e2f7ea;color:#0b7a3d;border-radius:14px;padding:6px 16px;font-size:28px}
+.g{color:#0b7a3d}
+.hl{position:absolute;inset:-3px;border:7px solid #ffc21f;border-radius:inherit}
+.stk{position:absolute;z-index:12;background:#ffc21f;color:#0b1a4f;border-radius:28px;padding:20px 34px;font-size:48px;font-weight:800;box-shadow:0 30px 60px -20px rgba(0,0,0,.5);white-space:nowrap;display:flex;align-items:center;gap:18px;line-height:1.1}
+.stk svg{width:54px;height:54px}.stk.b{background:#fff}.stk .anton{font-size:104px;line-height:1.05}
+.arc{position:absolute;left:-560px;top:1225px;width:2200px;height:2200px;border-radius:50%;box-shadow:0 -30px 80px -10px rgba(0,0,0,.35)}
+#cap{position:absolute;left:70px;right:70px;top:1330px;height:170px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:64px;font-weight:800;line-height:1.22;letter-spacing:-.02em;color:#fff;z-index:20}
+#cap i{font-style:normal}#cap i.on{color:#ffc21f}
+.tap{position:absolute;z-index:11;width:110px;height:110px;margin:-55px;border-radius:50%;border:7px solid #fff;background:rgba(11,26,79,.28);box-shadow:0 0 0 3px rgba(11,26,79,.35)}
+.ex{position:absolute;right:26px;top:22px;border-radius:14px;background:#3856c9;color:#fff;font-size:25px;font-weight:700;padding:6px 18px}
+.ph{border-radius:24px;object-fit:cover;display:block;width:100%}
+.tog{margin-left:auto;flex:none;width:92px;height:54px;border-radius:40px;background:#d5daea;position:relative;overflow:hidden}
+.tog span{position:absolute;inset:0;background:#12a150}.tog u{position:absolute;left:6px;top:6px;width:42px;height:42px;border-radius:50%;background:#fff}
+#barre{position:absolute;left:0;top:0;height:10px;background:#ffc21f;z-index:30}
+</style><script src="assets/presentation/icones.js"></script></head><body>
+<div id="sc" style="position:absolute;inset:0;isolation:isolate"></div><div id="cap"></div><div id="barre"></div>
+<script>
+window.DUREE = 61;
+const B = "#1a47f5", N = "#0b1a4f", J = "#ffc21f", W = "../../web/public/", P = "../../assets/";
+const cl = (x) => Math.max(0, Math.min(1, x)), eo = (x) => 1 - Math.pow(1 - cl(x), 3.4), eio = (x) => { x = cl(x); return x < .5 ? 4*x*x*x : 1 - Math.pow(-2*x+2, 3)/2; };
+const eb = (x) => { x = cl(x); const c = 1.7; return x === 0 ? 0 : 1 + (c+1)*Math.pow(x-1,3) + c*Math.pow(x-1,2); };
+const ic = (n, st = "") => `<svg viewBox="0 0 24 24" style="${st}">${ICONES[n]}</svg>`;
+const ico = (n, c = B, t = 64) => `<span class="ic" style="background:${c};width:${t}px;height:${t}px">${ic(n)}</span>`;
+const nb = (x) => x.replace(/ ([!?:])/g, "\u00a0$1");
+// ——— Questions : phases de lignes, chaque mot [texte, instant, couleur vive] ; étiquettes [icône, texte, x, y, rotation, instant]
+const Q = (a, bg, r, ph, tags) => ({ q: 1, a, bg, r, ph, tags });
+const fonce = (bg) => bg === J ? [N, B] : ["#fff", J];
+// ——— Réponses : étape, titres [texte, instant], écrans [instant, html], autocollants
+const R = (o) => o;
+const etapes = (n, k = 4) => n ? `Étape ${n} sur ${k}<span>${[1,2,3,4].map((i) => `<u class="${i === n ? "on" : i < n ? "ok" : ""}"></u>`).join("")}</span>` : "";
+const champ = (l, i, a, d, txt) => `<div class="ch">${l}</div><div class="in">${ic(i)}<span data-tape="${a},${d}">${txt}</span></div>`;
+const btn = (l, t, ok) => `<div class="btn">${l}<span data-fondu="${t}">${ic("check")}${ok}</span></div>`;
+const stk = (t, x, y, rot, h, c = "") => `<div class="stk ${c}" data-pop="${t}" data-rot="${rot}" style="left:${x}px;top:${y}px">${h}</div>`;
+const tap = (t, x, y) => `<div class="tap" data-tap="${t}" style="left:${x}px;top:${y}px"></div>`;
+const ecole = (sig, nom, v, logo, photo, hl) => `<div class="bl" style="padding:0 0 22px"><img class="ph" style="height:225px;border-radius:34px 34px 0 0" src="${P}photos/ma/${photo}"><img src="${P}logos/ma/${logo}" style="position:absolute;left:26px;top:172px;width:92px;height:92px;object-fit:contain;background:#fff;border-radius:20px;padding:8px;box-shadow:0 8px 20px -8px rgba(0,0,0,.3)"><div style="padding:46px 28px 0"><b style="font-size:40px">${sig}</b><div style="font-size:26px;color:#5f6886;font-weight:600;white-space:nowrap;overflow:hidden">${nom} · ${v}</div><span class="v" style="display:inline-flex;align-items:center;gap:10px;margin-top:12px;position:relative;font-weight:800">${ic("shield-check","width:30px;height:30px")}Reconnu par l'État<i class="hl" data-fondu="${hl}" style="inset:-7px;border-radius:20px"></i></span></div></div>`;
+const choix = (img, t, k, tt) => `<div style="border:3px solid #e1e6f5;border-radius:26px;overflow:hidden;position:relative;background:#fff"><img src="${W}images/orientation/${img}.webp" style="width:100%;height:175px;object-fit:cover;display:block"><div style="padding:14px 18px 16px;font-size:27px;font-weight:700;line-height:1.2;height:92px">${t}</div>${k ? `<i class="hl" data-fondu="${tt}" style="border-color:${B};inset:0"></i>` : ""}</div>`;
+const quest = (n, q, c) => `<h2 style="margin-bottom:18px">Test d'orientation</h2><div class="bl"><div style="display:flex;justify-content:space-between;font-size:27px;font-weight:700"><span>Question ${n} sur 10</span><span style="color:#5f6886">${n - 1} réponse${n > 2 ? "s" : ""}</span></div><div style="display:flex;gap:8px;margin:14px 0 20px">${Array.from({ length: 10 }, (_, i) => `<u style="flex:1;height:12px;border-radius:9px;background:${i < n ? B : "#dfe5f8"}"></u>`).join("")}</div><b style="font-size:33px">${q}</b><div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:18px">${c}</div></div>`;
+const metier = (i, n, d, t) => `<div class="lg" data-glisse="${t}">${ico(i, B, 70)}<span>${n}<small>${d}</small></span></div>`;
+const poste = (i, c, n, m, t) => `<div class="lg" style="padding:13px 24px 13px 16px;margin-bottom:12px" data-glisse="${t}">${ico(i, c, 62)}${n}<span class="d">${m} F</span></div>`;
+const bourse = (id, n, v, d, p, t) => `<div class="lg" style="padding:24px" data-glisse="${t}"><img src="${P}logos/ma/${id}" style="width:92px;height:92px;object-fit:contain;border-radius:20px;background:${N}"><span>${n} <small style="display:inline">${v}</small><small>${d}</small></span><span class="d v" style="position:absolute;right:22px;top:20px">${p}</span><i class="hl" data-hl="24.3,25.6"></i></div>`;
+const piece = (i, n, t) => `<div class="lg" style="padding:22px">${ico(i, J, 70)}<span style="font-size:33px;white-space:nowrap">${n}</span><span class="d btn" style="width:190px;height:62px;border-radius:18px;font-size:27px">Déposer<span data-fondu="${t}" style="gap:8px">${ic("check","width:28px;height:28px")}Déposé</span></span></div>`;
+const voeu = (n, e, t) => `<div class="lg" data-glisse="${t}">${ico("graduation-cap", B, 70)}<span>${n}<small>${e} · Maroc</small></span><span class="d g">${ic("check","width:42px;height:42px;stroke-width:3")}</span></div>`;
+const coche = (n, t, i = "") => `<div class="lg" style="padding:22px 24px">${i ? ico(i, B, 66) : ""}${n}<span class="d" data-pop="${t}" style="width:56px;height:56px;border-radius:50%;background:#12a150;color:#fff;display:flex;align-items:center;justify-content:center">${ic("check","width:34px;height:34px;stroke-width:3.4")}</span></div>`;
+const bascule = (i, n, t, hl) => `<div class="lg" style="padding:19px 24px 19px 20px">${ico(i, B, 68)}${n}<span class="tog"><span data-fondu="${t}"></span><u data-tog="${t}"></u></span>${hl ? `<i class="hl" data-fondu="${hl}"></i>` : ""}</div>`;
+const S = [
+Q(0, B, J, [{ l: [[["Je", -1], ["veux", -1]], [["étudier", -1]], [["au", .74, 1], ["Maroc", .9, 1]], [["après", 1.26], ["le", 1.5], ["bac…", 1.68]]] }, { t: 2.42, l: [[["Et", 2.5], ["je", 2.68], ["ne", 2.82]], [["sais", 2.92], ["même", 3.24]], [["pas", 3.5], ["par", 3.7, 1], ["où", 3.86, 1]], [["commencer ?", 4.0, 1]]] }],
+  [["map-pin", "Maroc", 760, 985, 7, 1.0, 2.4], ["graduation-cap", "Bac", 60, 1010, -6, 1.75, 2.4], ["school", "Quelle école ?", 40, 960, -6, 2.8], ["wallet", "Quel budget ?", 700, 1050, 7, 3.2], ["gift", "Une bourse ?", 36, 1330, 4, 3.55], ["file-text", "Quel dossier ?", 690, 1310, -6, 3.95]]),
+R({ a: 4.78, bg: N, arc: B, n: 1, tit: [["Crée ton compte", 6.55, 8.2], ["Compare 103 écoles", 8.2]],
+  ec: [[0, `<div><img data-pop="5.05" src="${W}brand/navigoal-logo.png" style="position:absolute;left:125px;top:215px;width:464px"></div>`],
+  [6.5, `<h2>Crée ton compte</h2><h3>Ton espace pour trouver ta voie</h3><div class="bl">${champ("Prénom", "user", 6.8, .3, "Aïcha")}${champ("E-mail", "mail", 7.1, .4, "aicha@exemple.com")}${champ("Mot de passe", "lock", 7.45, .2, "••••••••••")}${btn("Créer mon compte", 7.82, "Compte créé")}</div>${tap(7.7, 360, 735)}`],
+  [8.16, `<div data-defile="8.6,1.3,0,-560"><h2>Écoles privées reconnues</h2><h3>103 établissements au Maroc</h3>${ecole("ISMAGI", "Management et informatique", "Rabat", "ma-ismagi.png", "ma-ismagi-1-640.webp", 10.6)}${ecole("SUP'RH", "Management et RH", "Casablanca", "ma-suprh.png", "ma-suprh-1-640.webp", 10.55)}${ecole("HEEC", "Commerce et ingénierie", "Marrakech", "ma-heec.png", "ma-heec-1-640.webp", 10.85)}</div>`]],
+  st: stk(7.5, 700, 1075, -7, "Gratuit") .replace("data-pop", 'data-fin="8.16" data-pop') + stk(9.1, 770, 440, 7, `<span style="text-align:center"><span class="anton" data-compte="9.1,.5,60,103" style="display:block">103</span><span style="font-size:38px">écoles</span></span>`),
+  cap: [["Commence par Navigoal !", 1, 0, 3], ["Tu crées ton compte gratuitement,", 1, 3, 8], ["et tu compares 103 écoles,", 1, 8, 14], ["avec leur statut officiel.", 1, 14, 18]] }),
+Q(11.62, J, B, [{ l: [[["Et", 11.98], ["si", 12.38]], [["j'hésite", 12.6]], [["sur", 13.0], ["ma", 13.18]], [["filière ?", 13.32, 1]]] }], [["code", "Informatique ?", 34, 985, -6, 12.55], ["briefcase", "Gestion ?", 740, 1040, 7, 12.95], ["stethoscope", "Santé ?", 40, 1330, 5, 13.35]]),
+R({ a: 14.02, bg: B, arc: N, n: 0, lib: "Facultatif", tit: [["Un test, si tu veux", 14.45]],
+  ec: [[0, quest(1, "Quelle activité préfères-tu ?", choix("9429550", "Travailler en équipe sur des projets", 0) + choix("11679118", "Résoudre des problèmes techniques", 1, 15.32) + choix("3880749", "Exprimer ma créativité") + choix("19915770", "Organiser des activités")) + tap(15.2, 530, 420)],
+  [15.62, quest(3, "Quelle matière t'attire le plus ?", choix("6238297", "Mathématiques", 1, 16.4) + choix("3938022", "Sciences de la vie, physique-chimie") + choix("31245740", "Français, langues, philosophie") + choix("7173026", "Économie, gestion")) + tap(16.28, 195, 420)],
+  [16.7, `<h3 style="margin:0">Ton profil dominant</h3><h2 style="margin-bottom:20px">Analyste / Organisateur</h2>${metier("code", "Data analyst", "Informatique et données", 16.9)}${metier("cpu", "Ingénieur logiciel", "Informatique", 17.02)}${metier("landmark", "Statisticien, économiste", "Chiffres et analyse", 17.14)}${metier("coins", "Comptable", "Gestion", 17.26)}`]],
+  st: stk(14.95, 745, 1010, 6, `<span style="text-align:center"><span class="anton" style="display:block">10</span><span style="font-size:38px">questions</span></span>`).replace("data-pop", 'data-fin="16.7" data-pop') + stk(17.35, 430, 1085, -4, "Pas obligatoire"),
+  cap: [["Un test d'orientation gratuit", 3, 0, 4], ["peut t'aider,", 3, 4, 6], ["mais il n'est pas obligatoire.", 3, 6, 11]] }),
+Q(18.36, N, B, [{ l: [[["D'accord,", 18.73]], [["et", 19.49], ["ça", 19.77]], [["coûte", 19.91]], [["combien ?", 20.15, 1]]] }], [["graduation-cap", "Scolarité ?", 40, 990, -6, 19.55], ["house", "Logement ?", 715, 1050, 7, 19.85], ["plane", "Voyage ?", 44, 1330, 5, 20.2]]),
+R({ a: 20.62, bg: B, arc: N, n: 2, tit: [["Calcule ton budget", 21.0, 23.0], ["Repère les bourses", 23.05]],
+  ec: [[0, `<div class="bl" style="background:${N};color:#fff;padding:26px 30px;margin-bottom:16px"><span class="ex">Exemple</span><div style="font-size:27px;font-weight:600;opacity:.85">Par mois, tout compris</div><div style="font-size:74px;font-weight:800;letter-spacing:-.03em;line-height:1.15"><span data-compte="21.2,1.15,0,501000">501 000</span> <span style="font-size:38px">F CFA</span></div><div style="font-size:25px;opacity:.8">à partir de · école d'ingénieurs, colocation</div></div>${poste("graduation-cap", B, "Scolarité", "264 000", 21.35)}${poste("house", "#0e9aa7", "Logement", "94 800", 21.5)}${poste("utensils", "#d98200", "Vie quotidienne", "119 000", 21.65)}${poste("plane", "#12a150", "Voyages", "12 400", 21.8)}${poste("shield-check", "#7c3aed", "Démarches et santé", "9 000", 21.95)}${poste("wrench", "#e8590c", "Équipement", "2 250", 22.1)}`],
+  [23.02, `<h2>Bourses et réductions</h2><h3>Annoncées par les écoles sur leur site</h3>${bourse("ma-ecc.png", "ECC", "Casablanca", "Fondation Mastercard,<br>cursus ingénieur", "100 %", 23.35)}${bourse("ma-esjc.png", "ESJC", "Casablanca", "Bourse d'excellence<br>pour bacheliers", "Jusqu'à 100 %", 23.55)}${bourse("ma-eslsca.svg", "ESLSCA", "Rabat", "Bourses pour étudiants<br>africains", "100 %", 23.75)}`]],
+  st: stk(22.15, 610, 1080, -6, ic("coins") + "En F CFA").replace("data-pop", 'data-fin="23.02" data-pop'),
+  cap: [["Tu fais ton devis en francs CFA,", 5, 0, 7], ["et tu repères les bourses", 5, 7, 12], ["annoncées par les écoles.", 5, 12, 16]] }),
+Q(25.42, B, J, [{ l: [[["Et", 25.77], ["pour", 26.01]], [["candidater ?", 26.21, 1]]] }], [["file-text", "Mes notes ?", 40, 970, -6, 26.05], ["id-card", "Mes papiers ?", 690, 1050, 7, 26.35]]),
+R({ a: 26.92, bg: N, arc: B, n: 3, tit: [["Envoie ton dossier", 27.35]],
+  ec: [[0, `<h2>Mon dossier</h2><h3>Déposé une fois, envoyé à toutes tes écoles</h3>${piece("id-card", "Pièce d'identité", 27.65)}${piece("image", "Photo d'identité", 27.85)}${piece("file-text", "Acte de naissance", 28.05)}${piece("graduation-cap", "Relevés de notes", 28.2)}`],
+  [28.34, `<h2>Ma liste de vœux <span class="d" style="float:right;color:${B}"><span data-compte="28.6,1.0,0,5">5</span> / 10</span></h2><h3>Année 2026-2027</h3>${voeu("Génie informatique", "École A", 28.55)}${voeu("Réseaux et systèmes", "École B", 28.75)}${voeu("Management", "École C", 28.95)}${voeu("Finance et comptabilité", "École D", 29.15)}${voeu("Génie logiciel", "École E", 29.35)}`],
+  [29.86, `<h2>Frais de dossier</h2><h3>Une fois par année scolaire</h3><div class="bl" style="text-align:center;padding:50px 30px 34px">${`<div style="display:flex;justify-content:center;margin-bottom:22px">${ico("wallet", B, 110)}</div>`}<div style="font-size:88px;font-weight:800;letter-spacing:-.03em">25 000 <span style="font-size:42px">F CFA</span></div><div style="font-size:30px;color:#5f6886;font-weight:600;margin:8px 0 34px">pour toute ta liste · non remboursables</div>${btn("Régler mes frais", 31.1, "Frais réglés")}</div>${tap(30.95, 360, 652)}`],
+  [31.5, `<h2>Vérification</h2><h3>Avant l'envoi aux écoles</h3><div class="lg" style="padding:24px">${ico("user", B, 88)}<span>Conseiller Navigoal<small>vérifie ton dossier</small></span></div>${coche("Pièces complètes", 32.0)}${coche("Pièces conformes", 32.3)}${coche("Liste de vœux", 32.6)}`],
+  [33.0, `<h2>Dossier transmis</h2><h3>À chaque école de ta liste</h3>${["A", "B", "C", "D", "E"].map((x, i) => coche(`École ${x}`, 33.35 + i * .13, "school")).join("")}`]],
+  st: stk(28.95, 520, 1085, -5, "10 vœux au plus").replace("data-pop", 'data-fin="29.86" data-pop'),
+  cap: [["Un seul dossier,", 7, 0, 3], ["jusqu'à 10 formations.", 7, 3, 6], ["Tu règles les frais de dossier,", 7, 6, 11], ["un conseiller vérifie tout,", 7, 11, 15], ["puis l'envoie aux écoles.", 7, 15, 19]] }),
+Q(34.24, J, B, [{ l: [[["Mais", 34.61], ["une", 35.03]], [["fois", 35.17]], [["acceptée…", 35.37, 1]]] }, { t: 36.08, l: [[["je", 36.17], ["me", 36.27]], [["débrouille", 36.39]], [["toute", 36.69, 1]], [["seule ?", 36.89, 1]]] }], [["plane", "Le billet ?", 40, 985, -6, 35.45], ["map-pin", "L'arrivée ?", 725, 1050, 7, 35.75], ["house", "Le logement ?", 36, 1330, 5, 36.45], ["file-text", "Les papiers ?", 705, 1320, -5, 36.8]]),
+R({ a: 37.24, bg: B, arc: N, n: 4, tit: [["On t'accompagne", 38.1, 39.45], ["Ton billet d'avion", 39.5, 41.15], ["Ton accueil", 41.2, 42.55], ["Ton logement", 42.6, 44.0], ["Tes démarches", 44.05]],
+  ec: [[0, `<h2>Ton arrivée au Maroc</h2><h3>On prépare tout avec toi</h3><div class="lg" style="padding:24px;background:#e2f7ea">${ico("check", "#12a150", 84)}<span>Admission acceptée<small>Rentrée de septembre</small></span></div>${[["plane", "Billet d'avion"], ["plane-landing", "Accueil à l'aéroport"], ["house", "Recherche de logement"], ["file-text", "Démarches sur place"]].map((x, i) => `<div class="lg" style="padding:21px" data-glisse="${38.2 + i * .16}">${ico(x[0], B, 70)}${x[1]}</div>`).join("")}`],
+  [39.42, `<h2>Ton billet</h2><h3>Aller simple · exemple</h3><div class="bl" style="padding:0;overflow:hidden"><div style="background:${N};color:#fff;padding:34px 34px 30px"><div style="display:flex;justify-content:space-between;font-size:84px;font-weight:800;line-height:1"><span>LBV</span><span>CMN</span></div><div style="display:flex;justify-content:space-between;font-size:28px;font-weight:600;opacity:.85;margin-top:8px"><span>Libreville</span><span>Casablanca</span></div><div style="position:relative;height:130px;margin-top:10px"><svg viewBox="0 0 580 130" style="position:absolute;inset:0;width:100%;height:130px"><path d="M20 112 Q290 -60 560 112" stroke="#7d93e8" stroke-width="5" stroke-dasharray="2 16"/><circle cx="20" cy="112" r="10" fill="${J}" stroke="none"/><circle cx="560" cy="112" r="10" fill="${J}" stroke="none"/></svg><div data-avion="39.7,1.35" style="position:absolute;left:0;top:0;width:78px;height:78px;margin:-39px;color:${J}">${ic("plane", `width:78px;height:78px;fill:${J}`)}</div></div></div><div style="padding:28px 34px"><div class="ch">Passager</div><b style="font-size:38px">Aïcha</b><div style="border-top:4px dashed #dfe5f8;margin:24px 0"></div>${btn("Demander mon tarif", 40.9, "Demande envoyée")}</div></div>${tap(40.75, 360, 795)}`],
+  [41.16, `<h2>Aéroport de Casablanca</h2><h3>Ton arrivée · exemple</h3><div class="bl" style="background:${J};text-align:center;padding:44px 24px 40px" data-pop="41.45"><div style="font-size:36px;font-weight:700">Bienvenue au Maroc</div><div class="anton" style="font-size:130px;line-height:1.15">Aïcha</div></div>${coche("Avion atterri", 41.7, "plane-landing")}${coche("On t'attend à la sortie", 42.0, "users")}${coche("Trajet vers ta ville", 42.25, "map-pin")}`],
+  [42.56, `<div data-defile="43.1,.9,0,-250"><h2>Ton logement</h2><h3>Navilease, avant ton départ</h3>${[["bam-casablanca-1-640.webp", "Bayt Al Maârifa", "Résidence · Casablanca"], ["bam-rabat-1-640.webp", "Bayt Al Maârifa", "Résidence · Rabat"], ["sh-tanger-1-640.webp", "The Student House", "Résidence · Tanger"]].map((x) => `<div class="bl" style="padding:0 0 22px"><img class="ph" style="height:255px;border-radius:34px 34px 0 0" src="${P}photos/residences/${x[0]}"><div style="padding:18px 28px 0;font-size:37px;font-weight:800">${x[1]}<div style="font-size:27px;color:#5f6886;font-weight:600">${x[2]}</div></div></div>`).join("")}</div>`],
+  [44.0, `<h2>Tes démarches</h2><h3>Une personne t'aide, sur place</h3>${coche("Inscription à l'école", 44.5, "school")}${coche("Contrat de logement", 44.85, "house")}${coche("Assurance santé", 45.2, "shield-check")}${coche("Papiers administratifs", 45.55, "file-check")}`]],
+  st: stk(38.55, 520, 1085, -5, ic("hand-helping") + "Avec toi").replace("data-pop", 'data-fin="39.42" data-pop') + stk(40.35, 640, 1055, -7, "Prix réduit").replace("data-pop", 'data-fin="41.16" data-pop') + stk(43.5, 520, 1085, 5, ic("search") + "On le cherche").replace("data-pop", 'data-fin="44.0" data-pop') + stk(45.5, 600, 1085, -5, ic("map-pin") + "Sur place"),
+  cap: [["Non, on peut t'accompagner !", 9, 0, 4], ["Ton billet d'avion à prix réduit,", 9, 4, 10], ["l'accueil à l'aéroport,", 9, 10, 13], ["la recherche de ton logement,", 9, 13, 18], ["et tes démarches administratives", 9, 18, 22], ["sur place.", 9, 22, 24]] }),
+Q(46.1, N, B, [{ l: [[["Même", 46.51], ["pour", 46.75]], [["la", 46.93, 1], ["carte", 47.01, 1]], [["de", 47.27, 1], ["séjour ?", 47.39, 1]]] }], [["file-text", "Quels papiers ?", 30, 975, -6, 46.95], ["map-pin", "Où aller ?", 735, 1050, 7, 47.35]]),
+R({ a: 47.86, bg: B, arc: N, n: 0, lib: "En option", tit: [["Tu choisis", 48.75]],
+  ec: [[0, `<h2>Mon accompagnement</h2><h3>Tu prends seulement ce qu'il te faut</h3>${bascule("id-card", "Carte de séjour", 48.36, 48.36)}${bascule("plane", "Billet d'avion", 49.3)}${bascule("plane-landing", "Accueil à l'aéroport", 49.65)}${bascule("house", "Logement", 50.0)}${bascule("file-text", "Démarches", 99)}${tap(48.24, 620, 285)}${tap(49.18, 620, 405)}${tap(49.53, 620, 525)}${tap(49.88, 620, 645)}`],
+  [50.72, `<h2>Mon rendez-vous</h2><h3>On construit ton accompagnement</h3><div class="lg" style="padding:26px">${ico("user", B, 96)}<span>Conseiller Navigoal<small>À ton écoute</small></span></div><div class="lg" style="padding:24px">${ico("calendar-check", "#0e9aa7", 74)}<span>Date et heure<small>Selon les disponibilités</small></span></div><div class="lg" style="padding:24px">${ico("users", "#7c3aed", 74)}<span>Avec tes parents<small>Si tu le souhaites</small></span></div>${btn("Prendre rendez-vous", 51.5, "Demande envoyée")}${tap(51.38, 360, 708)}`]],
+  st: stk(48.45, 640, 1085, -5, "Oui !").replace("data-pop", 'data-fin="50.72" data-pop'),
+  cap: [["Oui !", 11, 0, 1], ["Tu choisis l'accompagnement", 11, 1, 4], ["qu'il te faut,", 11, 4, 7], ["avec un conseiller.", 11, 7, 10]] }),
+Q(51.8, B, J, [{ l: [[["Allez,", 52.17]], [["je", 52.75], ["crée", 52.95]], [["mon", 53.23, 1], ["compte !", 53.39, 1]]] }], [["gift", "Gratuit", 60, 985, -6, 52.9], ["school", "103 écoles", 720, 1050, 7, 53.3]]),
+{ fin: 1, a: 53.98, bg: "#e8f1fc" },
+];
+// ——— Construction
+let h = "", mots;
+S.forEach((s, i) => {
+  h += `<div class="an" id="an${i}" style="z-index:${i * 2};background:${s.q ? (s.r === B && S[i - 1]?.bg === B ? J : s.r) : s.fin || S[i - 1]?.bg !== J ? J : N}"></div><div class="s" id="s${i}" style="z-index:${i * 2 + 1};background:${s.bg}">`;
+  if (s.q) { const [c, v] = fonce(s.bg);
+    h += `<div class="disque" style="background:${s.r}"></div><img class="etu" src="${W}images/etudiante.webp">`;
+    s.ph.forEach((ph, k) => { h += `<div class="txt anton" id="p${i}-${k}">${ph.l.map((l) => `<div>${l.map((m) => `<b data-mot="${m[1]}" style="color:${m[2] ? v : c}">${nb(m[0])}</b>`).join("")}</div>`).join("")}</div>`; });
+    h += s.tags.map((g, k) => `<div class="tag" data-pop="${g[5]}" ${g[6] ? `data-fin="${g[6]}"` : ""} data-rot="${g[4]}" data-flotte="${k}" style="${g[2] > 540 ? "right:34px" : `left:${g[2]}px`};top:${g[3]}px">${ico(g[0], k % 2 ? B : J)}${nb(g[1])}</div>`).join("");
+  } else if (s.fin) {
+    h += `<div class="arc" style="top:1395px;background:${J}"></div><div class="arc" style="top:1420px;background:${B};box-shadow:none"></div><img src="${W}brand/navigoal-logo.png" data-pop="54.15" style="position:absolute;left:215px;top:215px;width:650px">
+<div class="titre anton" style="top:850px;font-size:178px;height:215px;color:${B}">${[["Trouve", 55.38], ["ta", 55.68], ["voie", 55.82]].map((m) => `<b data-mot="${m[1]}" ${m[0] === "voie" ? `style="color:${N}"` : ""}>${m[0]}</b>`).join("")}</div>
+<div style="position:absolute;left:0;right:0;top:1120px;display:flex;justify-content:center"><div data-pop="56.55" style="background:${N};color:#fff;border-radius:34px;padding:22px 52px 28px;font-size:78px;font-weight:800">navigoal.net</div></div>
+<div style="position:absolute;left:0;right:0;top:1465px;display:flex;justify-content:center"><div data-pop="57.5" data-bat="58.2" style="background:${J};border-radius:99px;padding:26px 48px;font-size:50px;font-weight:800;display:flex;align-items:center;gap:20px">Crée ton compte gratuit${ic("arrow-right", "width:52px;height:52px;stroke-width:3")}</div></div>`;
+  } else {
+    h += `<div class="etape"><div data-pop="${s.tit[0][1] - .05}">${s.n ? etapes(s.n) : s.lib}</div></div>${s.tit.map((t) => `<div class="titre anton" data-titre="${t[1]},${t[2] || 99}"><b>${t[0]}</b></div>`).join("")}
+<div class="telp"><div class="tel" id="tel${i}"><div class="ecr"><div class="stat"><span>9:41</span><i></i><em></em></div>${s.ec.map((e) => `<div class="ec" data-ec="${e[0]}">${e[1]}</div>`).join("")}</div></div></div><div class="arc" style="background:${s.arc}"></div>${s.st}`;
+  }
+  h += "</div>";
+});
+document.getElementById("sc").innerHTML = h;
+const $ = (x) => document.getElementById(x), tous = (k) => [...document.querySelectorAll(`[data-${k}]`)].map((e) => [e, e.dataset[k].split(",").map(Number)]);
+const D = {}; ["pop", "mot", "tape", "fondu", "tap", "defile", "glisse", "hl", "compte", "tog", "titre", "ec", "avion"].forEach((k) => { D[k] = tous(k); });
+D.tape.forEach(([e]) => { e.dataset.t = e.textContent; }); D.compte.forEach(([e]) => { e.style.fontVariantNumeric = "tabular-nums"; });
+// Voix : [début, fin, mot, réplique]
+const V = JSON.parse('[[0,0.18,"Je",0],[0.18,0.32,"veux",0],[0.34,0.54,"étudier",0],[0.78,0.6,"au",0],[0.92,0.74,"Maroc",0],[1.28,1.6,"après",0],[1.54,1.76,"le",0],[1.72,1.98,"bac",0],[2.58,2.64,"et",0],[2.72,2.78,"je",0],[2.86,2.9,"ne",0],[2.94,3.04,"sais",0],[3.28,3.42,"même",0],[3.54,3.64,"pas",0],[3.74,3.82,"par",0],[3.9,3.94,"où",0],[4.02,4.42,"commencer",0],[5.2,5.52,"Commence",1],[5.6,5.68,"par",1],[5.78,6.22,"Navigoal",1],[6.7,6.76,"Tu",1],[6.84,7.04,"crées",1],[7.06,7.12,"ton",1],[7.2,7.38,"compte",1],[7.5,8.0,"gratuitement",1],[8.28,8.38,"et",1],[8.42,8.46,"tu",1],[8.56,9.02,"compares",1],[9.06,9.18,"cent",1],[9.28,9.42,"trois",1],[9.54,9.88,"écoles",1],[10.16,10.32,"avec",1],[10.42,10.5,"leur",1],[10.54,10.8,"statut",1],[10.88,11.26,"officiel",1],[12.02,12.1,"Et",2],[12.42,12.46,"si",2],[12.64,12.96,"j\'hésite",2],[13.04,13.14,"sur",2],[13.22,13.26,"ma",2],[13.36,13.72,"filière",2],[14.46,14.52,"Un",3],[14.58,14.74,"test",3],[14.92,15.4,"d\'orientation",3],[15.6,15.92,"gratuit",3],[16.0,16.12,"peut",3],[16.18,16.4,"t\'aider",3],[16.78,16.9,"mais",3],[17.12,17.18,"il",3],[17.24,17.36,"n\'est",3],[17.38,17.48,"pas",3],[17.56,18.02,"obligatoire",3],[18.77,19.09,"D\'accord",4],[19.53,19.61,"et",4],[19.81,19.89,"ça",4],[19.95,20.13,"coûte",4],[20.19,20.41,"combien",4],[21.03,21.09,"Tu",5],[21.17,21.29,"fais",5],[21.35,21.43,"ton",5],[21.51,21.75,"devis",5],[21.97,22.01,"en",5],[22.13,22.37,"francs",5],[22.39,22.79,"CFA",5],[23.15,23.25,"et",5],[23.29,23.35,"tu",5],[23.45,23.77,"repères",5],[23.79,23.87,"les",5],[23.91,24.15,"bourses",5],[24.29,24.61,"annoncées",5],[24.67,24.77,"par",5],[24.83,24.91,"les",5],[24.97,25.25,"écoles",5],[25.81,25.87,"Et",6],[26.05,26.15,"pour",6],[26.25,26.75,"candidater",6],[27.39,27.45,"Un",7],[27.51,27.65,"seul",7],[27.75,28.01,"dossier",7],[28.41,28.67,"jusqu\'à",7],[28.91,29.03,"dix",7],[29.09,29.55,"formations",7],[30.01,30.09,"Tu",7],[30.19,30.41,"règles",7],[30.49,30.57,"les",7],[30.59,30.73,"frais",7],[30.77,30.83,"de",7],[30.89,31.15,"dossier",7],[31.61,31.65,"un",7],[31.71,32.05,"conseiller",7],[32.19,32.49,"vérifie",7],[32.57,32.69,"tout",7],[33.03,33.17,"puis",7],[33.39,33.65,"l\'envoie",7],[33.71,33.77,"aux",7],[33.83,34.15,"écoles",7],[34.65,34.77,"Mais",8],[35.07,35.15,"une",8],[35.21,35.33,"fois",8],[35.41,35.79,"acceptée",8],[36.21,36.25,"je",8],[36.31,36.35,"me",8],[36.43,36.69,"débrouille",8],[36.73,36.89,"toute",8],[36.93,37.09,"seule",8],[37.71,37.81,"Non",9],[38.23,38.27,"on",9],[38.35,38.47,"peut",9],[38.53,38.99,"t\'accompagner",9],[39.53,39.61,"Ton",9],[39.71,39.91,"billet",9],[39.95,40.19,"d\'avion",9],[40.29,40.31,"à",9],[40.37,40.49,"prix",9],[40.59,40.87,"réduit",9],[41.27,41.55,"l\'accueil",9],[41.63,41.65,"à",9],[41.71,42.27,"l\'aéroport",9],[42.67,42.71,"la",9],[42.79,43.11,"recherche",9],[43.19,43.23,"de",9],[43.29,43.37,"ton",9],[43.47,43.75,"logement",9],[44.09,44.21,"et",9],[44.25,44.33,"tes",9],[44.39,44.69,"démarches",9],[44.75,45.35,"administratives",9],[45.47,45.55,"sur",9],[45.63,45.87,"place",9],[46.55,46.71,"Même",10],[46.79,46.91,"pour",10],[46.97,47.01,"la",10],[47.05,47.25,"carte",10],[47.31,47.37,"de",10],[47.43,47.69,"séjour",10],[48.31,48.39,"Oui",11],[48.91,48.97,"Tu",11],[49.05,49.31,"choisis",11],[49.39,49.93,"l\'accompagnement",11],[50.01,50.15,"qu\'il",11],[50.23,50.29,"te",11],[50.39,50.51,"faut",11],[50.85,51.01,"avec",11],[51.13,51.17,"un",11],[51.23,51.61,"conseiller",11],[52.21,52.41,"Allez",12],[52.79,52.83,"je",12],[52.99,53.19,"crée",12],[53.27,53.33,"mon",12],[53.43,53.65,"compte",12],[54.43,54.92,"Navigoal",13],[55.42,55.62,"Trouve",13],[55.72,55.78,"ta",13],[55.86,56.0,"voie",13],[56.4,56.48,"sur",13],[56.64,57.0,"navigoal",13],[57.08,57.2,"point",13],[57.3,57.42,"net",13]]');
+S.forEach((s) => { if (!s.cap) return; s.cap.forEach((c) => { const m = V.filter((x) => x[3] === c[1]); c.t0 = m[c[2]][0]; }); s.cap.forEach((c, k) => { const m = V.filter((x) => x[3] === c[1]); const w = m.slice(c[2], c[3]); c.t1 = s.cap[k + 1] ? s.cap[k + 1].t0 - .06 : w[w.length - 1][1] + .3; c.w = w; c.m = nb(c[0]).split(" "); }); });
+const fmt = (x) => String(Math.round(x)).replace(/\B(?=(\d{3})+$)/g, "\u202f");
+let cale = 0;
+window.render = (t) => {
+  if (!cale && document.fonts.check("20px Anton")) { cale = 1; S.forEach((s, i) => { if (!s.q) return; document.querySelectorAll(`[id^="p${i}-"]`).forEach((d) => { d.style.fontSize = "100px"; let w = 0; d.querySelectorAll("div").forEach((l) => { const r = l.lastChild; w = Math.max(w, r.offsetLeft + r.offsetWidth - l.firstChild.offsetLeft); }); d.style.fontSize = Math.min(168, 91000 / w, 705 / (1.2 * d.children.length)) + "px"; }); }); }
+  S.forEach((s, i) => { const f = S[i + 1] ? S[i + 1].a + .5 : 99, on = t >= s.a && t < f, u = t - s.a, el = $("s" + i), an = $("an" + i);
+    el.style.visibility = on ? "visible" : "hidden"; an.style.visibility = on && i && u < .5 ? "visible" : "hidden"; if (!on) return;
+    if (i) { const cy = s.q ? 1150 : 1000, r = (x) => `circle(${Math.pow(cl(x), 1.7) * 1480}px at 540px ${cy}px)`; an.style.clipPath = r(u / .36); el.style.clipPath = u > .46 ? "none" : r((u - .08) / .38); }
+    if (s.q) { const im = el.querySelector(".etu"), e = i ? eo((u - .1) / .6) : 1, w = 1080 * (1 + .035 * cl(u / 3)); im.style.width = w + "px"; im.style.left = (1080 - w) / 2 + "px"; im.style.transform = `translateY(${(1 - e) * 260}px)`; const d = el.querySelector(".disque"); d.style.transform = `scale(${i ? .8 + .2 * eb(u / .6) : 1})`;
+      s.ph.forEach((ph, k) => { const n = s.ph[k + 1]; $(`p${i}-${k}`).style.visibility = (k === 0 || t >= ph.t) && (!n || t < n.t) ? "visible" : "hidden"; }); }
+    else if (!s.fin) { const e = eb((u - .1) / .7), g = 1 - eo((u - .1) / .8), T = $("tel" + i); T.style.transform = `translateY(${(1 - e) * 520 + Math.sin(t * 1.3) * 5}px) rotateX(${g * 24}deg) rotateY(${g * -14 + Math.sin(t * .8) * 1.6}deg)`; } });
+  D.pop.forEach(([e, [a]]) => { const u = t - a, f = e.dataset.fin ? +e.dataset.fin : 99, o = 1 - cl((t - f) / .14); let k = eb(u / .38) * (.6 + .4 * o); if (e.dataset.bat && t > +e.dataset.bat) k *= 1 + .03 * Math.sin((t - e.dataset.bat) * 7);
+    const y = e.dataset.flotte ? Math.sin(t * 2 + 1.9 * e.dataset.flotte) * 7 : 0; e.style.opacity = Math.min(cl(u / .08), o); e.style.transform = `translateY(${y}px) rotate(${+(e.dataset.rot || 0) + (1 - eo(u / .5)) * 10}deg) scale(${k})`; });
+  D.mot.forEach(([e, [a]]) => { const x = eo((t - a) / .28); e.style.transform = `translateY(${(1 - x) * 125}%)`; e.style.opacity = t < a ? 0 : 1; });
+  D.titre.forEach(([e, [a, b]]) => { const x = eo((t - a) / .35), y = eio((t - b + .16) / .18); e.firstChild.style.transform = `translateY(${(1 - x) * 115 - y * 115}%)`; e.style.visibility = ""; e.style.opacity = t < a || t > b + .05 ? 0 : 1; });
+  D.ec.forEach(([e, [a]], i) => { if (!e.nx) { e.nx = e.nextElementSibling ? +e.nextElementSibling.dataset.ec : 999; } const x = a ? eo((t - a) / .42) : 1, y = eo((t - e.nx) / .42); e.style.visibility = t < a || t > e.nx + .5 ? "hidden" : ""; e.style.transform = `translateX(${(1 - x) * 100 - y * 32}%)`; e.style.boxShadow = x < 1 ? "-30px 0 60px rgba(11,26,79,.25)" : "none"; });
+  D.tape.forEach(([e, [a, d]]) => { const s = e.dataset.t; e.textContent = s.slice(0, Math.floor(cl((t - a) / d) * s.length)); });
+  D.fondu.forEach(([e, [a]]) => { e.style.opacity = cl((t - a) / .14); });
+  D.hl.forEach(([e, [a, b]]) => { e.style.opacity = cl((t - a) / .15) * (1 - cl((t - b) / .2)); });
+  D.tap.forEach(([e, [a]]) => { const u = t - a; e.style.opacity = u < -.18 || u > .4 ? 0 : u < 0 ? cl((u + .18) / .12) : 1 - cl((u - .1) / .3); e.style.transform = `scale(${u < 0 ? 1.3 - .5 * cl((u + .18) / .18) : .8 + 1 * eo(u / .4)})`; });
+  D.defile.forEach(([e, [a, d, f, g]]) => { e.style.transform = `translateY(${f + (g - f) * eio((t - a) / d)}px)`; });
+  D.glisse.forEach(([e, [a]]) => { const x = eb((t - a) / .4); e.style.opacity = cl((t - a) / .15); e.style.transform = `translateY(${(1 - x) * 70}px)`; });
+  D.compte.forEach(([e, [a, d, f, g]]) => { e.textContent = fmt(g > 1000 ? Math.round((f + (g - f) * eo((t - a) / d)) / 1000) * 1000 : f + (g - f) * cl((t - a) / d)); });
+  D.tog.forEach(([e, [a]]) => { e.style.transform = `translateX(${eo((t - a) / .22) * 38}px)`; });
+  D.avion.forEach(([e, [a, d]]) => { const x = eio((t - a) / d), g = e.parentNode.offsetWidth / 580, q = (k, m, n) => (1-x)*(1-x)*k + 2*(1-x)*x*m + x*x*n, X = q(20, 290, 560), Y = q(112, -60, 112), dx = 2*(1-x)*270 + 2*x*270, dy = 2*(1-x)*-172 + 2*x*172; e.style.left = X * g + "px"; e.style.top = Y + "px"; e.style.transform = `rotate(${Math.atan2(dy, dx) * 180 / Math.PI + 45}deg)`; });
+  let c = null; S.forEach((s, i) => { if (s.cap && !(S[i + 1] && t > S[i + 1].a + .12)) s.cap.forEach((x) => { if (t >= x.t0 - .06 && t < x.t1) c = x; }); });
+  const cap = $("cap"); if (!c) cap.innerHTML = ""; else { let k = c.w.findIndex((w, j) => t < (c.w[j + 1] ? c.w[j + 1][0] : 99)); if (cap.dataset.k !== c[0] + k || !cap.innerHTML) { cap.dataset.k = c[0] + k;
+      const n = c.w.length, m = c.m, dec = (j) => { const cent = c.w.findIndex((w) => w[2] === "cent"); return cent >= 0 && j > cent ? j - 1 : j; }; cap.innerHTML = `<div>${m.map((x, j) => `<i class="${dec(k) === j ? "on" : ""}">${x}</i>`).join(" ")}</div>`; }
+    const u = t - c.t0 + .06; cap.style.opacity = cl(u / .12); cap.firstChild.style.transform = `translateY(${(1 - eo(u / .25)) * 26}px)`; }
+  $("barre").style.width = t / window.DUREE * 1080 + "px";
+};
+render(0);
+</script></body></html>
