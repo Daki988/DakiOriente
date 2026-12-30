@@ -26,3 +26,5 @@ Sources dans `design/videos/` : captures des écrans (`ecrans*.cjs`, `bureau.cjs
 Paramètres des pages d'animation : `?v=1` (vertical 1080 × 1920), `?court=1` (version courte de la démo). Ex. : `node rendu.cjs "demo.html?court=1&v=1" sortie.mp4 30 1080 1920`.
 
 Synchronisation des deux présentations TikTok : les instants viennent de la voix, mesurés mot par mot (`assets/presentation/mots-*.json`), et sont reportés dans les pages par `design/videos/synchro.py`. Pour espacer des répliques, couper seulement au milieu d'un silence mesuré (`ffmpeg -af silencedetect`), jamais aux bornes annoncées par l'outil de voix : elles tombent dans les mots. Les questions de l'élève s'écrivent dans une bulle de message (plus de photo d'étudiante dans ces deux vidéos : ses lèvres ne suivaient pas la voix).
+
+`navigoal-accompagnement-anime-tiktok-61s.mp4` (30/12/2026, 1080 × 1920, 60 i/s) : même voix que la version « accompagnement », animation plus riche d'après une vidéo fournie par l'utilisateur (transitions en cercles, étiquettes, écrans redessinés et animés). Source `design/videos/presentation-accompagnement-anime.html`, rendu par `rendu.cjs` en 60 i/s.
