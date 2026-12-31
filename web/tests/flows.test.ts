@@ -895,8 +895,10 @@ describe("Navi sans IA (navi-secours) : version simplifiée quand le service d'I
       expect(await sec.iaEnPanne()).toBe(true);
       // Pendant la pause : réponse immédiate, sans appel au service d'IA.
       expect((await vider(navi.converser({ messages: [{ role: "user", texte: "visa" }] }, null))).some((e) => e.t === "texte")).toBe(true);
-      await db.update(schema.counters).set({ value: 1 }).where(eq(schema.counters.key, "panne-navi-ia"));
+      // Pause finie : nouvel essai permis, mais l'IA n'est pas annoncée tant qu'elle n'a pas répondu.
+      await db.update(schema.counters).set({ value: Math.floor(Date.now() / 1000) - 5 }).where(eq(schema.counters.key, "panne-navi-ia"));
       expect(await sec.iaEnPanne()).toBe(false);
+      expect(await sec.iaAnnoncable()).toBe(false);
       // Coupé par NAVI_SECOURS=0 : l'ancienne erreur revient.
       process.env.NAVI_SECOURS = "0";
       expect((await vider(navi.converser({ messages: [{ role: "user", texte: "visa" }] }, null, { client }))).some((e) => e.t === "erreur")).toBe(true);

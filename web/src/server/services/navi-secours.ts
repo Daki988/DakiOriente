@@ -41,6 +41,13 @@ export async function iaEnPanne() {
   const [c] = await db.select({ v: schema.counters.value }).from(schema.counters).where(eq(schema.counters.key, CLE_PANNE)).limit(1).catch(() => []);
   return !!c && c.v * 1000 > Date.now();
 }
+/** Panne constatée et pas encore démentie par une réponse de l'IA (un jour au plus) : on n'annonce pas « notre IA »,
+ *  même quand la pause est finie et qu'un nouvel essai est permis. */
+export async function iaAnnoncable() {
+  if (!process.env.ANTHROPIC_API_KEY) return false;
+  const [c] = await db.select({ v: schema.counters.value }).from(schema.counters).where(eq(schema.counters.key, CLE_PANNE)).limit(1).catch(() => []);
+  return !c || c.v * 1000 < Date.now() - 864e5;
+}
 export const finDePanne = () => db.delete(schema.counters).where(eq(schema.counters.key, CLE_PANNE)).catch(() => {});
 
 // ---------------------------------------------------------------- Compréhension de la question
