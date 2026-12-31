@@ -295,17 +295,18 @@ export function Navi() {
   const [ecoute, setEcoute] = useState(false);
   const [invitation, setInvitation] = useState(false);
   const [invitationActive, setInvitationActive] = useState(false);
+  const [ia, setIa] = useState(true); // faux : version simplifiée, sans IA (service d'IA en panne)
   const deplace = useDeplacable();
   const fil = useRef<HTMLDivElement>(null);
   const champ = useRef<HTMLTextAreaElement>(null);
   const annule = useRef<AbortController | null>(null);
 
   useEffect(() => {
-    const memo = lire<{ actif: boolean; invitation: boolean } | null>(`${CLE}-etat`, null);
-    if (memo !== null) { setActif(memo.actif); setInvitationActive(memo.invitation); }
+    const memo = lire<{ actif: boolean; invitation: boolean; ia?: boolean } | null>(`${CLE}-etat`, null);
+    if (memo !== null) { setActif(memo.actif); setInvitationActive(memo.invitation); setIa(memo.ia !== false); }
     else fetch("/api/navi/").then((r) => r.json()).then((d) => {
-      const e = { actif: !!d.actif, invitation: !!d.invitation };
-      setActif(e.actif); setInvitationActive(e.invitation); ecrire(`${CLE}-etat`, e);
+      const e = { actif: !!d.actif, invitation: !!d.invitation, ia: d.ia !== false };
+      setActif(e.actif); setInvitationActive(e.invitation); setIa(e.ia); ecrire(`${CLE}-etat`, e);
     }).catch(() => {});
     setMsgs(lire<Msg[]>(`${CLE}-fil`, []));
   }, []);
@@ -386,7 +387,8 @@ export function Navi() {
         for (const l of lignes) {
           if (!l.trim()) continue;
           const e = JSON.parse(l) as { t: string; v?: unknown };
-          if (e.t === "trace") maj((m) => ({ ...m, trace: e.v as string }));
+          if (e.t === "trace") { setIa(true); maj((m) => ({ ...m, trace: e.v as string })); }
+          else if (e.t === "mode") setIa(false);
           else if (e.t === "etape") { if (tour.trim()) base = `${base}${base ? "\n\n" : ""}${tour.trim()}`; tour = ""; }
           else if (e.t === "texte") tour += e.v as string;
           else if (e.t === "efface") tour = "";
@@ -497,7 +499,7 @@ export function Navi() {
                 ? <button type="button" onClick={() => annule.current?.abort()} aria-label="Arrêter" className="grid h-9 w-9 place-items-center rounded-xl bg-ink text-white"><X size={16} /></button>
                 : <button type="submit" disabled={!saisie.trim()} aria-label="Envoyer" className="grid h-9 w-9 place-items-center rounded-xl bg-brand-600 text-white disabled:opacity-40"><Send size={16} /></button>}
             </div>
-            <p className="mt-2 text-center text-[11px] leading-snug text-ink-mute">Réponses générées par une IA à partir des données Navigoal. Vérifie toujours avant de payer.</p>
+            <p className="mt-2 text-center text-[11px] leading-snug text-ink-mute">{ia ? "Réponses générées par une IA à partir des données Navigoal." : "Version simplifiée : réponses automatiques à partir des données Navigoal."} Vérifie toujours avant de payer.</p>
           </form>
         </section>
       )}

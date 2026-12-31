@@ -10,6 +10,7 @@ import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 
 process.env.NAVI_CACHE = "0"; // chaque essai part de zéro : pas de réponse servie depuis le cache
+process.env.NAVI_SECOURS = "0"; // on note le modèle, jamais la version sans IA
 const arg = (n: string) => { const i = process.argv.indexOf(`--${n}`); return i > 0 ? process.argv[i + 1] : undefined; };
 const REPS = Math.max(1, Number(arg("reps") ?? 1));
 const SEUIL = Number(process.env.NAVI_EVALS_SEUIL ?? 0.8);

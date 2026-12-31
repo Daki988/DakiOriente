@@ -17,7 +17,7 @@ type Tableau = {
 type Detail = Ligne & { reponse: string; tours: number; entree: number; sortie: number; cacheLu: number; cacheEcrit: number };
 
 const PERIODES: [string, string][] = [["jour", "24 h"], ["7j", "7 jours"], ["30j", "30 jours"], ["90j", "90 jours"]];
-const ROUTE: Record<string, [string, string]> = { simple: ["Petit modèle", "bg-[#e8f8ef] text-[#0b7a3d]"], complet: ["Modèle principal", "bg-brand-50 text-brand-800"], cache: ["Cache", "bg-[#fff7dd] text-[#8a4b00]"] };
+const ROUTE: Record<string, [string, string]> = { simple: ["Petit modèle", "bg-[#e8f8ef] text-[#0b7a3d]"], complet: ["Modèle principal", "bg-brand-50 text-brand-800"], cache: ["Cache", "bg-[#fff7dd] text-[#8a4b00]"], secours: ["Sans IA", "bg-[#ffecef] text-[#b8213f]"] };
 const STATUT: Record<string, [string, string]> = { ok: ["", ""], refus: ["Refus", "bg-[#fff7dd] text-[#8a4b00]"], erreur: ["Erreur", "bg-[#ffecef] text-[#b8213f]"] };
 const OUTIL: Record<string, string> = { chercher_formations: "Formations", chercher_etablissements: "Établissements", fiche_etablissement: "Fiche école", chercher_metiers: "Métiers", estimer_cout: "Estimation de coût", infos_pays_origine: "Pays de départ", chercher_logements: "Logements", campagnes_en_cours: "Campagnes", mon_espace: "Mon espace", afficher: "Cartes", condensation: "Réponse raccourcie" };
 const usd = (n: number, d = 2) => `${n.toLocaleString("fr-FR", { minimumFractionDigits: d, maximumFractionDigits: d })} $`;
@@ -34,7 +34,7 @@ function Conversation({ id }: { id: string }) {
       <div><p className="text-xs font-bold uppercase text-ink-mute">Question</p><p className="whitespace-pre-wrap">{x.question}</p></div>
       <div><p className="text-xs font-bold uppercase text-ink-mute">Réponse affichée</p><p className="whitespace-pre-wrap">{x.reponse || <i className="text-ink-mute">Aucune réponse affichée.</i>}</p></div>
       <p className="text-xs text-ink-mute">
-        {x.modele ?? "Cache"} · {x.tours} appel{x.tours > 1 ? "s" : ""} au modèle · {sec(x.dureeMs)} · {usd(x.coutUsd, 4)} · jetons : {nf(x.entree)} en entrée, {nf(x.cacheLu)} lus en cache, {nf(x.sortie)} en sortie
+        {x.modele ?? "Sans modèle"} · {x.tours} appel{x.tours > 1 ? "s" : ""} au modèle · {sec(x.dureeMs)} · {usd(x.coutUsd, 4)} · jetons : {nf(x.entree)} en entrée, {nf(x.cacheLu)} lus en cache, {nf(x.sortie)} en sortie
         {x.outils.length > 0 && <> · outils : {x.outils.map((o) => OUTIL[o] ?? o).join(", ")}</>}
       </p>
     </div>
@@ -90,7 +90,7 @@ export function AdminNavi() {
               </ul>
               {d.modeles.length > 0 && (
                 <div className="mt-3 flex flex-col gap-1 border-t border-slate-100 pt-3 text-[13px]">
-                  {d.modeles.map((m) => <div key={m.modele ?? "cache"} className="flex justify-between gap-3"><span className="flex items-center gap-1.5">{m.modele ? <Bot size={14} /> : <Database size={14} />}{m.modele ?? "Cache"}</span><span className="text-ink-mute">{nf(m.questions)} · {usd(m.cout ?? 0)}</span></div>)}
+                  {d.modeles.map((m) => <div key={m.modele ?? "cache"} className="flex justify-between gap-3"><span className="flex items-center gap-1.5">{m.modele ? <Bot size={14} /> : <Database size={14} />}{m.modele ?? "Cache ou sans IA"}</span><span className="text-ink-mute">{nf(m.questions)} · {usd(m.cout ?? 0)}</span></div>)}
                 </div>
               )}
             </Panel>
@@ -108,7 +108,7 @@ export function AdminNavi() {
             <div className="flex flex-wrap gap-2">
               <input className="input min-w-0 flex-1 py-2 text-[13px]" placeholder="Rechercher dans les questions…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Rechercher dans les questions" />
               <select className="input w-auto py-2 text-[13px]" value={route} onChange={(e) => setRoute(e.target.value)} aria-label="Traitement">
-                <option value="">Tous les traitements</option><option value="simple">Petit modèle</option><option value="complet">Modèle principal</option><option value="cache">Cache</option>
+                <option value="">Tous les traitements</option><option value="simple">Petit modèle</option><option value="complet">Modèle principal</option><option value="cache">Cache</option><option value="secours">Sans IA (secours)</option>
               </select>
               <select className="input w-auto py-2 text-[13px]" value={statut} onChange={(e) => setStatut(e.target.value)} aria-label="Résultat">
                 <option value="">Tous les résultats</option><option value="ok">Répondues</option><option value="refus">Refus</option><option value="erreur">Erreurs</option>

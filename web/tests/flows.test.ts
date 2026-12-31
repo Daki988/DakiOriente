@@ -851,6 +851,60 @@ describe("Navi (assistant IA) : outils et garde-fous, sans appel au modèle", as
   });
 });
 
+describe("Navi sans IA (navi-secours) : version simplifiée quand le service d'IA ne répond pas", async () => {
+  const navi = await import("@/server/services/navi");
+  const sec = await import("@/server/services/navi-secours");
+  const { default: Anthropic } = await import("@anthropic-ai/sdk");
+  const demander = (question: string, precedentes: string[] = [], user: Parameters<typeof navi.converser>[1] = null) =>
+    sec.repondreSansIA({ question, precedentes, premiere: false, user, pays: "GA", chemin: "/" }, navi._outils);
+  const vider = async (g: ReturnType<typeof navi.converser>) => { const l = []; for await (const e of g) l.push(e); return l; };
+
+  it("reconnaît le sujet des questions courantes", async () => {
+    const cas: [string, string][] = [
+      ["Bonjour", "salutation"], ["Je ne sais pas quoi faire après le bac", "orientation"], ["Combien ça coûte ?", "prix"], ["Où en est mon dossier ?", "dossier"],
+      ["Trouver un logement", "logement"], ["Comparer des écoles", "comparer"], ["compare UIR et UM6P", "comparer"], ["je veux devenir medecin", "formation"], ["infomatique à Rabat", "formation"],
+      ["que faire avec un bac D ?", "série"], ["parle-moi de l'UIR", "école"], ["combien coute l'UIR", "prix école"], ["comment s'inscrire à l'EMSI ?", "inscription"], ["quelles pièces faut-il", "pièces"],
+      ["date limite pour postuler", "dates"], ["frais de dossier remboursables ?", "frais de dossier"], ["je suis camerounais, il faut un visa ?", "visa"], ["Quelles bourses pour moi ?", "bourses"],
+      ["informatique à l'EMSI", "école"], ["pilote", "sans école"], ["universités à Tanger", "écoles"], ["je n'en peux plus, je veux mourir", "détresse"], ["je veux parler à un conseiller", "conseiller"], ["blabla xyz", "non compris"],
+    ];
+    for (const [question, sujet] of cas) expect([question, (await demander(question)).sujet]).toEqual([question, sujet]);
+  });
+  it("suit la conversation, respecte le budget, ne donne jamais de fourchette", async () => {
+    expect((await demander("et à Casablanca ?", ["je veux faire droit"])).texte).toMatch(/droit[\s\S]*Casablanca/);
+    expect((await demander("c'est combien ?", ["parle-moi de l'UIR"])).texte).toMatch(/UIR[\s\S]*F CFA/);
+    expect(sec.budgetDans("j'ai 30 000 dh par an", "GA")).toMatchObject({ mad: 30000 });
+    expect(sec.budgetDans("master bac+5 à Rabat", "GA")).toBeNull();
+    expect((await demander("frais de dossier")).texte).toMatch(/25 000 F CFA[\s\S]*pas remboursables/);
+    for (const q of ["écoles les moins chères", "infirmière", "logement à Rabat", "combien coute le droit à l'UIR"]) expect((await demander(q)).texte).not.toMatch(/\d\s*(F CFA|MAD)?\s*(–|-|à)\s*\d/);
+    expect((await demander("mon dossier", [], student)).texte).not.toMatch(/connecte-toi/i);
+  });
+  it("prend le relais quand la clé est refusée, sans erreur affichée, puis l'IA est réessayée après la pause", async () => {
+    process.env.ANTHROPIC_API_KEY = "refusee";
+    let appels = 0;
+    const client = new Anthropic({ apiKey: "refusee", maxRetries: 0, fetch: async () => { appels++; return new Response(JSON.stringify({ type: "error", error: { type: "authentication_error", message: "invalid x-api-key" } }), { status: 401, headers: { "content-type": "application/json" } }); } });
+    try {
+      await sec.finDePanne();
+      let trace: { route?: string; statut?: string; outils?: string[] } = {};
+      const l = await vider(navi.converser({ messages: [{ role: "user", texte: "infirmière à Rabat" }] }, null, { client, onTrace: (t) => { trace = t; } }));
+      expect(appels).toBe(1);
+      expect(l.some((e) => e.t === "erreur")).toBe(false);
+      expect(l.filter((e) => e.t === "texte").map((e) => (e as { v: string }).v).join("")).toMatch(/infirmières[\s\S]*version simplifiée/);
+      expect(l.at(-1)).toEqual({ t: "fin" });
+      expect(trace).toMatchObject({ route: "secours", statut: "ok" });
+      expect(trace.outils!.join(" ")).toMatch(/IA en panne : 401/);
+      expect(await sec.iaEnPanne()).toBe(true);
+      // Pendant la pause : réponse immédiate, sans appel au service d'IA.
+      expect((await vider(navi.converser({ messages: [{ role: "user", texte: "visa" }] }, null))).some((e) => e.t === "texte")).toBe(true);
+      await db.update(schema.counters).set({ value: 1 }).where(eq(schema.counters.key, "panne-navi-ia"));
+      expect(await sec.iaEnPanne()).toBe(false);
+      // Coupé par NAVI_SECOURS=0 : l'ancienne erreur revient.
+      process.env.NAVI_SECOURS = "0";
+      expect((await vider(navi.converser({ messages: [{ role: "user", texte: "visa" }] }, null, { client }))).some((e) => e.t === "erreur")).toBe(true);
+    } finally { delete process.env.NAVI_SECOURS; delete process.env.ANTHROPIC_API_KEY; await sec.finDePanne(); }
+    expect(navi.naviActif()).toBe(true); // sans clé du tout, Navi reste disponible
+  });
+});
+
 describe("relais Navigoal, Premium et accès des établissements", async () => {
   const relais = await import("@/server/services/relais");
   const premium = await import("@/server/services/premium");
@@ -1154,7 +1208,9 @@ describe("Navi : routeur, cache des réponses et suivi (faux modèle, sans appel
     expect((await trace(q1)).statut).toBe("refus");
     const q2 = "Combien coûte l'école Y à Rabat, panne ?";
     const panne = { beta: { messages: { stream: () => ({ on() { return this; }, finalMessage: () => Promise.reject(new Error("réseau")) }) } } } as unknown as import("@anthropic-ai/sdk").default;
+    process.env.NAVI_SECOURS = "0"; // sans la version simplifiée, qui prendrait le relais
     await lire(navi.converser({ messages: [{ role: "user", texte: q2 }] }, student, { client: panne }));
+    delete process.env.NAVI_SECOURS;
     expect((await trace(q2)).statut).toBe("erreur");
   });
 

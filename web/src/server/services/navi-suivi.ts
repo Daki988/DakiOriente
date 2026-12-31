@@ -13,7 +13,7 @@ export async function tableau(admin: User, q: { periode?: string | null; route?:
   const jours = PERIODES[q.periode ?? "7j"] ?? 7;
   const depuis = new Date(Date.now() - jours * 864e5);
   const filtre = and(gte(t.at, depuis),
-    q.route && ["simple", "complet", "cache"].includes(q.route) ? eq(t.route, q.route) : undefined,
+    q.route && ["simple", "complet", "cache", "secours"].includes(q.route) ? eq(t.route, q.route) : undefined,
     q.statut && ["ok", "refus", "erreur"].includes(q.statut) ? eq(t.statut, q.statut) : undefined,
     q.avis && ["utile", "inutile"].includes(q.avis) ? eq(t.avis, q.avis) : undefined,
     q.q ? ilike(t.question, `%${q.q.replace(/[%_\\]/g, (c) => `\\${c}`).slice(0, 100)}%`) : undefined);

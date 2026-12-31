@@ -11,6 +11,7 @@ import { tauxDuJour } from "../lib/taux";
 import { DOC_LABEL } from "./documents";
 import { chercherDocuments } from "./navi-documents";
 import { marquerDonneeExterne, risqueInjection, verifierSortie } from "./navi-gardefous";
+import { finDePanne, iaEnPanne, noterPanne, repondreSansIA, secoursActif } from "./navi-secours";
 import { partenaires } from "./offres";
 import { childrenOf } from "./guardians";
 import { salonsPourEleve } from "./salons";
@@ -27,7 +28,10 @@ import { nomPays, paysOrigine, paysOrigineById, visaDestination } from "@/lib/pa
 
 type User = typeof schema.users.$inferSelect;
 
-export const naviActif = () => !!process.env.ANTHROPIC_API_KEY;
+/** Clé d'IA présente (elle peut être refusée : voir `iaEnPanne`). */
+export const iaConfiguree = () => !!process.env.ANTHROPIC_API_KEY;
+/** Navi répond toujours : avec l'IA, ou sans elle en version simplifiée (navi-secours.ts, NAVI_SECOURS=0 pour couper). */
+export const naviActif = () => iaConfiguree() || secoursActif();
 // Fenêtre « Viens tester Navi » (validée le 16/11/2026) : NAVI_INVITATION=0 dans le .env pour la retirer.
 export const naviInvitation = () => process.env.NAVI_INVITATION !== "0";
 // Modèle rapide par défaut (réponses en quelques secondes) ; NAVI_MODEL permet d'en choisir un autre.
@@ -270,7 +274,7 @@ async function campagnesEnCours(etablissementId: string | null) {
 
 const STATUT: Record<string, string> = {
   brouillon: "Brouillon (non envoyée)", soumise: "Envoyée", paiement_confirme: "Paiement confirmé", en_verification: "En vérification", complet: "Dossier complet", en_traitement: "En cours d'étude par l'école",
-  piece_demandee: "Pièce demandée par l'école", acceptee: "Acceptée", refusee: "Refusée", liste_attente: "Liste d'attente", desistee: "Désistement",
+  piece_demandee: "Pièce demandée par l'école", acceptee: "Acceptée", refusee: "Refusée", paiement_requis: "Frais de dossier à régler", verification_navigoal: "En vérification par Navigoal", liste_attente: "Liste d'attente", desistee: "Désistement",
 };
 const jour = (d: Date | null) => d?.toISOString().slice(0, 10) ?? null;
 
@@ -329,7 +333,7 @@ export type Carte =
   | { type: "action"; action: "salon"; libelle: string; salonId: string; ecole: string };
 
 // Pages vers lesquelles Navi peut renvoyer (chemins internes uniquement).
-const PREFIXES = /^\/(salons|bourses|rendez-vous|formations|etablissements|metiers|villes|devis|comparateur|parents|pourquoi|ressources|actualites|pays|trouve-ta-voie|navilease|navitravel|orientation|espace|parent|connexion|inscription|recherche|messages|notifications|compte)(\/|\?|$)/;
+const PREFIXES = /^\/(salons|bourses|rendez-vous|formations|etablissements|metiers|villes|devis|comparateur|parents|pourquoi|ressources|actualites|pays|trouve-ta-voie|navilease|navitravel|orientation|espace|parent|connexion|inscription|mot-de-passe-oublie|recherche|messages|notifications|compte)(\/|\?|$)/;
 export const lienAutorise = (c: string) => { const p = cheminInterne(c); return p && PREFIXES.test(p) ? p : null; };
 
 async function construireCartes(i: AfficherEntree, paysDefaut: string | null): Promise<Carte[]> {
@@ -347,7 +351,8 @@ async function construireCartes(i: AfficherEntree, paysDefaut: string | null): P
   // « le moins cher » seulement s'il l'est vraiment (les frais indicatifs sont souvent identiques par type d'école).
   const mins = parAn.map((x) => (x?.publie ? x.an[0] : Infinity));
   const min = Math.min(...mins);
-  const moinsCher = mins.filter((v) => v === min).length === 1 && mins.length > 1 ? mins.indexOf(min) : -1;
+  // Il faut au moins deux tarifs publiés : seule école à publier le sien, elle n'est « la moins chère » de personne.
+  const moinsCher = mins.filter((v) => v === min).length === 1 && mins.filter(Number.isFinite).length > 1 ? mins.indexOf(min) : -1;
   etabs.forEach((e, k) => {
     const x = parAn[k];
     const p = x ? (x.r.dev ? [enDevise(x.an[0], x.r.base, x.r.dev, taux), enDevise(x.an[1], x.r.base, x.r.dev, taux)] : x.an) : null;
@@ -616,10 +621,10 @@ export async function relireMotivation(user: User, i: { texte: string; programme
 }
 
 // ---------------------------------------------------------------- Conversation (flux NDJSON)
-export type Evenement = { t: "trace"; v: string } | { t: "texte"; v: string } | { t: "efface" } | { t: "etape" } | { t: "cartes"; v: Carte[] } | { t: "fin" } | { t: "erreur"; v: string };
+export type Evenement = { t: "trace"; v: string } | { t: "mode"; v: "secours" } | { t: "texte"; v: string } | { t: "efface" } | { t: "etape" } | { t: "cartes"; v: Carte[] } | { t: "fin" } | { t: "erreur"; v: string };
 
 export async function* converser(req: NaviRequete, user: User | null, opts: { client?: Anthropic; onTrace?: (t: Trace) => void } = {}): AsyncGenerator<Evenement> {
-  const client = opts.client ?? new Anthropic();
+  const client = opts.client ?? new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY || "absente" });
   const debut = Date.now();
   const paysDefaut = (req.pays && paysOrigineById[req.pays] ? req.pays : user?.country && paysOrigineById[user.country] ? user.country : null) ?? null;
   const chemin = cheminInterne(req.page?.chemin) ?? "/";
@@ -653,7 +658,7 @@ export async function* converser(req: NaviRequete, user: User | null, opts: { cl
   let affiche = "";
   const outils: string[] = [];
   const conso = new Map<string, { entree: number; sortie: number; cacheLu: number; cacheEcrit: number }>();
-  let route: "simple" | "complet" | "cache" = choisirRoute(question);
+  let route: "simple" | "complet" | "cache" | "secours" = choisirRoute(question);
   let modele = route === "simple" ? MODELE_SIMPLE() : MODELE();
   let statut: "ok" | "refus" | "erreur" = "ok";
   let tours = 0;
@@ -663,6 +668,15 @@ export async function* converser(req: NaviRequete, user: User | null, opts: { cl
     else if (e.t === "efface") affiche = "";
     else if (e.t === "erreur") statut = "erreur";
     return e;
+  };
+
+  /** Réponse à règles (navi-secours.ts) : même forme que celle de l'IA, sans mise en cache ni fiche de suivi. */
+  const sansIA = async (cause?: string): Promise<Evenement[]> => {
+    const r = await repondreSansIA({ question, precedentes: hist.slice(0, -1).filter((m) => m.role === "user").map((m) => m.texte), premiere: !hist.some((m) => m.role === "assistant"), user, pays: paysDefaut, chemin }, _outils);
+    route = "secours";
+    outils.push(`sans IA : ${r.sujet}`, ...(cause ? [`IA en panne : ${cause}`] : []));
+    cartes.length = 0; cartes.push(...r.cartes);
+    return [{ t: "mode", v: "secours" }, { t: "texte", v: r.texte }, ...(r.cartes.length ? [{ t: "cartes" as const, v: r.cartes }] : []), { t: "fin" }];
   };
 
   // Cache : premier message d'un visiteur, même question, même page, même destination et même pays.
@@ -678,6 +692,12 @@ export async function* converser(req: NaviRequete, user: User | null, opts: { cl
         yield { t: "fin" };
         return;
       }
+    }
+
+    // Sans IA (clé absente, ou panne constatée il y a peu) : réponse immédiate en version simplifiée.
+    if (!opts.client && secoursActif() && await iaEnPanne()) {
+      for (const e of await sansIA()) yield sortir(e);
+      return;
     }
 
     // Si le modèle termine sans texte (outils et cartes seulement), un dernier tour sans outil lui fait rédiger sa réponse.
@@ -720,10 +740,21 @@ export async function* converser(req: NaviRequete, user: User | null, opts: { cl
         // Cause gardée dans le suivi (/admin/navi) et montrée à l'équipe seulement (jamais la clé ni la requête).
         const e = erreur as { status?: number; message?: string; error?: { error?: { type?: string; message?: string } } } | null;
         const cause = `${e?.status ?? ""} ${e?.error?.error?.type ?? ""} ${e?.error?.error?.message ?? e?.message ?? "réponse vide"}`.replace(/sk-ant-[\w-]+/g, "[clé]").trim().slice(0, 400);
+        // L'IA ne répond pas : la personne reçoit quand même une réponse, à partir des données du site.
+        if (secoursActif()) {
+          await noterPanne(e?.status);
+          try {
+            const evs = await sansIA(cause);
+            yield sortir({ t: "efface" });
+            for (const x of evs) yield sortir(x);
+            return;
+          } catch (err) { console.error("Navi sans IA :", err); }
+        }
         affiche = `[erreur] ${cause}`;
         yield sortir({ t: "erreur", v: `Navi est momentanément indisponible. Réessaie dans un instant ou écris à un conseiller.${user?.role === "admin" ? `\n\nDétail (visible de l'équipe seulement) : ${cause}` : ""}` });
         return;
       }
+      if (tours === 1 && !opts.client) void finDePanne();
       const m = message as Anthropic.Beta.BetaMessage;
       const u = m.usage;
       const servi = m.model || modele;
@@ -813,7 +844,7 @@ export async function* converser(req: NaviRequete, user: User | null, opts: { cl
     for (const [mod, c] of conso) { cout += coutUsd(mod, c); total.entree += c.entree; total.sortie += c.sortie; total.cacheLu += c.cacheLu; total.cacheEcrit += c.cacheEcrit; }
     const trace: Trace = {
       id: traceId, userId: user?.id ?? null, role: user?.role ?? null, page: chemin.slice(0, 300), question, reponse: affiche.slice(0, 6000),
-      outils, cartes: cartes.length, route, modele: route === "cache" ? null : modele, tours, ...total, coutUsd: cout, dureeMs: Date.now() - debut, statut,
+      outils, cartes: cartes.length, route, modele: ["cache", "secours"].includes(route) ? null : modele, tours, ...total, coutUsd: cout, dureeMs: Date.now() - debut, statut,
     };
     opts.onTrace?.(trace);
     await enregistrerTrace(trace);
@@ -902,5 +933,5 @@ export async function donnerAvis(user: User | null, traceId: string, avis: "util
   return { enregistre: r.length > 0 };
 }
 
-// Utilisé par les tests : outils sans appel au modèle.
-export const _outils = { bourses, proposerAction, chercherFormations, chercherEtablissements, chercherMetiers, estimerCout, infosPays, construireCartes, monEspace };
+// Outils sans appel au modèle : tests et version sans IA (navi-secours.ts).
+export const _outils = { bourses, proposerAction, chercherFormations, chercherEtablissements, chercherMetiers, estimerCout, infosPays, construireCartes, monEspace, chercherLogements, fraisPublies };

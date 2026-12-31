@@ -760,7 +760,7 @@ export const naviTraces = pgTable("navi_traces", {
   reponse: text("reponse").notNull().default(""),
   outils: jsonb("outils").$type<string[]>().notNull().default([]),
   cartes: integer("cartes").notNull().default(0),
-  route: text("route").notNull(), // simple (petit modèle) | complet | cache
+  route: text("route").notNull(), // simple (petit modèle) | complet | cache | secours (sans IA)
   modele: text("modele"), // modèle qui a produit la réponse
   tours: integer("tours").notNull().default(0),
   entree: integer("entree").notNull().default(0), // jetons d'entrée facturés plein tarif

@@ -56,6 +56,7 @@ import { sha256 } from "../auth/tokens";
 import { cheminInterne } from "@/lib/redirection";
 import * as campaign from "../services/campaign";
 import * as navi from "../services/navi";
+import * as naviSecours from "../services/navi-secours";
 import * as relais from "../services/relais";
 import * as premium from "../services/premium";
 import * as acces from "../services/acces";
@@ -638,10 +639,10 @@ route("GET", "/parent/visibilite", "Parent", "Visibilité de mes enfants auprès
 route("POST", "/parent/enfants/:id/visibilite", "Parent", "Donner ou retirer mon accord de visibilité", ["parent"], async ({ me, params, body }) => { await premium.parentVisibility(me, params.id, !!(await body()).accord); return ok; });
 
 // ---------------------------------------------------------------- Navi (assistant IA)
-route("GET", "/navi", "Navi", "Navi est-il disponible (clé API configurée) ?", "public", async () => json({ actif: navi.naviActif(), invitation: navi.naviActif() && navi.naviInvitation() }, 200, { "Cache-Control": "public, max-age=300" }));
+route("GET", "/navi", "Navi", "Navi est-il disponible, et avec l'IA ou en version simplifiée ?", "public", async () => { const ia = !(await naviSecours.iaEnPanne()); return json({ actif: navi.naviActif(), ia, invitation: ia && navi.naviInvitation() }, 200, { "Cache-Control": "public, max-age=300" }); });
 route("GET", "/navi/accueil", "Navi", "Accueil personnalisé de Navi pour un élève ou un parent connecté (profil, fiche de suivi)", "public", async ({ user }) => naviProfil.accueilNavi(user));
 route("POST", "/navi/relire-motivation", "Navi", "Relecture d'une lettre de motivation par Navi (conseils, sans réécriture ; 10 par jour)", ["eleve", "etudiant"], async ({ me, body }) => {
-  if (!navi.naviActif()) throw new AppError("Navi n'est pas disponible pour le moment.", 503, "indisponible");
+  if (await naviSecours.iaEnPanne()) throw new AppError("La relecture par Navi est en pause pour le moment. Tu peux demander l'avis d'un conseiller.", 503, "indisponible");
   const b = await body();
   if (typeof b?.texte !== "string") throw new AppError("Texte manquant.", 400, "validation");
   await limiter(`relecture:${me.id}`, 10, 86400, "Tu as demandé 10 relectures aujourd'hui : reprends ta lettre avec ces conseils et réessaie demain.");

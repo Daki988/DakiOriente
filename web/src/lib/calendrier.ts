@@ -41,4 +41,6 @@ export function etatCalendrier(d: Date, regle: RegleDefaut = REGLE_MAROC, ecole:
   return { ...f, ouvert: false, avant: true };
 }
 
-export const dateLongue = (d: string) => debutJour(d).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Casablanca" });
+// Une date sans heure : affichée telle quelle, à midi UTC. Avec le fuseau du Maroc, un serveur dont la base des
+// fuseaux est récente (Maroc à l'heure GMT) affichait la veille (30 juillet au lieu du 31).
+export const dateLongue = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
