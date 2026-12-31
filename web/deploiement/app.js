@@ -5,6 +5,12 @@ const fs = require("fs");
 const path = require("path");
 const { execFileSync } = require("child_process");
 
+// Clé de Navi (31/12/2026) : seule variable pour laquelle le secret GitHub l'emporte sur le .env, afin de la remplacer
+// depuis GitHub sans toucher au serveur (la clé restée dans le .env était refusée par Anthropic).
+try {
+  const m = /^ANTHROPIC_API_KEY=(\S+)\s*$/m.exec(fs.readFileSync(path.join(__dirname, ".env.github"), "utf8"));
+  if (m) process.env.ANTHROPIC_API_KEY = m[1];
+} catch { /* pas de .env.github : .env seul */ }
 // .env (réglé à la main, prioritaire) puis .env.github (clés déposées par la mise en ligne depuis les secrets GitHub).
 for (const envFile of [path.join(__dirname, ".env"), path.join(__dirname, ".env.github")]) if (fs.existsSync(envFile)) {
   for (const ligne of fs.readFileSync(envFile, "utf8").split(/\r?\n/)) {

@@ -139,6 +139,7 @@ jobs:
         working-directory: .
         env:
           DAILY_API_KEY: ${{ secrets.DAILY_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           WHATSAPP_TOKEN: ${{ secrets.WHATSAPP_TOKEN }}
           WHATSAPP_PHONE_ID: ${{ secrets.WHATSAPP_PHONE_ID }}
           WHATSAPP_APP_SECRET: ${{ secrets.WHATSAPP_APP_SECRET }}
@@ -152,7 +153,7 @@ jobs:
         run: |
           umask 077
           : > .env.github
-          for v in DAILY_API_KEY WHATSAPP_TOKEN WHATSAPP_PHONE_ID WHATSAPP_APP_SECRET WHATSAPP_VERIFY_TOKEN SMTP_HOST SMTP_PORT SMTP_USER SMTP_PASS KAPSO_API_KEY KAPSO_WEBHOOK_SECRET; do
+          for v in DAILY_API_KEY ANTHROPIC_API_KEY WHATSAPP_TOKEN WHATSAPP_PHONE_ID WHATSAPP_APP_SECRET WHATSAPP_VERIFY_TOKEN SMTP_HOST SMTP_PORT SMTP_USER SMTP_PASS KAPSO_API_KEY KAPSO_WEBHOOK_SECRET; do
             if [ -n "${!v}" ]; then printf '%s=%s\n' "$v" "${!v}" >> .env.github; fi
           done
           if [ -s .env.github ]; then
