@@ -67,6 +67,25 @@ jobs:
           fi
           rm -f env.srv
 
+      # Navi en panne : la clé du serveur, puis celle des secrets GitHub, sont essayées sur la liste des modèles (gratuit)
+      # et sur une réponse d'un jeton (crédit épuisé = 400). Seuls le statut et le message d'erreur sont affichés.
+      - name: Navi — clé Anthropic
+        env:
+          CLE_GITHUB: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          curl -s --user "$U:$P" "ftp://$S${D%/}/.env" > env.srv || true
+          CLE_SERVEUR=$(grep -E '^[[:space:]]*ANTHROPIC_API_KEY[[:space:]]*=' env.srv | head -1 | cut -d= -f2- | tr -d "\"' \r"); rm -f env.srv
+          [ -n "$CLE_SERVEUR" ] && echo "::add-mask::$CLE_SERVEUR"
+          essai() {
+            [ -z "$2" ] && { echo "$1 : absente"; return; }
+            echo "$1 : présente (${#2} caractères)"
+            echo "  modèles : $(curl -s -o r.json -w '%{http_code}' -H "x-api-key: $2" -H 'anthropic-version: 2023-06-01' 'https://api.anthropic.com/v1/models?limit=1') $(jq -r '.error.message // "ok"' r.json)"
+            echo "  réponse : $(curl -s -o r.json -w '%{http_code}' -H "x-api-key: $2" -H 'anthropic-version: 2023-06-01' -H 'content-type: application/json' -d '{"model":"claude-haiku-5-5","max_tokens":1,"messages":[{"role":"user","content":"ok"}]}' https://api.anthropic.com/v1/messages) $(jq -r '.error.message // "ok"' r.json)"
+            rm -f r.json
+          }
+          essai "Clé du serveur (.env)" "$CLE_SERVEUR"
+          essai "Clé des secrets GitHub" "$CLE_GITHUB"
+
       # Deux causes possibles quand les inscrits ne recoivent rien : les identifiants SMTP sont refuses,
       # ou les comptes ont ete crees avec un telephone et sans adresse e-mail. On teste les deux.
       # Aucun e-mail n'est envoye : nodemailer.verify() ouvre la session et s'arrete la.
