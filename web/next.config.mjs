@@ -31,7 +31,9 @@ const nextConfig = {
   trailingSlash: true,
   // Pages déjà vues (ou préchargées) gardées en mémoire dans le navigateur : retour en arrière et nouveau clic
   // instantanés (60 s pour les pages dynamiques, 5 min pour les pages statiques, comme le cache de l'hébergeur).
-  experimental: { staleTimes: { dynamic: 60, static: 300 } },
+  // preloadEntriesOnStart coupé (31/12/2026) : Next chargeait toutes les pages du site à chaque démarrage. Or l'hébergeur
+  // relance l'application 25 à 30 fois par heure, et le visiteur attendait 5 à 18 s ; chaque page se charge à la demande.
+  experimental: { staleTimes: { dynamic: 60, static: 300 }, preloadEntriesOnStart: false },
   // Les services serveur utilisent pg, bcryptjs, pdf-lib : exécutés côté Node, non regroupés.
   serverExternalPackages: ["pg", "pdf-lib", "bcryptjs"],
   poweredByHeader: false,

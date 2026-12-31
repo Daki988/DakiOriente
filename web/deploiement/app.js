@@ -17,6 +17,7 @@ process.env.NODE_ENV = process.env.NODE_ENV || "production";
 const DEMARRE = Date.now();
 const journal = (m) => { try { fs.appendFileSync(path.join(__dirname, "demarrages.log"), `${new Date().toISOString()} [${process.pid}] ${m}\n`); } catch { /* */ } };
 journal(`démarrage (parent ${process.ppid}, ${process.argv.slice(1).join(" ")}, dossier ${process.cwd()})`);
+const trafic = { recues: 0, enCours: 0, derniere: Date.now() }; // noté au journal à chaque arrêt, pour en comprendre la cause
 // Arrêts (13/12/2026, page « queue full » de l'hébergeur) : chaque arrêt est noté avec sa cause, sa durée de vie et
 // la mémoire. Un démarrage sans ligne « arrêt » avant lui = processus tué sans préavis (SIGKILL, limite de mémoire
 // de l'hébergeur). Journal ramené à son dernier mégaoctet au-delà de 5 Mo.
@@ -26,7 +27,7 @@ journal(`démarrage (parent ${process.ppid}, ${process.argv.slice(1).join(" ")},
   const debut = Date.now(); let pic = 0;
   const mo = (n) => Math.round(n / 1048576);
   setInterval(() => { pic = Math.max(pic, process.memoryUsage().rss); }, 15000).unref();
-  const etat = () => `après ${Math.round((Date.now() - debut) / 1000)} s, mémoire ${mo(process.memoryUsage().rss)} Mo (pic ${mo(Math.max(pic, process.memoryUsage().rss))} Mo)`;
+  const etat = () => `après ${Math.round((Date.now() - debut) / 1000)} s, ${trafic.recues} requêtes (${trafic.enCours} en cours, dernière il y a ${Math.round((Date.now() - trafic.derniere) / 1000)} s), mémoire ${mo(process.memoryUsage().rss)} Mo (pic ${mo(Math.max(pic, process.memoryUsage().rss))} Mo)`;
   let note = false;
   for (const sig of ["SIGTERM", "SIGINT", "SIGHUP"]) process.on(sig, () => {
     if (!note) { note = true; journal(`arrêt demandé (${sig}) ${etat()}`); }
@@ -117,6 +118,45 @@ function garderEveille() {
       })
       .catch((e) => { if (echecs++ < 5) journal(`veille : échec ${e.cause?.code ?? e.name ?? ""} ${e.message}`); });
   }, ms).unref();
+  // Attente tenue (31/12/2026) : malgré la requête toutes les 10 s, l'hébergeur arrêtait encore l'application 25 à 30 fois
+  // par heure, au bout de 20 à 60 s. Un processus sans requête EN COURS est considéré comme libre, donc arrêtable dès que
+  // le serveur partagé manque de place. On garde donc une requête ouverte (45 s, renouvelée toutes les 20 s).
+  // Une seule application, un seul processus : aucune charge de calcul ni de base. VEILLE_TENUE=0 pour couper.
+  if (process.env.VEILLE_TENUE === "0") return;
+  let vues = 0, rates = 0;
+  const tenir = () => {
+    const t = Date.now();
+    fetch(`${site}${TENUE}?cle=${CLE_TENUE}&t=${t}`, { headers: { "User-Agent": "Navigoal-veille/1.0", "Cache-Control": "no-cache" }, signal: AbortSignal.timeout(60000) })
+      .then(async (r) => {
+        const corps = await r.text(), ok = r.status === 200 && corps.startsWith("tenue");
+        if (ok ? vues++ < 1 : rates++ < 3) journal(`attente tenue : ${r.status} en ${Math.round((Date.now() - t) / 1000)} s${ok ? "" : ", réponse inattendue"}`);
+      })
+      .catch((e) => { if (rates++ < 3) journal(`attente tenue : échec après ${Math.round((Date.now() - t) / 1000)} s ${e.cause?.code ?? e.name ?? ""}`); });
+  };
+  tenir();
+  setInterval(tenir, 20000).unref();
+}
+// Adresse interne de l'attente tenue : clé dérivée d'un secret du serveur, sans quoi la demande suit son cours normal (404).
+const TENUE = "/veille-interne/";
+const CLE_TENUE = require("crypto").createHash("sha256").update(`veille:${process.env.DATABASE_URL || process.pid}`).digest("hex").slice(0, 32);
+{
+  const creer = http.createServer;
+  http.createServer = function (...args) {
+    const i = args.findIndex((a) => typeof a === "function");
+    if (i < 0) return creer.apply(this, args);
+    const suite = args[i];
+    args[i] = (req, res) => {
+      trafic.recues++; trafic.enCours++; trafic.derniere = Date.now();
+      res.once("close", () => { trafic.enCours--; });
+      if (!(req.url || "").startsWith(`${TENUE}?cle=${CLE_TENUE}`)) return suite(req, res);
+      const fin = setTimeout(() => {
+        res.writeHead(200, { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", "CDN-Cache-Control": "no-store", "X-Robots-Tag": "noindex" });
+        res.end("tenue\n");
+      }, Math.min(45000, Number(process.env.VEILLE_TENUE_MS) || 45000));
+      res.once("close", () => clearTimeout(fin));
+    };
+    return creer.apply(this, args);
+  };
 }
 
 // Robots : seuls ceux de Google et de Bing (adresse vérifiée par DNS inverse pour démasquer les imposteurs) et les
