@@ -71,6 +71,9 @@ const FRAIS_MINS = PUBLIENT.map((e) => e.frais_publies!.min);
 const FRAIS_MED = FRAIS_MINS.length ? mediane(FRAIS_MINS) : 0;
 const SANS_TARIF = etablissements.length - PUBLIENT.length;
 
+/** Nombre d'écoles du Maroc qui proposent au moins une de ces formations (compté dans le référentiel, jamais recopié). */
+const ecolesAvec = (test: (id: string) => boolean) => etablissements.filter((e) => e.pays === "MA" && e.formations.some(test)).length;
+
 export const GUIDES: Ressource[] = [
   {
     slug: "etudier-au-maroc", titre: "Étudier au Maroc : le guide complet", type: "guide", theme: "maroc", format: "page", publics: ["lyceen", "etudiant", "parent"], href: "/ressources/etudier-au-maroc/", photo: "guide-etudier", icone: "map-pin", couleur: "#c1272d", lecture: 6,
@@ -98,6 +101,23 @@ export const GUIDES: Ressource[] = [
         "Bourse de coopération (ANBG avec le Maroc) et bourse AMCI : réservées aux établissements publics marocains, pas aux écoles privées.",
         "Bourses et réductions des écoles privées (mérite, situation sociale) : elles sont rassemblées sur la page Bourses de Navigoal.",
       ] },
+      // Veille des recherches, relevé du 1er janvier 2027 (data/sources/recherches/).
+      { titre: "Bourse d'étude au Maroc pour les étudiants africains", texte: [
+        "La bourse du Royaume du Maroc (AMCI) est ouverte aux étudiants étrangers, mais seulement pour les universités et établissements publics marocains. Le dossier passe par l'organisme des bourses ou le ministère de l'Enseignement supérieur de ton pays, qui le transmet au Maroc selon son propre calendrier.",
+        "Pour une école privée, regarde plutôt les bourses et réductions de l'école elle-même (mérite, situation sociale), et demande à l'organisme des bourses de ton pays s'il finance une école privée au Maroc.",
+      ], liens: [{ href: "/bourses/", libelle: "Bourses des écoles et bourses publiques" }] },
+      { titre: "École d'ingénieur post-bac au Maroc : comment ça marche ?", texte: [
+        `Le cycle d'ingénieur dure 5 ans après le bac, dont 2 années préparatoires intégrées : tu entres dans l'école directement après le bac. ${ecolesAvec((id) => id.startsWith("frm-ingenieur-"))} établissements privés présentés sur Navigoal proposent au moins une formation d'ingénieur, avec une admission le plus souvent sur concours.`,
+        "Un bac scientifique ou technique industriel est en général conseillé. Avant de candidater, vérifie sur la fiche de l'école que la filière visée est accréditée, et jusqu'à quelle date.",
+      ], liens: [{ href: "/formations/", libelle: "Voir les formations d'ingénieur" }] },
+      { titre: "Les meilleures écoles de commerce au Maroc : comment choisir ?", texte: [
+        `Navigoal ne publie pas de classement : la meilleure école est celle dont la filière est accréditée, que ton budget permet et qui accepte ta série de bac. ${ecolesAvec((id) => id === "frm-master-management")} établissements privés présentés sur Navigoal proposent un master en management ou un programme grande école, en 5 ans après le bac.`,
+        "Compare-les sur quatre points : le label de l'école, la date de fin d'accréditation de la filière, la scolarité publiée et le coût de la vie dans la ville.",
+      ], liens: [{ href: "/comparateur/", libelle: "Comparer des écoles" }, { href: "/ressources/labels-reconnaissance-etat/", libelle: "Comprendre les labels" }] },
+      { titre: "Pharmacie au Maroc : combien d'années d'études ?", texte: [
+        `Le doctorat en pharmacie demande 6 ans d'études après le bac, avec une admission sur concours. ${ecolesAvec((id) => id === "frm-doctorat-pharmacie")} établissements privés présentés sur Navigoal le proposent ; les bacs scientifiques (C et D notamment) sont les plus adaptés.`,
+        "Si tu veux exercer dans ton pays, renseigne-toi avant de t'inscrire sur la reconnaissance du diplôme auprès de son ordre des pharmaciens.",
+      ], liens: [{ href: "/formations/frm-doctorat-pharmacie/", libelle: "Doctorat en pharmacie : écoles et admission" }] },
       { titre: "Guides par pays d'origine", texte: ["Visa, bourses, coût dans ta monnaie et bac demandé : un guide pour chaque pays."], liens: GUIDES_PAYS.map((g) => ({ href: g.href, libelle: g.titre.replace(/^Étudier au Maroc depuis /, "Depuis ").replace(/ : visa, bourses et coût$/, "") })) },
     ],
     sources: MA.sources,
@@ -171,6 +191,15 @@ export const GUIDES: Ressource[] = [
       ] },
       { titre: "Visa Maroc : documents à fournir pour un étudiant", texte: [
         "Les pièces les plus demandées sont le passeport valide, l'attestation d'inscription ou de préinscription de l'école, un justificatif de ressources et un justificatif d'hébergement, avec le diplôme du bac et les relevés de notes légalisés. La liste exacte est donnée par le consulat du Maroc de ton pays : vérifie-la avant le rendez-vous.",
+      ] },
+      // Veille des recherches, relevé du 1er janvier 2027.
+      { titre: "Comment obtenir la carte de séjour au Maroc ?", texte: [
+        "Dépose ta demande au service des étrangers de la Sûreté nationale (DGSN) de ta ville, dans les 90 jours qui suivent ton arrivée. Prépare ton passeport, ton attestation d'inscription, un justificatif de ressources, un certificat d'hébergement, une assurance santé et des photos.",
+        "Garde le récépissé remis au dépôt et une copie de chaque document. La liste exacte peut varier d'une ville à l'autre : demande-la au guichet ou au service des étudiants étrangers de ton école.",
+      ] },
+      { titre: "Documents pour le renouvellement de la carte de séjour au Maroc", texte: [
+        "La carte de séjour étudiant se renouvelle chaque année, avant son expiration, avec la nouvelle attestation d'inscription de ton école. Prévois aussi ton passeport valide, ta carte actuelle, un justificatif de ressources, un certificat d'hébergement à jour si tu as déménagé, ton assurance santé et des photos.",
+        "Demande l'attestation d'inscription à l'école dès la rentrée : c'est la pièce qui prouve que tu poursuis tes études.",
       ] },
       { titre: "Guides par pays d'origine", texte: ["Visa, bourses, coût dans ta monnaie et bac demandé : un guide pour chaque pays."], liens: GUIDES_PAYS.map((g) => ({ href: g.href, libelle: g.titre.replace(/^Étudier au Maroc depuis /, "Depuis ").replace(/ : visa, bourses et coût$/, "") })) },
     ],

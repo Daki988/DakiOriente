@@ -125,6 +125,11 @@ function guide(p: Pays): Ressource {
       { titre: "Visa Maroc Côte d'Ivoire en ligne : est-ce possible ?", texte: [
         `Seulement dans un cas : l'e-Visa en ligne (acces-maroc.ma) est réservé aux Ivoiriens qui ont déjà un visa ou un titre de séjour valide de l'espace Schengen, des États-Unis, du Royaume-Uni, du Canada ou d'un autre pays de la liste officielle. Sinon, la demande se fait auprès de l'ambassade du Maroc.`,
       ] },
+// Veille des recherches, relevé du 1er janvier 2027.
+      { titre: "Visa Maroc pour un Ivoirien vivant en France", texte: [
+        "Avec un titre de séjour français ou un visa Schengen en cours de validité, un Ivoirien peut demander un e-Visa en ligne sur acces-maroc.ma, sans passer par le consulat. Sans titre de séjour valide, la demande se fait auprès du consulat du Maroc.",
+        "L'e-Visa sert à entrer au Maroc : avant de le demander pour un séjour d'études, fais confirmer par le consulat qu'il convient. Il faut ensuite demander la carte de séjour étudiant dans les 90 jours qui suivent l'arrivée.",
+      ] },
     );
   }
   if (p.q.prix) {
@@ -145,6 +150,11 @@ function guide(p: Pays): Ressource {
       "Bourse de coopération (ANBG avec le Maroc) et bourse AMCI : réservées aux universités et établissements publics marocains, pas aux écoles privées présentées sur Navigoal.",
       "Bourses et réductions des écoles privées (mérite, situation sociale) : rassemblées sur la page Bourses de Navigoal.",
     ], liens: [{ href: "/bourses/ga-anbg/", libelle: "Bourse ANBG : conditions et demande" }, { href: "/bourses/", libelle: "Toutes les bourses" }] });
+    // Veille des recherches, relevé du 1er janvier 2027 (« anbg gabon fiche de demande de bourse », « anbg en ligne », « suppression de bourse anbg »).
+    sections.push({ titre: "ANBG Gabon : fiche de demande de bourse en ligne", texte: [
+      "La demande de bourse se remplit en ligne sur la plateforme eBourse (anbg.online) : crée ton compte, choisis ta catégorie, complète le dossier, ajoute tes pièces (PDF ou JPG, 2 Mo au plus), valide avant la date limite et imprime le récépissé. La campagne ouvre chaque année après les résultats du bac, aux dates publiées par l'ANBG.",
+      "Pièces à préparer : photo d'identité sur fond blanc, acte de naissance légalisé, certificat de nationalité, relevé de notes du bac et attestation de réussite, attestation d'inscription dans l'établissement d'accueil. Une fois boursier, transmets à temps tes résultats semestriels et ton certificat de scolarité : sans eux, la bourse peut être suspendue.",
+    ], liens: [{ href: "https://anbg.online/", libelle: "Plateforme eBourse" }] });
   } else {
     sections.push({ titre: p.q.bourse, liste: [
       "Bourse du Royaume du Maroc (AMCI) : elle passe par la voie diplomatique, dans le quota de places accordé à ton pays par la coopération marocaine. Le dossier est présenté par l'organisme des bourses de ton pays, et elle ne vaut que pour les universités et établissements publics marocains, pas pour les écoles privées.",
